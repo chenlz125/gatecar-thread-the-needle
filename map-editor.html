@@ -17,7 +17,7 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <body>
 <header><div><div><h1>穿针引线场地编辑器</h1><p>第 22 届 · 电磁门矩形场地</p></div><nav class="actions" aria-label="地图文件">
 <button id="import">打开 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
-<button id="undo" disabled>撤销</button><button id="export">导出 JSON</button><button id="plan">规划路线</button><button id="simulate" class="primary">导入仿真器</button>
+<button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
 </nav></div></header>
 <main class="workspace">
 <section class="card" aria-label="地图工作区">
@@ -28,7 +28,7 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <button data-tool="cylinder" aria-pressed="false">＋ 白色圆柱</button><button data-tool="gate" aria-pressed="false">＋ 电磁门</button>
 </div>
 <div class="plot"><svg id="board" role="group" aria-label="米制场地俯视编辑区"></svg></div>
-<p class="foot legend"><span class="route">━ 规划路线</span><span>白条 · 门体</span><span>虚圈 · 圆柱限制区</span><span>虚框 · 发车检查区</span></p>
+<p class="foot legend"><span class="route">━ 样例路线</span><span>白条 · 门体</span><span>虚圈 · 圆柱限制区</span><span>虚框 · 发车检查区</span></p>
 <output id="status" aria-live="polite">拖动元素移动。选中后，圆手柄转向，方手柄调整尺寸。</output>
 </section>
 <aside>
@@ -42,7 +42,6 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 'use strict';
 const sample = {"version":1,"name":"穿针引线 · 三门训练场","width":4,"height":3.65,"objects":[{"id":"start","type":"start","x":0.43,"y":0.75,"angle":0},{"id":"gate-1","type":"gate","x":1.25,"y":0.75,"angle":0,"width":0.36,"height":0.36},{"id":"gate-2","type":"gate","x":2.83,"y":1.83,"angle":90,"width":0.36,"height":0.36},{"id":"gate-3","type":"gate","x":1.57,"y":2.87,"angle":180,"width":0.36,"height":0.36},{"id":"cylinder-1","type":"cylinder","x":2.28,"y":1.22,"radius":0.1,"height":0.2},{"id":"cylinder-2","type":"cylinder","x":2.03,"y":2.4,"radius":0.1,"height":0.2},{"id":"grid-1","type":"grid","x":2.1,"y":0.79,"angle":10,"width":0.33,"length":0.5,"pitch":0.008},{"id":"bump-1","type":"bump","x":2.68,"y":2.39,"radius":0.125,"height":0.015}],"gate_order":["gate-1","gate-2","gate-3"]};
 const sampleRoute = [[0.43,0.75],[0.45,0.75],[0.47,0.75],[0.49,0.75],[0.51,0.75],[0.53,0.75],[0.55,0.75],[0.57,0.75],[0.5853,0.75],[0.6007,0.75],[0.6161,0.75],[0.6315,0.75],[0.6469,0.75],[0.6624,0.75],[0.6779,0.75],[0.6934,0.75],[0.7089,0.75],[0.7245,0.75],[0.74,0.75],[0.7555,0.75],[0.7711,0.75],[0.7866,0.75],[0.8021,0.75],[0.8176,0.75],[0.8331,0.75],[0.8485,0.75],[0.8639,0.75],[0.8793,0.75],[0.8947,0.75],[0.91,0.75],[0.93,0.75],[0.95,0.75],[0.97,0.75],[0.99,0.75],[1.01,0.75],[1.03,0.75],[1.05,0.75],[1.07,0.75],[1.09,0.75],[1.11,0.75],[1.13,0.75],[1.15,0.75],[1.17,0.75],[1.19,0.75],[1.21,0.75],[1.23,0.75],[1.25,0.75],[1.27,0.75],[1.29,0.75],[1.31,0.75],[1.33,0.75],[1.35,0.75],[1.37,0.75],[1.39,0.75],[1.41,0.75],[1.43,0.75],[1.45,0.75],[1.47,0.75],[1.49,0.75],[1.51,0.75],[1.53,0.75],[1.55,0.75],[1.57,0.75],[1.59,0.75],[1.61,0.75],[1.63,0.75],[1.65,0.75],[1.67,0.75],[1.69,0.75],[1.71,0.75],[1.73,0.75],[1.75,0.7505],[1.7699,0.7521],[1.7897,0.7547],[1.8094,0.7584],[1.8288,0.7631],[1.848,0.7688],[1.8668,0.7756],[1.8855,0.7828],[1.9041,0.79],[1.9228,0.7972],[1.9414,0.8045],[1.9601,0.8117],[1.9787,0.8189],[1.9974,0.8261],[2.0122,0.8319],[2.0272,0.8377],[2.0424,0.8436],[2.0578,0.8495],[2.0734,0.8556],[2.0892,0.8617],[2.1051,0.868],[2.1212,0.8743],[2.1374,0.8807],[2.1537,0.8872],[2.1701,0.8939],[2.1866,0.9006],[2.2032,0.9074],[2.2198,0.9144],[2.2365,0.9214],[2.2532,0.9286],[2.2699,0.9358],[2.2866,0.9432],[2.3034,0.9507],[2.3201,0.9583],[2.3367,0.9661],[2.3534,0.9739],[2.3699,0.9819],[2.3864,0.99],[2.4028,0.9983],[2.4191,1.0066],[2.4352,1.0152],[2.4513,1.0238],[2.4672,1.0326],[2.4829,1.0415],[2.4985,1.0506],[2.5139,1.0598],[2.5291,1.0692],[2.544,1.0787],[2.5588,1.0883],[2.5733,1.0981],[2.5875,1.1081],[2.6015,1.1182],[2.6152,1.1285],[2.6286,1.139],[2.6418,1.1496],[2.6545,1.1603],[2.667,1.1713],[2.6791,1.1824],[2.6908,1.1937],[2.7022,1.2052],[2.7132,1.2168],[2.7237,1.2286],[2.7339,1.2406],[2.7436,1.2528],[2.7529,1.2652],[2.7617,1.2777],[2.7701,1.2905],[2.778,1.3034],[2.7853,1.3165],[2.7922,1.3299],[2.7985,1.3434],[2.8043,1.3571],[2.8096,1.371],[2.8142,1.3852],[2.8183,1.3995],[2.8218,1.4141],[2.8247,1.4288],[2.827,1.4438],[2.8287,1.459],[2.8297,1.4744],[2.83,1.49],[2.83,1.51],[2.83,1.53],[2.83,1.55],[2.83,1.57],[2.83,1.59],[2.83,1.61],[2.83,1.63],[2.83,1.65],[2.83,1.67],[2.83,1.69],[2.83,1.71],[2.83,1.73],[2.83,1.75],[2.83,1.77],[2.83,1.79],[2.83,1.81],[2.83,1.83],[2.83,1.85],[2.83,1.87],[2.83,1.89],[2.83,1.91],[2.83,1.93],[2.83,1.95],[2.83,1.97],[2.83,1.99],[2.83,2.01],[2.83,2.03],[2.83,2.05],[2.83,2.07],[2.83,2.09],[2.83,2.11],[2.83,2.13],[2.83,2.15],[2.83,2.17],[2.8289,2.19],[2.8258,2.2097],[2.8206,2.229],[2.8134,2.2476],[2.8042,2.2654],[2.7932,2.2821],[2.7806,2.2976],[2.7667,2.312],[2.7521,2.3257],[2.7368,2.3386],[2.7209,2.3506],[2.7043,2.3618],[2.6872,2.3721],[2.6695,2.3815],[2.6516,2.3904],[2.6337,2.3993],[2.6158,2.4083],[2.5979,2.4172],[2.58,2.4261],[2.5621,2.435],[2.5442,2.4439],[2.5265,2.4533],[2.5094,2.4636],[2.4928,2.4748],[2.4769,2.4869],[2.4616,2.4997],[2.447,2.5134],[2.4331,2.5278],[2.4193,2.5423],[2.4047,2.5559],[2.3894,2.5688],[2.3734,2.5809],[2.3568,2.5921],[2.3397,2.6024],[2.322,2.6117],[2.3082,2.619],[2.2947,2.6269],[2.2813,2.6355],[2.268,2.6445],[2.255,2.6541],[2.242,2.664],[2.2292,2.6744],[2.2165,2.685],[2.2038,2.6958],[2.1912,2.7068],[2.1787,2.7179],[2.1662,2.7291],[2.1537,2.7403],[2.1412,2.7513],[2.1286,2.7623],[2.116,2.7731],[2.1034,2.7836],[2.0907,2.7938],[2.0779,2.8036],[2.0649,2.813],[2.0519,2.8218],[2.0386,2.8302],[2.0253,2.8379],[2.0117,2.8449],[1.9979,2.8512],[1.9839,2.8567],[1.9697,2.8613],[1.9552,2.865],[1.9404,2.8677],[1.9254,2.8694],[1.91,2.87],[1.89,2.87],[1.87,2.87],[1.85,2.87],[1.83,2.87],[1.81,2.87],[1.79,2.87],[1.77,2.87],[1.75,2.87],[1.73,2.87],[1.71,2.87],[1.69,2.87],[1.67,2.87],[1.65,2.87],[1.63,2.87],[1.61,2.87],[1.59,2.87],[1.57,2.87],[1.55,2.87],[1.53,2.87],[1.51,2.87],[1.49,2.87],[1.47,2.87],[1.45,2.87],[1.43,2.87],[1.41,2.87],[1.39,2.87],[1.37,2.87],[1.35,2.87],[1.33,2.87],[1.31,2.87],[1.29,2.87],[1.27,2.87],[1.25,2.87],[1.23,2.87]];
-const online = location.protocol === 'http:' || location.protocol === 'https:';
 const $ = id => document.getElementById(id);
 const svg = $('board');
 const S = 150;
@@ -50,7 +49,6 @@ const types = {start:'发车点',grid:'栅格地',bump:'突起地',cylinder:'白
 const presets = {grid:{angle:0,length:.50,width:.33,pitch:.008},bump:{radius:.125,height:.015},cylinder:{radius:.10,height:.20},gate:{angle:0,width:.36,height:.36}};
 const properties = {x:['X（m）',0,4],y:['Y（m）',0,4],angle:['朝向（°）',-360,360],width:['宽度（m）',.1,3],length:['长度（m）',.1,3],height:['高度（m）',.005,1],pitch:['孔径（m）',.004,.010],radius:['半径（m）',.035,.7]};
 let layout = structuredClone(sample), points = sampleRoute, selected = null, tool = '', drag = null;
-let revision = 0;
 const undoStack=[];
 const rules={start:{angle:[-360,360]},gate:{angle:[-360,360],width:[.35,1.5],height:[.2,1]},grid:{angle:[-360,360],width:[.1,3],length:[.1,3],pitch:[.004,.010]},bump:{radius:[.125,.125],height:[.015,.015]},cylinder:{radius:[.10,.10],height:[.20,.20]}};
 const msg=(text,...ids)=>({text,ids});
@@ -133,7 +131,7 @@ function snapshot(){return {layout:structuredClone(layout),points,selected,issue
 function restore(old){
   layout=old.layout;points=old.points;selected=old.selected;
   $('map-name').value=layout.name;$('width').value=layout.width;$('height').value=layout.height;
-  revision++;select(selected);
+  select(selected);
 }
 function commit(old,{check=true}={}){
   const issue=placements().find(i=>i.ids.length&&!old.issues.has(i.text));
@@ -261,10 +259,9 @@ function list() {
 }
 function select(id) { selected=id;redraw();form();list(); }
 function changed() {
-  revision++;
   points=[];
   const issue=placements()[0];
-  feedback(issue?.text||('摆放距离校验通过。'+(online?'点击「规划路线」验证能否通行。':'可导出 JSON，再在仿真器规划。')),Boolean(issue));
+  feedback(issue?.text||'摆放距离校验通过。可导出插件清单，在本体载入并规划。',Boolean(issue));
 }
 function setTool(kind) {
   tool=kind;
@@ -332,12 +329,13 @@ function populate(){
   $('map-name').value=layout.name;$('width').value=layout.width;$('height').value=layout.height;
   select(null);
 }
-$('map-name').addEventListener('change',()=>{layout.name=$('map-name').value.trim()||layout.name;$('map-name').value=layout.name;revision++;});
+$('map-name').addEventListener('change',()=>{layout.name=$('map-name').value.trim()||layout.name;$('map-name').value=layout.name;});
 for(const key of ['width','height'])$(key).addEventListener('change',()=>{
   if(Number.isFinite($(key).valueAsNumber)){const old=snapshot();layout[key]=round(bounded($(key).valueAsNumber,2,4));if(commit(old))redraw();}
   $(key).value=layout[key];
 });
 function importedMap(raw) {
+  if(raw?.schema==='gatecar.scenario.v1')raw=raw.map;
   if(raw?.version!==1||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>60||!['width','height'].every(k=>Number.isFinite(raw[k])&&raw[k]>=2&&raw[k]<=4)||!Array.isArray(raw.objects)||raw.objects.length<1||raw.objects.length>32||!Array.isArray(raw.gate_order))throw Error('请选择此编辑器导出的版本 1 场地图。');
   const objects=raw.objects.map(o=>{
     if(!o||!validId(o.id)||!Object.hasOwn(types,o.type))throw Error('地图含无效元素。');
@@ -361,29 +359,11 @@ $('file').addEventListener('change',async()=>{
 $('export').addEventListener('click',()=>{
   const issue=placements()[0];
   if(issue){feedback(issue.text+' 修好后才能导出。',true);return;}
-  const url=URL.createObjectURL(new Blob([JSON.stringify(layout,null,2)+'\n'],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='穿针引线地图.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  if(!layout.gate_order.length){feedback('请至少放置一扇电磁门。',true);return;}
+  const plugin={schema:'gatecar.scenario.v1',id:'thread-the-needle',name:layout.name,map:layout};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(plugin,null,2)+'\n'],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='gatecar-plugin.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
-async function plan(importToSimulator=false) {
-  const issue=placements()[0];
-  if(issue){feedback(issue.text,true);return;}
-  if(!online){feedback('离线可编辑和导出地图。启动仿真器并打开「穿针引线地图编辑器」即可规划。');return;}
-  const snapshot=revision;
-  $('plan').disabled=$('simulate').disabled=true;
-  feedback('正在检查尺寸并规划路线…');
-  try{
-    const response=await fetch('/api/map/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(layout)});
-    const result=await response.json();
-    if(snapshot!==revision)return;
-    if(!response.ok)throw Error(result.error||'规划失败。');
-    points=result.points;redraw();
-    feedback(`已规划 ${result.length_m.toFixed(2)} m，依次通过 ${result.gates.length} 扇门。`);
-    if(importToSimulator){sessionStorage.setItem('gatecar-layout',JSON.stringify(result.layout));location.assign('/?map=import&view=top');}
-  }catch(error){if(snapshot===revision)feedback(error.message,true);}
-  finally{$('plan').disabled=$('simulate').disabled=false;}
-}
-$('plan').addEventListener('click',()=>plan());
-$('simulate').addEventListener('click',()=>plan(true));
 populate();
 </script>
 </body>

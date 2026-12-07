@@ -1,24 +1,25 @@
 # 穿针引线仿真插件
 
-**本插件必须配合 [GateCar Simulator 本体](https://github.com/qq735/gatecar-simulator)使用。** 启动插件前请先运行本体，并保持本体在线。本体关闭后，插件会自动退出。
+本插件依赖 [GateCar Simulator 本体](https://github.com/qq735/gatecar-simulator)。请使用支持「插件市场」「场景插件」及 `gatecar.scenario.v1` 的本体版本。只需启动本体。
 
-## Windows 使用方法
+## 从 GitHub 安装
 
-1. 分别下载并解压 [GateCar Simulator 本体](https://github.com/qq735/gatecar-simulator) 和本插件。将本插件解压后的文件夹放进本体的 `plugins` 目录，并重命名为 `thread-the-needle`。没有 `plugins` 目录时先创建它。安装后应能找到 `本体目录/plugins/thread-the-needle/Start-Plugin.cmd`。
-2. 按[本体中文教程](https://github.com/qq735/gatecar-simulator/blob/main/docs/%E4%B8%AD%E6%96%87%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B.md)准备 Python 和依赖。在仓库根目录双击 `Start.cmd`，等待浏览器打开本体页面。
-3. 双击 `plugins/thread-the-needle/Start-Plugin.cmd`。插件会在另一个本地地址打开，默认是 `http://127.0.0.1:8880`。以控制台显示的实际地址为准。
-4. 在插件里点 **打开场地编辑器**。可拖动电磁门、栅格地、矮丘和白色圆柱。新手防错默认开启，违规摆放会提示距离并退回原位。
-5. 在右侧调整预览门序，再点 **规划路线**。看过绿色路线后点 **导入仿真器**，回到插件页面点 **演示规划路线**。
-6. 点 **导出 JSON** 可保存地图。下次可在编辑器打开该文件，也可从插件仿真页面的 **导入地图 JSON** 载入。
+1. 双击本体的 `Start.cmd`，等仿真台打开。
+2. 打开「插件市场」→「接入 AI API」，填入本仓库地址 `https://github.com/chenlz125/gatecar-thread-the-needle`，点击「用 AI 检查适配」，再点击「添加到本体」。没有配置 DeepSeek 时，本体仍会检查插件格式。
+3. 回到仿真台，展开「场景插件」，点击「刷新列表」，选择「穿针引线仿真插件」，点击「载入插件场地」。
+4. 本体按场地的门序规划路线。点击「开始仿真」运行。
 
-插件保持本体启动入口和页面独立，生成的构建文件、仿真数据和导入的控制器放在自己的 `runtime` 下。默认复用本体的 Python 环境。若启动时提示找不到本体，请先等待本体页面加载完成，再试一次。
+示例有三扇电磁门、栅格地、矮丘和白色圆柱。白色圆柱的直径和高度均为 20 cm。地形和碰撞效果由本体模拟。
 
-样例包含三扇电磁门，白色圆柱统一为直径、高度各 20 cm。抓地、打滑、矮丘和碰撞为训练用近似模型。自动规划在给定门序下搜索前进路线。
+## 编辑自己的场地
 
-## 开发验证
+解压仓库 ZIP，双击 `map-editor.html`。可拖拽摆放物件、调整朝向和门序。新手防错默认开启，导出前会检查摆放。编辑器可重新打开已导出的插件清单，也可读入旧版地图 JSON。编辑器中的绿色线是初始样例路线，编辑后由本体重新规划。
 
-在仓库根目录运行：
+点击「导出插件清单」，获得新的 `gatecar-plugin.json`。可将它提交到自己的公开插件仓库，再按上述流程添加。也可以直接提交给本地本体，端口以本体启动窗口为准。
 
 ```powershell
-.\.venv\Scripts\python.exe plugins/thread-the-needle/start_plugin.py --test
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8942/api/plugins/v1/import' `
+  -ContentType 'application/json' -InFile '.\gatecar-plugin.json'
 ```
+
+默认插件 ID 为 `thread-the-needle`。更新场地前，先在「场景插件」移除旧条目。需同时保存多个版本时，可为各清单设置不同的 ID。ID 为 3–48 位小写字母、数字或短横线，并以字母开头。
