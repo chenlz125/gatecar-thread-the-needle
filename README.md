@@ -13,20 +13,7 @@
 
 ## 在本体中直接编辑
 
-本体须支持 `map.tool:` 插件扩展接口。先安装上面的地图插件，再下载本仓库的 `thread-the-needle-editor.zip`。在 ZIP 所在目录运行以下 PowerShell 命令，端口以本体启动窗口为准。
-
-```powershell
-$zip = (Resolve-Path '.\thread-the-needle-editor.zip').Path
-$body = @{
-    format = 'gatecar.plugin.v1'
-    archive_base64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($zip))
-} | ConvertTo-Json -Compress
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8942/api/plugins/v1/import' `
-  -ContentType 'application/json' -Body $body
-```
-
-回到「场景插件」刷新列表，在「穿针引线场地编辑器」一行点「启用」。载入地图后，点击「编辑场地」。拖动完成后点「应用到仿真」，本体会按修改后的场地重新规划。修改只应用于当前仿真会话。需要保存时，用编辑器的「导出插件清单」。停用编辑器后，入口随之移除。
-
+请使用支持地图插件自带编辑器的本体版本。按上面的 GitHub 流程安装一次，地图和编辑器会一起安装与卸载。载入地图后，在「场景插件」点「编辑场地」。拖动完成后点「应用到仿真」，本体会重新规划。当前会话中的改动可通过「导出插件清单」保存。
 
 ## 编辑自己的场地
 
