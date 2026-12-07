@@ -17,7 +17,7 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <body>
 <header><div><div><h1>穿针引线场地编辑器</h1><p>第 22 届 · 电磁门矩形场地</p></div><nav class="actions" aria-label="地图文件">
 <button id="import">打开 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
-<button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
+<button id="apply-map" hidden>应用到仿真</button><button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
 </nav></div></header>
 <main class="workspace">
 <section class="card" aria-label="地图工作区">
@@ -364,7 +364,35 @@ $('export').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(plugin,null,2)+'\n'],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='gatecar-plugin.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
-populate();
+if(window.parent!==window){
+  let connected=false;
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==window.parent)return;
+    if(event.data?.type==='gatecar:edit-map'){
+      layout=importedMap(event.data.layout);
+      points=[];
+      undoStack.length=0;
+      populate();
+      connected=true;
+      $('apply-map').hidden=false;
+    }else if(event.data?.type==='gatecar:apply-failed'){
+      $('apply-map').disabled=false;
+      feedback('本体未能应用此场地，请检查摆放或规划提示。',true);
+    }
+  });
+  $('apply-map').addEventListener('click',()=>{
+    if(!connected)return;
+    const issue=placements()[0];
+    if(issue||!layout.gate_order.length){
+      feedback(issue?.text||'请至少放置一扇电磁门。',true);
+      return;
+    }
+    $('apply-map').disabled=true;
+    window.parent.postMessage({type:'gatecar:apply-map',layout},location.origin);
+  });
+}else{
+  populate();
+}
 </script>
 </body>
 </html>
