@@ -52,8 +52,13 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     page.goto(app.kernel.root.get('transport.http').endpoint)
     page.wait_for_function('()=>window.__gatecarWorkbench?.ready',timeout=30000)
     native=page.frame_locator('iframe[data-workbench-page="simulation"]')
+    native_frame=page.locator('iframe[data-workbench-page="simulation"]').element_handle().content_frame()
     def visible_geometry(track):
         expect(native.locator('#mapTitle')).to_contain_text(track['title'],timeout=10000)
+        # A repeated sample has the same title across model switches. Wait for
+        # its exact geometry, not merely the unchanged title text.
+        native_frame.wait_for_function('sha=>window.__threewheelTest?.track?.source_map_sha256===sha && window.__threewheelTest.get3d().sourceMapSHA256===sha',
+                                       arg=track['source_map_sha256'],timeout=10000)
         shown=native.locator('body').evaluate('()=>({track:window.__threewheelTest.track,view:window.__threewheelTest.get3d()})')
         assert shown['track']['source_map_sha256']==track['source_map_sha256']
         assert shown['view']['sourceMapSHA256']==track['source_map_sha256']
