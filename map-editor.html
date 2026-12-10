@@ -16,6 +16,7 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 </head>
 <body>
 <header><div><div><h1>穿针引线场地编辑器</h1><p>第 22 届 · 电磁门矩形场地</p></div><nav class="actions" aria-label="地图文件">
+<button id="new-map">新建场地</button><button id="sample-map">打开样例</button>
 <button id="import">打开 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="apply-map" hidden>应用到仿真</button><button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
 </nav></div></header>
@@ -32,9 +33,10 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <output id="status" aria-live="polite">拖动元素移动。选中后，圆手柄转向，方手柄调整尺寸。</output>
 </section>
 <aside>
+<section class="card"><h2>插件信息</h2><label>插件 ID<input id="plugin-id" maxlength="48"></label><label>插件名称<input id="plugin-name" maxlength="60"></label><small>不同 ID 可在本体中保存为不同场地插件。</small></section>
 <section class="card"><h2>场地尺寸</h2><label>名称<input id="map-name" maxlength="60"></label><div class="pair"><label>长（m）<input id="width" type="number" min="2" max="4" step="0.01"></label><label>宽（m）<input id="height" type="number" min="2" max="4" step="0.01"></label></div></section>
 <section class="card"><h2 id="selection">元素属性</h2><small id="hint">点击场地上的元素，或点击下方的门。</small><small id="placement" hidden></small><div id="fields"></div><button id="remove" hidden>删除选中元素</button></section>
-<section class="card"><h2>预览门序</h2><ol id="order"></ol><small>上下箭头调整训练顺序。仿真器可选择随机门序。</small></section>
+<section class="card"><h2>预览门序</h2><ol id="order"></ol><small>上下箭头调整通过各门的顺序。</small></section>
 <section class="card rules"><h2>场地检查</h2><p>边长 2–4 m。门体外缘到场边至少 50 cm。圆柱全体位于门中心 50 cm 以外。矮丘直径 25 cm、高 1.5 cm，栅格孔径 4–10 mm。白色圆柱统一为直径 20 cm、高 20 cm。</p><p>门洞默认 36 × 36 cm，参考逐飞公开方案。门体和圆柱互不重叠是地图的摆放检查，正式细则没有规定额外的门间距。</p>
 <p>新手防错默认开启。位置按 1 cm 吸附，朝向按 5° 吸附；超界和冲突会退回原位。高级编辑可暂存画布上的无效摆放，导出和导入仍需通过检查。</p><a href="https://blog.csdn.net/zhuoqingjoking97298/article/details/171078834" target="_blank" rel="noreferrer">任务细则</a> · <a href="https://blog.csdn.net/zhuoqingjoking97298/article/details/171080730" target="_blank" rel="noreferrer">组别答疑</a></section>
 </aside></main>
@@ -132,6 +134,7 @@ function snapshot(){return {layout:structuredClone(layout),pluginIdentity:{...pl
 function restore(old){
   layout=old.layout;pluginIdentity=old.pluginIdentity;points=old.points;selected=old.selected;
   $('map-name').value=layout.name;$('width').value=layout.width;$('height').value=layout.height;
+  $('plugin-id').value=pluginIdentity.id;$('plugin-name').value=pluginIdentity.name??layout.name;
   select(selected);
 }
 function commit(old,{check=true}={}){
@@ -328,9 +331,39 @@ $('remove').addEventListener('click',()=>{
 });
 function populate(){
   $('map-name').value=layout.name;$('width').value=layout.width;$('height').value=layout.height;
+  $('plugin-id').value=pluginIdentity.id;$('plugin-name').value=pluginIdentity.name??layout.name;
   select(null);
 }
-$('map-name').addEventListener('change',()=>{layout.name=$('map-name').value.trim()||layout.name;$('map-name').value=layout.name;});
+$('map-name').addEventListener('change',()=>{
+  const old=snapshot();
+  layout.name=$('map-name').value.trim()||layout.name;
+  commit(old,{check:false});populate();
+});
+$('plugin-id').addEventListener('change',()=>{
+  const value=$('plugin-id').value.trim();
+  if(!(/^[a-z][a-z0-9-]{2,47}$/).test(value)){
+    $('plugin-id').value=pluginIdentity.id;
+    feedback('插件 ID 须为 3–48 位小写字母、数字或短横线，并以字母开头。',true);return;
+  }
+  const old=snapshot();pluginIdentity.id=value;commit(old,{check:false});
+});
+$('plugin-name').addEventListener('change',()=>{
+  const value=$('plugin-name').value.trim();
+  if(!value){$('plugin-name').value=pluginIdentity.name??layout.name;feedback('请填写插件名称。',true);return;}
+  const old=snapshot();pluginIdentity.name=value;commit(old,{check:false});
+});
+$('new-map').addEventListener('click',()=>{
+  const old=snapshot();
+  layout={...structuredClone(sample),name:'新建场地',objects:structuredClone(sample.objects.slice(0,2)),gate_order:['gate-1']};
+  pluginIdentity={id:'field-'+Date.now().toString(36),name:null};
+  points=[];commit(old,{check:false});populate();
+  feedback('已新建场地。可修改尺寸，添加元素并设置门序。');
+});
+$('sample-map').addEventListener('click',()=>{
+  const old=snapshot();layout=structuredClone(sample);points=sampleRoute;
+  pluginIdentity={id:'thread-the-needle',name:null};
+  commit(old,{check:false});points=sampleRoute;populate();
+});
 for(const key of ['width','height'])$(key).addEventListener('change',()=>{
   if(Number.isFinite($(key).valueAsNumber)){const old=snapshot();layout[key]=round(bounded($(key).valueAsNumber,2,4));if(commit(old))redraw();}
   $(key).value=layout[key];
@@ -380,10 +413,11 @@ $('export').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(plugin,null,2)+'\n'],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='gatecar-plugin.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
+populate();
 if(window.parent!==window){
   let connected=false;
   window.addEventListener('message',event=>{
-    if(event.origin!==location.origin||event.source!==window.parent)return;
+    if(event.source!==window.parent||event.origin!==location.origin)return;
     if(event.data?.type==='gatecar:edit-map'){
       layout=importedMap(event.data.layout);
       points=[];
@@ -396,7 +430,7 @@ if(window.parent!==window){
       feedback('本体未能应用此场地，请检查摆放或规划提示。',true);
     }
   });
-  $('apply-map').addEventListener('click',()=>{
+  $('apply-map').addEventListener('click',async()=>{
     if(!connected)return;
     const issue=placements()[0];
     if(issue||!layout.gate_order.length){
@@ -406,8 +440,31 @@ if(window.parent!==window){
     $('apply-map').disabled=true;
     window.parent.postMessage({type:'gatecar:apply-map',layout},location.origin);
   });
-}else{
-  populate();
+}else if(location.protocol==='http:'&&location.pathname==='/'){
+  async function request(path,data){
+    const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'本体未能应用场地');
+    return result;
+  }
+  request('/api/scene').then(scene=>{
+    if(!undoStack.length&&!drag){
+      layout=importedMap(scene);pluginIdentity={id:scene.id,name:scene.name};
+      points=[];populate();
+    }
+    $('apply-map').hidden=false;
+    feedback('已连接本体，可编辑场地后应用到仿真。');
+  }).catch(()=>feedback('编辑服务未连接，仍可离线编辑和导出。',true));
+  $('apply-map').addEventListener('click',async()=>{
+    const issue=placements()[0];
+    if(issue||!layout.gate_order.length){feedback(issue?.text||'请至少放置一扇电磁门。',true);return;}
+    $('apply-map').disabled=true;
+    try{
+      const result=await request('/api/apply',{schema:'gatecar.scenario.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout});
+      feedback('场地已应用并复位。'+(Number.isFinite(result.route_length_m)?'演示路线 '+result.route_length_m.toFixed(2)+' m。':''));
+    }catch(error){feedback('应用失败：'+error.message+'。可先导出保存，再从本体重新打开编辑器。',true);}
+    finally{$('apply-map').disabled=false;}
+  });
 }
 </script>
 </body>

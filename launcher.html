@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:10px;font:14px/1.5 "Microsoft YaHei",sans-serif;color:#13263d}
+p{margin:0 0 8px}button{font:inherit;padding:7px 12px;border:0;border-radius:4px;background:#155a74;color:white;cursor:pointer}
+output{display:block;margin-top:6px;overflow-wrap:anywhere}
+</style>
+<p>在完整窗口中创建场地、设置元素和门序，再应用回当前仿真。</p>
+<button id="open" type="button">打开完整编辑器</button>
+<output id="status" role="status"></output>
+<script>
+const button=document.getElementById('open'),status=document.getElementById('status');
+let pending=null,timer;
+button.onclick=()=>{
+  button.disabled=true;status.textContent='正在打开…';
+  pending=crypto.randomUUID();
+  timer=setTimeout(()=>{pending=null;button.disabled=false;status.textContent='连接超时，请关闭面板后重试。';},15000);
+  window.parent.postMessage({type:'gatecar:command',requestId:pending,id:'thread-the-needle-editor/bridge',
+    args:{action:'open',origin:location.origin}},'*');
+};
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent||!pending||event.data?.requestId!==pending)return;
+  clearTimeout(timer);pending=null;button.disabled=false;
+  status.textContent=event.data.error||((event.data.result.opened?'已在浏览器打开 ':'请在浏览器打开 ')+event.data.result.url);
+});
+window.addEventListener('pagehide',()=>clearTimeout(timer));
+</script>
+</html>
