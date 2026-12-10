@@ -174,4 +174,29 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         finally:release.set()
         assert applying.result(timeout=10)[0]==200
     report['disable_during_accepted_apply']=True
+    # An unchanged old layout with a user-assigned identity is still a custom
+    # project. Upgrading the default must not discard its ID or name.
+    from copy import deepcopy
+    legacy=deepcopy(sample)
+    legacy.update(id='thread-the-needle-map',name='穿针引线仿真插件')
+    legacy['map'].pop('environment',None);legacy['map']['name']='穿针引线 · 三门训练场'
+    for obj in legacy['map']['objects']:
+        if obj['id']=='cylinder-1':obj.update(x=2.28,y=1.22)
+        if obj['id']=='cylinder-2':obj.update(x=2.03,y=2.4)
+    store=app.kernel.root.get('storage.documents')
+    def read_scene():
+        from urllib.request import urlopen
+        return json.load(urlopen(app.kernel.root.get('transport.http').endpoint+'/api/needle/scene'))
+    custom=deepcopy(legacy);custom.update(id='my-renamed-field',name='我命名的训练场')
+    store.put('thread-the-needle-applied-scene',custom)
+    request('/api/plugins/host/v1/enable',{'id':'thread-the-needle'})
+    migrated=read_scene()
+    assert migrated['id']==custom['id'] and migrated['name']==custom['name']
+    assert migrated['map']['objects']==custom['map']['objects']
+    assert migrated['map']['environment']=='open_field'
+    request('/api/plugins/host/v1/disable',{'id':'thread-the-needle'})
+    store.put('thread-the-needle-applied-scene',legacy)
+    request('/api/plugins/host/v1/enable',{'id':'thread-the-needle'})
+    assert read_scene()==sample
+    report['legacy_default_upgrade_preserves_custom_identity']=True
 print(json.dumps(report,ensure_ascii=False))

@@ -19,7 +19,7 @@ def setup(ctx):
     default = json.loads((ROOT/'scene.json').read_text(encoding='utf-8'))
     scene = store.get(key) or default
     legacy_hash = hashlib.sha256(json.dumps(scene['map'],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-    if legacy_hash == '4cbb0a29177d968a57614c83ddc2dfdeefbe981e26da5a9ef05147572d7b7027': scene = default
+    if scene.get('id')=='thread-the-needle-map' and scene.get('name')=='穿针引线仿真插件' and legacy_hash == '4cbb0a29177d968a57614c83ddc2dfdeefbe981e26da5a9ef05147572d7b7027': scene = default
     scene = {**scene,'map':{**scene['map'],'environment':'open_field'}}
     manifest(scene)
 
