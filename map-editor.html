@@ -175,7 +175,7 @@ function element(id) { return layout.objects.find(item => item.id === id); }
 function gateNumber(id) { return layout.gate_order.indexOf(id)+1; }
 function redraw() {
   const w=layout.width*S, h=layout.height*S;
-  svg.setAttribute('viewBox', `-34 -20 ${w+55} ${h+53}`);
+  svg.setAttribute('viewBox', `-48 -20 ${w+96} ${h+53}`);
   const path = points.map(([x,y],i) => `${i?'L':'M'}${x*S},${(layout.height-y)*S}`).join(' ');
   const limits=layout.objects.filter(o=>o.type==='gate').map(o=>`<circle cx="${o.x*S}" cy="${(layout.height-o.y)*S}" r="${.5*S}" fill="none" stroke="#7491b2" stroke-dasharray="4 5" pointer-events="none"/>`).join('');
   const bad = new Set(placements().flatMap(issue=>issue.ids));

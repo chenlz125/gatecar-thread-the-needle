@@ -43,4 +43,9 @@ def test_labels_fit_and_measurement_detects_known_bad_labels(size):
             assert 'outside' in broken['outside'] and ['overlap-A','overlap-B'] in broken['overlap']
             page.locator('[data-injected]').evaluate_all('nodes=>nodes.forEach(n=>n.remove())')
             assert page.evaluate(MEASURE)==result
+            # Linux may lack Consolas; leave room for a wider system fallback.
+            page.add_style_tag(content='#board text {font-family:monospace;font-size:18px}')
+            wide=page.evaluate(MEASURE)
+            assert wide['count']==result['count']
+            assert not wide['outside'] and not wide['overlap'],wide
         finally:browser.close()
