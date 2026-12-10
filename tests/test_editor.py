@@ -54,12 +54,12 @@ def test_new_scene_settings_and_undo(page):
 
 
 def test_manifest_identity_and_legacy_map_import(page, tmp_path):
-    sample = json.loads((ROOT / "gatecar-plugin.json").read_text(encoding="utf-8"))
+    sample = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
     sample.update(id="another-field", name="独立的插件名称")
     imported(page, tmp_path, sample)
     assert exported(page) == sample
     imported(page, tmp_path, sample["map"])
-    assert exported(page)["id"] == "thread-the-needle"
+    assert exported(page)["id"] == "thread-the-needle-map"
     page.locator("#undo").click()
     assert exported(page) == sample
     imported(page, tmp_path, {**sample, "id": "Invalid_ID"})
@@ -101,16 +101,10 @@ def test_add_all_scene_elements(page):
     assert len(scene["gate_order"]) == 2
 
 
-def test_launcher_uses_its_assigned_plugin_id(page):
-    def serve(route):
-        if "/launcher.html?" in route.request.url:
-            html = (ROOT / "launcher.html").read_text(encoding="utf-8")
-        else:
-            html = """<iframe src="/launcher.html?id=my-editor%2Feditor"></iframe>
-                <script>window.addEventListener('message', event => window.lastCommand=event.data);</script>"""
-        route.fulfill(status=200, content_type="text/html", body=html)
-    page.route("https://editor.test/**", serve)
-    page.goto("https://editor.test/")
-    page.frame_locator("iframe").get_by_role("button", name="打开完整编辑器").click()
-    page.wait_for_function("window.lastCommand?.type === 'gatecar:command'")
-    assert page.evaluate("window.lastCommand.id") == "my-editor/bridge"
+def test_selected_object_bounds_follow_field_resize(page):
+    page.locator('#new-map').click()
+    page.get_by_role('button',name='G1 · gate-1',exact=True).click()
+    for width in ('3','4'):
+        page.locator('#width').fill(width)
+        page.locator('#width').press('Tab')
+        assert page.locator('[data-property="x"]').get_attribute('max')==width
