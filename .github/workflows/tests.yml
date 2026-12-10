@@ -1,0 +1,40 @@
+name: Verify scene studio in unmodified GateCar
+on: [push, pull_request, workflow_dispatch]
+env:
+  PYTHONUTF8: '1'
+jobs:
+  plugin:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: actions/checkout@v4
+        with:
+          repository: qq735/gatecar-simulator
+          ref: d323eddf6a9e6dd02d5456fbca95a3cd8801b42f
+          path: host
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r host/requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium --only-shell
+        if: runner.os == 'Linux'
+      - run: python -m playwright install chromium --only-shell
+        if: runner.os == 'Windows'
+      - run: python -m pytest plugin/tests -q
+      - run: python plugin/tests/verify_in_app.py
+        env:
+          GATECAR_SOURCE: ${{ github.workspace }}/host
+          GATECAR_EVIDENCE_DIR: ${{ github.workspace }}/plugin/build/evidence
+      - run: git -C host diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scene-verification-${{ matrix.os }}
+          path: plugin/build/evidence/

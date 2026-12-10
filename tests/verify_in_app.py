@@ -50,6 +50,14 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/api/needle/scene',lambda route:route.fulfill(status=409,content_type='application/json',body=json.dumps({'error':'temporary failure'})),times=1)
     page.goto(app.kernel.root.get('transport.http').endpoint)
+    page.wait_for_function('()=>window.__gatecarWorkbench?.ready',timeout=30000)
+    native=page.frame_locator('iframe[data-workbench-page="simulation"]')
+    def visible_geometry(track):
+        expect(native.locator('#mapTitle')).to_contain_text(track['title'],timeout=10000)
+        shown=native.locator('body').evaluate('()=>({track:window.__threewheelTest.track,view:window.__threewheelTest.get3d()})')
+        assert shown['track']['source_map_sha256']==track['source_map_sha256']
+        assert shown['view']['sourceMapSHA256']==track['source_map_sha256']
+        assert shown['view']['roadPolygons']==len(track['road']['polygons'])
     page.get_by_role('button',name='场地工作室',exact=True).click()
     editor=page.frame_locator('iframe[title="场地编辑器"]')
     expect(editor.locator('#status')).to_contain_text('temporary failure')
@@ -60,6 +68,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     editor.locator('#apply-map').click()
     expect(editor.locator('#status')).to_contain_text('场地已应用并复位',timeout=20000)
     assert request('/api/track')['title']=='穿针引线仿真插件'
+    visible_geometry(request('/api/track'))
     def geometry(track,scene):
         expected=scene_data(scene)
         actual={feature['id']:feature for feature in track['features']}
@@ -68,6 +77,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
             assert actual[feature['id']]['centre']==feature['centre']
         length=sum(math.dist(a,b) for a,b in zip(expected['route']['points'],expected['route']['points'][1:]))
         assert abs(track['length_m']-length)<.01,(track['length_m'],length)
+        visible_geometry(track)
     sample=json.loads((source/'scene.json').read_text(encoding='utf-8'))
     geometry(request('/api/track'),sample)
     for model in ('differential','front_steer'):
@@ -96,8 +106,10 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     box=page.locator('iframe[title="场地编辑器"]').bounding_box()
     assert box['width']>1200 and box['height']>800,box
     expect(page.get_by_role('dialog',name='穿针引线场地工作室').get_by_role('button',name='关闭',exact=True)).to_be_in_viewport()
-    page.screenshot(path=str(scratch/'needle-merged-in-app.png'))
-    print('Screenshot:',scratch/'needle-merged-in-app.png')
+    evidence=Path(os.environ.get('GATECAR_EVIDENCE_DIR',str(scratch)))
+    evidence.mkdir(parents=True,exist_ok=True)
+    page.screenshot(path=str(evidence/'needle-merged-in-app.png'))
+    print('Screenshot:',evidence/'needle-merged-in-app.png')
     request('/api/plugins/host/v1/disable',{'id':'thread-the-needle'})
     expect(page.get_by_role('button',name='场地工作室',exact=True)).to_have_count(0,timeout=15000)
     assert not page.locator('dialog[aria-label="穿针引线场地工作室"]').count()

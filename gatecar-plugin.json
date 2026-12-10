@@ -2,7 +2,7 @@
   "schema": "gatecar.plugin.v2",
   "id": "thread-the-needle",
   "name": "穿针引线插件 · 场地工作室",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "entry": "entry.py",
   "requires": {
     "kernel": ">=2.0.0",
