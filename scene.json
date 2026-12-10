@@ -1,10 +1,10 @@
 {
   "schema": "gatecar.scenario.v1",
   "id": "thread-the-needle-map",
-  "name": "穿针引线仿真插件",
+  "name": "穿针引线 · 开放场地",
   "map": {
     "version": 1,
-    "name": "穿针引线 · 三门训练场",
+    "name": "穿针引线 · 三门开放训练场",
     "width": 4,
     "height": 3.65,
     "objects": [
@@ -45,16 +45,16 @@
       {
         "id": "cylinder-1",
         "type": "cylinder",
-        "x": 2.28,
-        "y": 1.22,
+        "x": 1.35,
+        "y": 1.5,
         "radius": 0.1,
         "height": 0.2
       },
       {
         "id": "cylinder-2",
         "type": "cylinder",
-        "x": 2.03,
-        "y": 2.4,
+        "x": 1.0,
+        "y": 2.0,
         "radius": 0.1,
         "height": 0.2
       },
@@ -81,6 +81,7 @@
       "gate-1",
       "gate-2",
       "gate-3"
-    ]
+    ],
+    "environment": "open_field"
   }
 }

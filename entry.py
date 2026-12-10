@@ -1,4 +1,5 @@
 """One package: bundled training scene and an APP-embedded V2 editor."""
+import hashlib
 import json
 from pathlib import Path
 from threading import Event, RLock
@@ -15,7 +16,11 @@ def setup(ctx):
     key = ctx.id+'-applied-scene'
     lock = RLock()
     closed = Event()
-    scene = store.get(key) or json.loads((ROOT/'scene.json').read_text(encoding='utf-8'))
+    default = json.loads((ROOT/'scene.json').read_text(encoding='utf-8'))
+    scene = store.get(key) or default
+    legacy_hash = hashlib.sha256(json.dumps(scene['map'],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    if legacy_hash == '4cbb0a29177d968a57614c83ddc2dfdeefbe981e26da5a9ef05147572d7b7027': scene = default
+    scene = {**scene,'map':{**scene['map'],'environment':'open_field'}}
     manifest(scene)
 
     def current(_):
@@ -27,6 +32,7 @@ def setup(ctx):
         nonlocal scene
         with lock:
             if closed.is_set(): raise RuntimeError('场地工作室已停用')
+            data = {**data,'map':{**data['map'],'environment':'open_field'}}
             validated = manifest(data)
             canonical = scene_data(validated)
             workbench.pause()

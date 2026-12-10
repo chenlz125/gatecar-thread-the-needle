@@ -36,10 +36,8 @@ export function mount(ctx) {
           headers:{'Content-Type':'application/json'},
           body:JSON.stringify({...message.data,_ui:{service:ctx.service,generation:ctx.generation}})});
         result=await response.json();if(!response.ok)throw Error(result.error||'应用失败');
-        const [scene,state]=await Promise.all([ctx.get('/api/track'),ctx.get('/api/state')]);
+        const scene=await ctx.get('/api/track');
         ctx.emit('scene.changed',scene);
-        const model=state.engine?.drive_model;
-        if(model==='differential'||model==='front_steer')ctx.emit('workbench.vehicle',{model});
         ctx.emit('workbench.navigate',{route:'simulation',section:'run'});
       }else return;
       if(!ctx.signal.aborted)frame.contentWindow.postMessage({type:'needle:response',id:message.id,result},'*');

@@ -47,7 +47,9 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     browser=runtime.chromium.launch()
     page=browser.new_page(accept_downloads=True,viewport={'width':1600,'height':1000})
     errors=[]
+    browser_resets=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('request',lambda r:browser_resets.append(r.url) if r.method=='POST' and r.url.endswith('/api/reset') else None)
     page.route('**/api/needle/scene',lambda route:route.fulfill(status=409,content_type='application/json',body=json.dumps({'error':'temporary failure'})),times=1)
     page.goto(app.kernel.root.get('transport.http').endpoint)
     page.wait_for_function('()=>window.__gatecarWorkbench?.ready',timeout=30000)
@@ -63,6 +65,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         assert shown['track']['source_map_sha256']==track['source_map_sha256']
         assert shown['view']['sourceMapSHA256']==track['source_map_sha256']
         assert shown['view']['roadPolygons']==len(track['road']['polygons'])
+        assert not browser_resets,'Scene refresh must not recompile/reset the controller a second time'
     page.get_by_role('button',name='场地工作室',exact=True).click()
     editor=page.frame_locator('iframe[title="场地编辑器"]')
     expect(editor.locator('#status')).to_contain_text('temporary failure')
@@ -72,7 +75,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     expect(editor.locator('#apply-map')).to_be_visible()
     editor.locator('#apply-map').click()
     expect(editor.locator('#status')).to_contain_text('场地已应用并复位',timeout=20000)
-    assert request('/api/track')['title']=='穿针引线仿真插件'
+    assert request('/api/track')['title']=='穿针引线 · 开放场地'
     visible_geometry(request('/api/track'))
     def geometry(track,scene):
         expected=scene_data(scene)
