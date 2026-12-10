@@ -99,3 +99,18 @@ def test_add_all_scene_elements(page):
     assert len(scene["objects"]) == 6
     assert {obj["type"] for obj in scene["objects"]} == {"start", "gate", "grid", "bump", "cylinder"}
     assert len(scene["gate_order"]) == 2
+
+
+def test_launcher_uses_its_assigned_plugin_id(page):
+    def serve(route):
+        if "/launcher.html?" in route.request.url:
+            html = (ROOT / "launcher.html").read_text(encoding="utf-8")
+        else:
+            html = """<iframe src="/launcher.html?id=my-editor%2Feditor"></iframe>
+                <script>window.addEventListener('message', event => window.lastCommand=event.data);</script>"""
+        route.fulfill(status=200, content_type="text/html", body=html)
+    page.route("https://editor.test/**", serve)
+    page.goto("https://editor.test/")
+    page.frame_locator("iframe").get_by_role("button", name="打开完整编辑器").click()
+    page.wait_for_function("window.lastCommand?.type === 'gatecar:command'")
+    assert page.evaluate("window.lastCommand.id") == "my-editor/bridge"

@@ -12,12 +12,14 @@ output{display:block;margin-top:6px;overflow-wrap:anywhere}
 <output id="status" role="status"></output>
 <script>
 const button=document.getElementById('open'),status=document.getElementById('status');
+const panelId=new URLSearchParams(location.search).get('id')||'thread-the-needle-editor/editor';
+const commandId=panelId.split('/')[0]+'/bridge';
 let pending=null,timer;
 button.onclick=()=>{
   button.disabled=true;status.textContent='正在打开…';
   pending=crypto.randomUUID();
   timer=setTimeout(()=>{pending=null;button.disabled=false;status.textContent='连接超时，请关闭面板后重试。';},15000);
-  window.parent.postMessage({type:'gatecar:command',requestId:pending,id:'thread-the-needle-editor/bridge',
+  window.parent.postMessage({type:'gatecar:command',requestId:pending,id:commandId,
     args:{action:'open',origin:location.origin}},'*');
 };
 window.addEventListener('message',event=>{
