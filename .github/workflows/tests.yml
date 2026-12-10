@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: qq735/gatecar-simulator
-          ref: 9795e57b80c9c59e9f366eba07a0a0827fdb5888
+          ref: 22c993d1760e83ba8977e2313a6887383c963c4d
           path: host
       - uses: actions/setup-python@v5
         with:
