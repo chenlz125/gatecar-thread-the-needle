@@ -1,0 +1,12 @@
+﻿session,source,config,t_s,test,mass_g,distance_m,wheel_turns,angle_deg,command_deg,radius_m,t63_ms,v0_m_s,v1_m_s,normal_N,pull_N,mesh_N,fan_frac,gap_mm,load_off_N,load_solid_N,load_mesh_N,post_mass_g,pull_slow_N,pull_fast_N
+bench-demo-01,synthetic,ANALOG_VIDEO,1,mass,268,,,,,,,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,2,roll,,1.1875220230569419,12,,,,,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,3,center,,,,0.6,,,,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,4,left,,,,,18,0.2975705572354724,,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,5,right,,,,,-18,0.33347006202575963,,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,6,servo,,,,,,,46,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,7,fan-speed,,,,,,,132,,,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,8,coast,,0.39,,,,,,0.56,0.17,,,,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,9,grip,,,,,,,,,,1.25,1.35,0.81,,,,,,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,10,vacuum,,,,,,,,,,,,,0.85,9,2.6,3.54,2.75,,,
+bench-demo-01,synthetic,ANALOG_VIDEO,11,post,,,,,,,,0.08,0.36,,,,,,,,,87,0.32,0.348

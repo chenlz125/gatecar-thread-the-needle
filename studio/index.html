@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<title>NeedleMini · 物理试跑</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="app">
+ <header id="tools">
+  <label class="picker"><i data-icon="map"></i><select id="course" aria-label="试跑场地">
+   <option value="lane">三门直线训练</option><option value="editor">编辑中的场地</option><option value="push">推柱与倒车</option>
+  </select></label>
+  <span class="split"></span>
+  <label class="picker"><i data-icon="game"></i><select id="controller" aria-label="驾驶方式">
+   <option value="demo">感知闭环</option><option value="manual">手动驾驶</option>
+   <option value="py">Python 示例</option><option value="c">C 示例</option><option value="cpp">C++ 示例</option><option value="choose">导入本机源码…</option>
+  </select></label>
+  <div id="cameras" class="seg" aria-label="视觉组件">
+   <button data-camera="CCD_LINE" aria-pressed="true">线阵 CCD</button>
+   <button data-camera="ANALOG_VIDEO" aria-pressed="false">模拟 PAL</button>
+  </div>
+  <button id="connect" title="重新连接后台播放器"><b id="dot"></b><span id="engine">准备中</span></button>
+  <button class="plain icon" id="help" data-icon="help" title="使用说明" aria-label="使用说明"></button>
+ </header>
+ <main>
+  <div class="primary">
+   <section id="arena" aria-label="场地视图">
+    <div id="results">
+     <div><small>行驶时间</small><strong id="clock">00:00.000</strong></div>
+     <div><small>通过</small><strong id="gates">0 / 3</strong></div>
+     <div><small>罚时</small><strong id="penalty">+0 <em>s</em></strong></div>
+    </div>
+    <div id="views" class="seg glass">
+     <button data-view="follow" aria-pressed="true">跟车</button>
+     <button data-view="orbit">自由</button><button data-view="top">俯视</button>
+    </div>
+    <div id="garage-mode" hidden><i data-icon="cube"></i><span id="garage-title"></span></div>
+    <div class="lower">
+     <div id="raceState"><b id="state-led"></b><span id="raceLabel">准备试跑</span></div>
+     <div id="finish" hidden><span>成绩</span><strong id="finish-time"></strong></div>
+     <div id="contact" hidden></div>
+    </div>
+    <canvas id="inset" width="300" height="224" aria-label="整场位置缩略图"></canvas>
+    <div id="garage-bar" hidden>
+     <label>转向 <input type="range" id="steer-scan" min="-32" max="32" step=".5" value="0"><output id="steer-value">0°</output></label>
+     <label>分解 <input type="range" id="explosion" min="0" max="100" value="0"></label>
+     <button id="home-view" class="icon" data-icon="reset" title="视图回中" aria-label="视图回中"></button>
+    </div>
+    <div id="empty" aria-live="polite"><span class="spinner"></span><div>装载样车和场地</div></div>
+    <div id="toast" role="status" hidden></div>
+   </section>
+   <div id="manual" hidden>
+    <label>目标速度 <input id="gas" type="range" min="-.9" max="1.8" step=".01" value="0"><output id="gas-v">0</output></label>
+    <label>内轮角 <input id="turn" type="range" min="-32" max="32" step=".5" value="0"><output id="turn-v">0°</output></label>
+    <label>风机 <input id="vac" type="range" min="0" max="100" value="50"><output id="vac-v">50%</output></label>
+    <button id="brake" title="空格制动">制动</button>
+   </div>
+   <div id="seek" hidden><span>回放</span><input id="timeline" aria-label="回放位置" type="range" min="0" max="1" step="1"><time id="seek-end"></time><button id="exitReplay">退出回放</button></div>
+   <footer id="drivebar">
+    <div class="transport"><button id="go" class="strong" disabled><i data-icon="play"></i><span>开始试跑</span></button>
+     <button class="icon" data-icon="step" id="step" aria-label="单步 5 毫秒" title="单步 5 ms"></button>
+     <button class="icon" data-icon="reset" id="reset" aria-label="复位" title="复位"></button>
+    </div>
+    <div id="telemetry">
+     <div><small>车速 <em>m/s</em></small><b id="speed">0.00</b></div>
+     <div><small>左 / 右轮 <em>°</em></small><b id="angle">0 / 0</b></div>
+     <div><small>下压力 <em>N</em></small><b id="force">0.00</b></div>
+     <div><small>柱位移 <em>mm</em></small><b id="push">0</b></div>
+    </div>
+   </footer>
+  </div>
+  <aside>
+   <nav id="tabs">
+    <button data-tab="live" aria-pressed="true"><i data-icon="pulse"></i>感知</button>
+    <button data-tab="car"><i data-icon="cube"></i>车模</button>
+    <button data-tab="tune"><i data-icon="tune"></i>调校</button>
+    <button data-tab="record"><i data-icon="clock"></i>记录</button>
+   </nav>
+   <div id="inspector">
+    <section id="live" class="page">
+     <div class="section">
+      <div class="heading"><h2 id="eye-name">线阵 CCD</h2><span class="tag" id="cam-clock">1 MHz</span>
+       <button class="plain icon" data-icon="expand" id="eye-zoom" aria-label="放大图像" title="查看采集波形"></button>
+      </div>
+      <div id="scope-box"><canvas id="scope" width="720" height="328"></canvas><span id="eye-empty">等待采样</span></div>
+      <div class="caption"><span id="eye-shape">1500 像元</span><span id="eye-age">200 行/s</span></div>
+     </div>
+     <div class="section">
+      <div class="heading"><h2>周边测距</h2><span id="zones" class="tag">8 × 8</span><span class="unit">mm</span></div>
+      <div class="selector-line"><select id="tof-select" aria-label="ToF 通道" hidden></select><select id="return-select" aria-label="ToF 回波层" hidden><option value="0">第一回波</option><option value="1">第二回波</option></select><select id="sonar-select" aria-label="超声波通道对" hidden></select></div>
+      <div id="distance">
+       <canvas id="tof-map" width="248" height="248" aria-label="分区 ToF"></canvas>
+       <div>
+        <small id="tof-caption">ToF 最近回波</small>
+        <div id="min-range">—</div>
+        <div class="twins"><span id="echoL-name">超声 左</span><b id="echoL">—</b></div>
+        <div class="twins"><span id="echoR-name">超声 右</span><b id="echoR">—</b></div>
+       </div>
+      </div>
+      <div class="caption" id="map-key"><span>近</span><i></i><span>远</span><span>灰色为无效区</span></div>
+     </div>
+     <div class="section">
+      <div class="heading"><h2>电磁与光电</h2><span class="unit">12 bit ADC</span></div>
+      <div id="coils"></div>
+      <div id="ir" aria-label="反射式光电阵列"></div>
+     </div>
+     <div class="section">
+      <div class="heading"><h2>惯性与轮速</h2><span class="unit">车体坐标</span></div>
+      <div class="selector-line"><select id="imu-select" aria-label="惯性通道" hidden></select></div>
+      <div id="imu"></div>
+     </div>
+     <div class="section">
+      <div class="heading"><h2>全部通道</h2><span id="device-count" class="tag"></span><button class="plain" id="device-setup">编辑</button></div>
+      <div class="caption" id="policy-hint"></div>
+      <div id="port-list"></div>
+     </div>
+    </section>
+    <section id="car" class="page" hidden></section>
+    <section id="tune" class="page" hidden></section>
+    <section id="record" class="page" hidden></section>
+   </div>
+  </aside>
+ </main>
+</div>
+<dialog id="detail">
+ <div class="modal-title"><h2 id="detailTitle"></h2><button id="dismiss" class="plain icon" data-icon="x" aria-label="返回"></button></div>
+ <div id="detailBody"></div>
+</dialog>
+<input type="file" id="import-car" accept=".nmc,.glb,.gltf,.step,.stp,.bin,.jpg,.png,.jpeg,.webp" multiple hidden>
+<input type="file" id="import-replay" accept=".nmr" hidden>
+<input type="file" id="import-bench" accept=".csv" hidden>
+<input type="file" id="import-calibration" accept=".csv" hidden>
+<input type="file" id="import-setup" accept=".json" hidden>
+<script type="module" src="main.js"></script>
+</body></html>

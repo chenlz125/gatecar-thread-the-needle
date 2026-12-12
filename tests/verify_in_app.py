@@ -40,8 +40,20 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         connection.close()
         assert response.status<300,result
         return result
-    subprocess.run([sys.executable,str(source/'tools/package.py')],check=True)
-    review=request('/api/plugin-assistant/v1/local',{'path':str(source/'thread-the-needle.zip')})
+    if '--editor-only' in sys.argv:
+        # CI only checks the original editor. Keep this fixture out of release output.
+        import zipfile
+        sys.path.insert(0,str(source/'tools'))
+        import package
+        archive=scratch/'editor-only.zip'
+        with zipfile.ZipFile(archive,'w') as z:
+            for path in package.distribution():
+                if 'runtime' not in path.relative_to(source).parts:
+                    package.add(z,path.relative_to(source).as_posix(),path.read_bytes())
+    else:
+        subprocess.run([sys.executable,str(source/'tools/package.py')],check=True)
+        archive=source/'thread-the-needle.zip'
+    review=request('/api/plugin-assistant/v1/local',{'path':str(archive)})
     request('/api/plugin-assistant/v1/confirm',{'confirmation':review['confirmation']})
     request('/api/plugins/host/v1/enable',{'id':'thread-the-needle'})
     browser=runtime.chromium.launch()

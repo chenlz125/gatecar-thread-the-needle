@@ -1,0 +1,8 @@
+* -text
+*.yml text eol=lf
+*.zip binary
+*.dll binary
+*.wasm binary
+*.glb binary
+*.nmc binary
+*.xz binary

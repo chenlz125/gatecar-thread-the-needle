@@ -419,6 +419,10 @@ if(window.parent!==window){
   regions.forEach(node=>node.inert=true);
   let serial=0;
   const pending=new Map();
+  window.addEventListener('message',e=>{
+    if(e.source===window.parent&&e.data?.type==='needle:request-draft')
+      window.parent.postMessage({type:'needle:draft',map:structuredClone(layout)},'*');
+  });
   function request(action,data){return new Promise((resolve,reject)=>{
     const id=++serial;
     const timer=setTimeout(()=>{pending.delete(id);reject(Error('APP 连接超时，请关闭后重新打开工作室'));},15000);

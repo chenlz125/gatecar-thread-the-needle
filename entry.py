@@ -1,5 +1,6 @@
 """One package: bundled training scene and an APP-embedded V2 editor."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 from threading import Event, RLock
@@ -13,6 +14,11 @@ def setup(ctx):
     session = ctx.require('simulation.session')
     workbench = ctx.require('application.workbench')
     store = ctx.require('storage.documents')
+    spec=importlib.util.spec_from_file_location("needle_runtime",ROOT/"bridge.py")
+    bridge=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bridge)
+    studio=bridge.Studio(ROOT,session,workbench)
+    ctx.cleanup(studio.dispose)
     key = ctx.id+'-applied-scene'
     lock = RLock()
     closed = Event()
@@ -35,6 +41,7 @@ def setup(ctx):
             data = {**data,'map':{**data['map'],'environment':'open_field'}}
             validated = manifest(data)
             canonical = scene_data(validated)
+            studio.stop_for_map()
             workbench.pause()
             if session.state != 'paused': raise RuntimeError('请先暂停仿真')
             selection = {k:v for k,v in session.selection.items() if k != 'scene'}
@@ -55,9 +62,30 @@ def setup(ctx):
     ctx.cleanup(closed.set)
     for method, path, callback in [('GET','/api/needle/scene',current),('POST','/api/needle/apply',apply)]:
         ctx.cleanup(http.routes.register(method,path,callback))
+    def preferences(data):
+        studio._verify(data)
+        name=ctx.id+'-vehicle-settings-v3'
+        if 'value' in data:
+            value=data['value']
+            if not isinstance(value,dict) or len(json.dumps(value,allow_nan=False))>180000:raise ValueError('参数包过大')
+            store.put(name,value)
+        return {'value':store.get(name)}
+    for suffix,fn in [('player',studio.command),('files',studio.files_api),('choose',studio.converter),('preferences',preferences)]:
+        ctx.cleanup(http.routes.register('POST','/api/needle/'+suffix,fn))
+    mime={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
+          '.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.glb':'model/gltf-binary','.woff2':'font/woff2','.wasm':'application/wasm'}
+    files=[ROOT/'editor.js',ROOT/'map-editor.html']
+    for folder in [ROOT/'studio',ROOT/'models'/'NeedleMini']:
+        files.extend(p for p in folder.rglob('*') if p.is_file() and p.suffix in mime)
+    assets={}
+    for path in files:
+        body=path.read_bytes()
+        if path.suffix in ('.js','.html','.css','.json','.svg'):
+            body=body.decode('utf-8-sig')
+        if path.name=='editor.js':body=body.replace('__NEEDLE_TOKEN__',studio.cap)
+        assets[path.relative_to(ROOT).as_posix()]={'body':body,'mime':mime[path.suffix]}
     ctx.provide('ui.editor.needle', {
         'schema':'gatecar.ui.v1','kind':'editor','title':'穿针引线场地工作室',
         'slot':'panels','entry':'editor.js','order':20,
-        'assets':{name:{'body':(ROOT/name).read_text(encoding='utf-8'),'mime':mime}
-                  for name,mime in [('editor.js','text/javascript; charset=utf-8'),('map-editor.html','text/html; charset=utf-8')]}
+        'assets':assets
     })

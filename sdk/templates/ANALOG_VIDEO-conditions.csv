@@ -1,0 +1,353 @@
+﻿config,category,scenario,channel,unit,sessions,samples_per_session,requirement
+ANALOG_VIDEO,动力学,straight,vehicle.speed,m/s,3,1,稳态速度相对误差 ≤10%
+ANALOG_VIDEO,动力学,turn-left,vehicle.radius,m,3,1,定圆半径相对误差 ≤10%
+ANALOG_VIDEO,动力学,turn-right,vehicle.radius,m,3,1,定圆半径相对误差 ≤10%
+ANALOG_VIDEO,动力学,brake,vehicle.braking,m,3,1,制动距离相对误差 ≤15%
+ANALOG_VIDEO,动力学,push,vehicle.peak,mm,3,1,圆柱峰值位移差 ≤20 mm
+ANALOG_VIDEO,动力学,grid,vehicle.grid_diff,N,3,1,过网前后下压力变化同向，须超过分辨率
+ANALOG_VIDEO,动力学,fan,vehicle.fan_diff,N,3,1,开关风机下压力变化同向，须超过分辨率
+ANALOG_VIDEO,PAL 重投影,board,eye.feature,px,3,30,二维重投影 RMS ≤2 像素，延迟中位差 ≤40 ms
+ANALOG_VIDEO,PAL 重投影,gate,eye.feature,px,3,30,二维重投影 RMS ≤2 像素，延迟中位差 ≤40 ms
+ANALOG_VIDEO,电磁,center-250,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-500,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-1000,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-250,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-500,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-1000,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-250,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-500,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-1000,coilL,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-250,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-500,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-1000,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-250,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-500,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-1000,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-250,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-500,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-1000,coilR,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-250,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-500,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,center-1000,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-250,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-500,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,left-1000,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-250,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-500,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,电磁,right-1000,coilQ,adc,3,30,MAE ≤有效跨度的 10%，死区外方向一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir1,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir1,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir1,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir1,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir2,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir2,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir2,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir2,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir3,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir3,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir3,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir3,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir4,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir4,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir4,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir4,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir5,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir5,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir5,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir5,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-bright,ir6,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,white-dim,ir6,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-bright,ir6,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,光电,dark-dim,ir6,adc,3,30,MAE ≤有效跨度的 10%，开关一致率 ≥95%
+ANALOG_VIDEO,ToF,flat-250,tof.zone0,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone0,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone0,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone0,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone1,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone1,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone1,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone1,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone2,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone2,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone2,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone2,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone3,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone3,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone3,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone3,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone4,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone4,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone4,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone4,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone5,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone5,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone5,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone5,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone6,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone6,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone6,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone6,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone7,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone7,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone7,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone7,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone8,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone8,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone8,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone8,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone9,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone9,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone9,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone9,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone10,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone10,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone10,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone10,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone11,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone11,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone11,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone11,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone12,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone12,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone12,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone12,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone13,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone13,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone13,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone13,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone14,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone14,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone14,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone14,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone15,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone15,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone15,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone15,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone16,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone16,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone16,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone16,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone17,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone17,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone17,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone17,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone18,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone18,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone18,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone18,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone19,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone19,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone19,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone19,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone20,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone20,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone20,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone20,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone21,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone21,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone21,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone21,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone22,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone22,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone22,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone22,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone23,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone23,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone23,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone23,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone24,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone24,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone24,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone24,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone25,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone25,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone25,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone25,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone26,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone26,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone26,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone26,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone27,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone27,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone27,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone27,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone28,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone28,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone28,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone28,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone29,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone29,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone29,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone29,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone30,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone30,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone30,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone30,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone31,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone31,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone31,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone31,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone32,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone32,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone32,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone32,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone33,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone33,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone33,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone33,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone34,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone34,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone34,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone34,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone35,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone35,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone35,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone35,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone36,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone36,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone36,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone36,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone37,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone37,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone37,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone37,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone38,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone38,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone38,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone38,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone39,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone39,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone39,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone39,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone40,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone40,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone40,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone40,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone41,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone41,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone41,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone41,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone42,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone42,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone42,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone42,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone43,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone43,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone43,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone43,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone44,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone44,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone44,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone44,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone45,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone45,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone45,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone45,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone46,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone46,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone46,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone46,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone47,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone47,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone47,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone47,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone48,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone48,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone48,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone48,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone49,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone49,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone49,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone49,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone50,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone50,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone50,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone50,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone51,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone51,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone51,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone51,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone52,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone52,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone52,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone52,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone53,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone53,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone53,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone53,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone54,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone54,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone54,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone54,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone55,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone55,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone55,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone55,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone56,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone56,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone56,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone56,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone57,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone57,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone57,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone57,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone58,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone58,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone58,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone58,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone59,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone59,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone59,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone59,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone60,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone60,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone60,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone60,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone61,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone61,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone61,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone61,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone62,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone62,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone62,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone62,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-250,tof.zone63,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-500,tof.zone63,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-1000,tof.zone63,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,ToF,flat-2000,tof.zone63,mm,3,30,分区距离 MAE ≤30 mm，无效率之差 ≤5 个百分点
+ANALOG_VIDEO,惯性,still,imu.gx,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,turntable,imu.gx,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,hill,imu.gx,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,still,imu.gy,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,turntable,imu.gy,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,hill,imu.gy,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,still,imu.gz,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,turntable,imu.gz,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,hill,imu.gz,deg/s,3,30,角速度 MAE ≤2 °/s
+ANALOG_VIDEO,惯性,still,imu.ax,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,turntable,imu.ax,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,hill,imu.ax,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,still,imu.ay,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,turntable,imu.ay,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,hill,imu.ay,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,still,imu.az,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,turntable,imu.az,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,惯性,hill,imu.az,g,3,30,加速度 MAE ≤0.1 g
+ANALOG_VIDEO,超声,flat-250,echoL,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-500,echoL,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-1000,echoL,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-2000,echoL,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,blind,echoL,mm,3,30,盲区、超时状态一致率 ≥95%
+ANALOG_VIDEO,超声,timeout,echoL,mm,3,30,盲区、超时状态一致率 ≥95%
+ANALOG_VIDEO,超声,flat-250,echoR,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-500,echoR,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-1000,echoR,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,flat-2000,echoR,mm,3,30,硬质平板距离 MAE ≤30 mm
+ANALOG_VIDEO,超声,blind,echoR,mm,3,30,盲区、超时状态一致率 ≥95%
+ANALOG_VIDEO,超声,timeout,echoR,mm,3,30,盲区、超时状态一致率 ≥95%
+ANALOG_VIDEO,编码器,forward,rearL,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数
+ANALOG_VIDEO,编码器,reverse,rearL,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数
+ANALOG_VIDEO,编码器,still,rearL,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数
+ANALOG_VIDEO,编码器,forward,rearR,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数
+ANALOG_VIDEO,编码器,reverse,rearR,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数
+ANALOG_VIDEO,编码器,still,rearR,pulse,3,30,累计计数相对误差 ≤1%，方向全对，静止无新增计数

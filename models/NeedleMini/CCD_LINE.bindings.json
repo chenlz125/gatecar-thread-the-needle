@@ -1,0 +1,236 @@
+{
+ "configuration": "CCD_LINE",
+ "sha256": "55e7ca29a471ae315dafbe17c49eedc8c62c7a836aaad4868f0952e02ef7985b",
+ "swMass": [
+  0.04070918828532206,
+  0.027253843730567613,
+  -3.092736443133566e-05,
+  0.00013647836182168878,
+  0.12787233685761235,
+  0.2635800000000001,
+  0.00023772083119849065,
+  0.0006925898530127974,
+  0.0005727700233131144,
+  3.231841691184494e-05,
+  -1.5433027028730696e-07,
+  -6.785217188863242e-08,
+  2
+ ],
+ "sensors": {
+  "eye": {
+   "occurrence": "LineCCD",
+   "origin_mm": [
+    100.66,
+    0,
+    68.5
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "coilL": {
+   "occurrence": "CoilL",
+   "origin_mm": [
+    102,
+    13,
+    48.15
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "coilR": {
+   "occurrence": "CoilR",
+   "origin_mm": [
+    102,
+    -13,
+    48.15
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "coilQ": {
+   "occurrence": "CoilQ",
+   "origin_mm": [
+    103,
+    0,
+    48.15
+   ],
+   "axis_deg": [
+    90,
+    0,
+    0
+   ]
+  },
+  "ir1": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    19.22,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ir2": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    12.02,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ir3": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    4.82,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ir4": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    -2.38,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ir5": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    -9.58,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ir6": {
+   "occurrence": "Photo",
+   "origin_mm": [
+    111.3,
+    -16.78,
+    36
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tof": {
+   "occurrence": "ToF",
+   "origin_mm": [
+    110.1,
+    1.45,
+    28.5
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "imu": {
+   "occurrence": "IMU",
+   "origin_mm": [
+    40,
+    15,
+    31.675
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "echoL": {
+   "occurrence": "SonarL",
+   "origin_mm": [
+    115.4,
+    12,
+    20
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "echoR": {
+   "occurrence": "SonarR",
+   "origin_mm": [
+    115.4,
+    -12,
+    20
+   ],
+   "axis_deg": [
+    0,
+    0,
+    0
+   ]
+  },
+  "rearL": {
+   "occurrence": "EncoderL",
+   "origin_mm": [
+    0,
+    39.05,
+    16
+   ],
+   "axis_deg": [
+    90,
+    0,
+    0
+   ]
+  },
+  "rearR": {
+   "occurrence": "EncoderR",
+   "origin_mm": [
+    0,
+    -39.05,
+    16
+   ],
+   "axis_deg": [
+    -90,
+    0,
+    0
+   ]
+  }
+ },
+ "wheels": [
+  "FrontL",
+  "FrontR",
+  "RearL",
+  "RearR"
+ ],
+ "coordinates": "SI car frame, rear axle midpoint ground projection, x forward y left z up, SW=(x,z,-y)"
+}

@@ -1,0 +1,12 @@
+﻿session,source,config,t_s,test,mass_g,distance_m,wheel_turns,angle_deg,command_deg,radius_m,t63_ms,v0_m_s,v1_m_s,normal_N,pull_N,mesh_N,fan_frac,gap_mm,load_off_N,load_solid_N,load_mesh_N,post_mass_g,pull_slow_N,pull_fast_N
+,real,CCD_LINE,,mass,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,roll,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,center,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,left,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,right,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,servo,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,fan-speed,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,coast,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,grip,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,vacuum,,,,,,,,,,,,,,,,,,,,
+,real,CCD_LINE,,post,,,,,,,,,,,,,,,,,,,,

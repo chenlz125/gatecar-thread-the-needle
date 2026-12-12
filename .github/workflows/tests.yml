@@ -1,5 +1,7 @@
 name: Verify scene studio in unmodified GateCar
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 env:
   PYTHONUTF8: '1'
 jobs:
@@ -17,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: qq735/gatecar-simulator
-          ref: 22c993d1760e83ba8977e2313a6887383c963c4d
+          ref: 91b5c25e3f19b77435a887fa7b95fdba7df3374c
           path: host
       - uses: actions/setup-python@v5
         with:
@@ -28,7 +30,7 @@ jobs:
       - run: python -m playwright install chromium --only-shell
         if: runner.os == 'Windows'
       - run: python -m pytest plugin/tests -q
-      - run: python plugin/tests/verify_in_app.py
+      - run: python plugin/tests/verify_in_app.py --editor-only
         env:
           GATECAR_SOURCE: ${{ github.workspace }}/host
           GATECAR_EVIDENCE_DIR: ${{ github.workspace }}/plugin/build/evidence

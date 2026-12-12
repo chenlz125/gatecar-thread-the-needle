@@ -1,0 +1,12 @@
+﻿session,source,config,t_s,test,mass_g,distance_m,wheel_turns,angle_deg,command_deg,radius_m,t63_ms,v0_m_s,v1_m_s,normal_N,pull_N,mesh_N,fan_frac,gap_mm,load_off_N,load_solid_N,load_mesh_N,post_mass_g,pull_slow_N,pull_fast_N
+,real,ANALOG_VIDEO,,mass,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,roll,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,center,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,left,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,right,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,servo,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,fan-speed,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,coast,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,grip,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,vacuum,,,,,,,,,,,,,,,,,,,,
+,real,ANALOG_VIDEO,,post,,,,,,,,,,,,,,,,,,,,

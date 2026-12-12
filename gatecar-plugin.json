@@ -2,11 +2,11 @@
   "schema": "gatecar.plugin.v2",
   "id": "thread-the-needle",
   "name": "穿针引线插件 · 场地工作室",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "entry": "entry.py",
   "requires": {
     "kernel": ">=2.0.0",
-    "host": ">=1.4.4",
+    "host": ">=1.4.5",
     "engines": [
       "differential",
       "front_steer"

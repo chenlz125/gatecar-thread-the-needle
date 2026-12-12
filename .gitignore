@@ -4,3 +4,9 @@ __pycache__/
 
 thread-the-needle.zip
 build/
+
+/runtime/player/
+/engineering/unity/Library/
+/engineering/unity/Temp/
+/engineering/unity/Logs/
+/engineering/unity/UserSettings/
