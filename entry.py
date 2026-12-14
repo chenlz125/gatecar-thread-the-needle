@@ -69,7 +69,7 @@ def setup(ctx):
             value=data['value']
             if not isinstance(value,dict) or len(json.dumps(value,allow_nan=False))>180000:raise ValueError('参数包过大')
             store.put(name,value)
-        return {'value':store.get(name)}
+        return {'value':store.get(name),'canRun':studio.player_available()}
     for suffix,fn in [('player',studio.command),('files',studio.files_api),('choose',studio.converter),('preferences',preferences)]:
         ctx.cleanup(http.routes.register('POST','/api/needle/'+suffix,fn))
     mime={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -82,7 +82,10 @@ def setup(ctx):
         body=path.read_bytes()
         if path.suffix in ('.js','.html','.css','.json','.svg'):
             body=body.decode('utf-8-sig')
-        if path.name=='editor.js':body=body.replace('__NEEDLE_TOKEN__',studio.cap)
+        if path.name=='editor.js':
+            body=body.replace('__NEEDLE_TOKEN__',studio.cap)
+            if not studio.player_available():body=body.replace('__NEEDLE_VIEW__','车模与回放')
+            else:body=body.replace('__NEEDLE_VIEW__','物理试跑')
         assets[path.relative_to(ROOT).as_posix()]={'body':body,'mime':mime[path.suffix]}
     ctx.provide('ui.editor.needle', {
         'schema':'gatecar.ui.v1','kind':'editor','title':'穿针引线场地工作室',

@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 
 thread-the-needle.zip
+thread-the-needle-local.zip
 build/
 
 /runtime/player/

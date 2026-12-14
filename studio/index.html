@@ -64,6 +64,7 @@
      <button class="icon" data-icon="step" id="step" aria-label="单步 5 毫秒" title="单步 5 ms"></button>
      <button class="icon" data-icon="reset" id="reset" aria-label="复位" title="复位"></button>
     </div>
+    <span id="preview-bar" hidden>回看已有试跑，请在「记录」中打开 .nmr 文件</span>
     <div id="telemetry">
      <div><small>车速 <em>m/s</em></small><b id="speed">0.00</b></div>
      <div><small>左 / 右轮 <em>°</em></small><b id="angle">0 / 0</b></div>
@@ -81,6 +82,11 @@
    </nav>
    <div id="inspector">
     <section id="live" class="page">
+     <div id="preview-note" hidden>
+      <h2>传感器配置</h2>
+      <p>可调整设备位置与采样参数。打开已有回放可查看读数和图像，实时采样需在本机构建播放器。</p>
+      <div class="toolbar"><button id="source-check" class="strong">检查控制器</button><button id="setup-how" class="plain">配置教程</button></div>
+     </div>
      <div class="section">
       <div class="heading"><h2 id="eye-name">线阵 CCD</h2><span class="tag" id="cam-clock">1 MHz</span>
        <button class="plain icon" data-icon="expand" id="eye-zoom" aria-label="放大图像" title="查看采集波形"></button>

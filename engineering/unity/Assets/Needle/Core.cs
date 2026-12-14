@@ -14,7 +14,7 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.0.0",runner="Unity",config="",name="";
+ public string error="",reason="",version="2.2.0",runner="Unity",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;

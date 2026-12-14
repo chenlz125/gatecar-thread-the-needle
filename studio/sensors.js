@@ -21,7 +21,9 @@ export function port(app,id){
  '<div class="toolbar"><button id="bind-port">查看安装位置</button><button id="change-port" class="strong">编辑设备</button></div>')
  $('#bind-port').disabled=!mount||!app.model.parts.some(p=>p.name===mount)
  $('#bind-port').onclick=safe(async()=>{closeDialog();await app.tab('car');app.selectPart(mount)})
- $('#set-fault').disabled=$('#change-port').disabled=!!app.replay
+ $('#change-port').disabled=!!app.replay
+ $('#set-fault').disabled=!!app.replay||!app.canRun
+ if(!app.canRun)$('#set-fault').textContent='需本机试跑'
  if(app.cfg.policy.competition&&d.kind==='encoder'){
    $('#set-fault').disabled=$('select',el).disabled=true
    $('#set-fault').textContent='竞赛预设已锁定'

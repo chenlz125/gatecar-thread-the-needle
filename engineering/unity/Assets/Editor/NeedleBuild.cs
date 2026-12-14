@@ -16,7 +16,7 @@ public static class NeedleBuild {
    if(!EditorSceneManager.SaveScene(scene,"Assets/Field.unity"))throw new Exception("Scene creation failed");
    PlayerSettings.companyName="Needle Studio";
    PlayerSettings.productName="NeedleMini";
-   PlayerSettings.bundleVersion="3.0.0";
+   PlayerSettings.bundleVersion="2.2.0";
    PlayerSettings.runInBackground=true;
    PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
    PlayerSettings.defaultScreenWidth=640;PlayerSettings.defaultScreenHeight=360;

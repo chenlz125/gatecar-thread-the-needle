@@ -172,12 +172,18 @@ class Studio:
         self.pick=None
         self.result=None
         self.touch=time.monotonic()
-        threading.Thread(target=self._watch,daemon=True,name='Needle-watch').start()
         self.busy=False
         self.helper=None
         self.setup_time=0
         self.paused=True
         self.last_name=''
+        if self.player_available():
+            threading.Thread(target=self._watch,daemon=True,name='Needle-watch').start()
+    def player_available(self):
+        runtime=self.root/'runtime'
+        return all((runtime/part).is_file() for part in (
+            'player/NeedleMini.exe','player/UnityPlayer.dll','player/NeedleMini_Data/Managed/Assembly-CSharp.dll',
+            'python/python.exe','toolchain.xz','ChooseController.exe'))
     def _watch(self):
         while not self.closed.wait(.35):
             if self.claimed and time.monotonic()-self.touch>2.7:
@@ -234,6 +240,7 @@ class Studio:
                 self._end()
                 return dict(ok=True,alive=False,paused=True)
             if op=='pause' and not self.player:return dict(ok=True,alive=False,paused=True)
+            if not self.player_available():raise Offline('当前安装包仅支持预览和回放。请打开“配置试跑”查看本机构建说明。')
             if op=='load' and not self.paused:raise ValueError('请先暂停试跑')
             if op=='load':
                 if d.get('id') not in ('demo','manual','py','c','cpp','local-py','local-native'):raise ValueError('未知的控制器')
@@ -283,7 +290,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.0.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='2.2.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         path.write_text(json.dumps(model,separators=(',',':'),ensure_ascii=False,allow_nan=False),encoding='utf-8')
@@ -359,6 +366,7 @@ class Studio:
             if op=='replay':return self._archive()
             if op=='csv':return self._archive(True)
             if op=='sensors':return self._sensors()
+            if op=='setup':return self._store(self.root/'LOCAL-SETUP.md','LOCAL-SETUP.md')
             if op in ('sw','sdk'):
                 name='NeedleMini_SW.zip' if op=='sw' else 'NeedleMini_SDK.zip'
                 path=self.root/'models'/name
@@ -397,8 +405,11 @@ class Studio:
             label=self._execute([self.root/'runtime'/'ChooseController.exe',stage])
             path=next(stage.glob('controller.*'))
             kind='local-py' if path.suffix=='.py' else 'local-native'
-            if kind=='local-native':
-                runtime=self.root/'runtime'
+            runtime=self.root/'runtime'
+            if kind=='local-py':
+                self._execute([runtime/'python'/'python.exe','-I','-B','-X','utf8','-c',
+                    'import pathlib,sys;compile(pathlib.Path(sys.argv[1]).read_bytes(),"controller.py","exec")',path])
+            else:
                 expected=self._execute([runtime/'python'/'python.exe','-I','-B',runtime/'compile_controller.py',
                                         path,stage/'controller.exe',self.home],140,family=True)
                 if expected!=hashlib.sha256((stage/'controller.exe').read_bytes()).hexdigest():

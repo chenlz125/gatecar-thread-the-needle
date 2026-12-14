@@ -6,3 +6,19 @@
 *.glb binary
 *.nmc binary
 *.xz binary
+
+# The market archive includes the offline toolchain and the local Unity build sources.
+/.github export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/AGENTS.md export-ignore
+/tests export-ignore
+/engineering/cadC export-ignore
+/engineering/tests export-ignore
+/engineering/reports export-ignore
+/engineering/tools/Rebuild.ps1 export-ignore
+/engineering/*.md export-ignore
+/engineering/*.csv export-ignore
+/tools/sdk.ps1 export-ignore
+/tools/toolchain.py export-ignore
+/runtime/player export-ignore

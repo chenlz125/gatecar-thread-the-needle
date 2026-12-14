@@ -36,7 +36,7 @@ export function numbers(app){
  set('#current-contact',c.contact?['','门框','圆柱','门框、圆柱'][c.contact]:'无')
  set('#current-gate',f.race.blackout?'停发':f.race.active||'—')
  set('#ticks-now',f.tick+' 步')
- set('#log-stats',app.replay?'5 ms 回读':app.loaded?(app.reply?.records||0)+' 帧索引 · '+num((app.reply?.bytes||0)/1048576,2)+' MiB 已落盘':'等待载入')
+ set('#log-stats',app.replay?'5 ms 回读':app.loaded?(app.reply?.records||0)+' 帧索引 · '+num((app.reply?.bytes||0)/1048576,2)+' MiB 已落盘':app.canRun?'等待载入':'选择已有 .nmr 文件查看试跑过程和采样数据。')
  for(const [i,w] of c.wheels.entries()){
    const row=$('#wheel'+i)
    if(!row)break
@@ -55,8 +55,8 @@ export function recordings(app){
  const panel=$('#record')
  const monitoring=app.loaded&&app.recording&&!r
  const posts=cfg.map.objects.filter(v=>v.type==='cylinder')
- panel.innerHTML='<div class="section"><div class="heading"><h2>试跑记录</h2>'+tag(r?'回放中':app.recording?'已开启':'关闭',!r&&!app.recording?'dry':'')+'</div>'+
-  (!r?toggle('write','下次复位后录制',app.wantRecord):'')+'<p id="log-stats"></p>'+
+ panel.innerHTML='<div class="section"><div class="heading"><h2>试跑记录</h2>'+tag(r?'回放中':!app.canRun?'仅回放':app.recording?'已开启':'关闭',!r&&!app.recording?'dry':'')+'</div>'+
+  (!r&&app.canRun?toggle('write','下次复位后录制',app.wantRecord):'')+'<p id="log-stats"></p>'+
   '<div class="actions"><button id="replay-now" '+(!monitoring?'disabled':'')+'>回看本轮</button><button id="open-replay">打开回放</button></div>'+
   '<div class="actions"><button id="export-replay" class="strong full" '+(!monitoring?'disabled':'')+'>'+icon('save')+'保存完整回放 .nmr</button>'+
   '<button id="export-csv" '+(!monitoring?'disabled':'')+'>车辆 CSV</button><button id="export-zip" '+(!monitoring?'disabled':'')+'>全部采样</button></div>'+
@@ -67,9 +67,9 @@ export function recordings(app){
   '<div style="height:12px"></div><table><thead><tr><th>轮</th><th>路面</th><th>载荷 N</th><th>附着</th><th>滑差</th></tr></thead><tbody>'+
   ['左前','右前','左后','右后'].map((s,i)=>'<tr id="wheel'+i+'"><td>'+s+'</td><td></td><td></td><td></td><td></td></tr>').join('')+'</tbody></table>'+
   (posts.length?'<p>圆柱位移 / 峰值 · mm</p><dl class="kv">'+posts.map((q,i)=>'<dt>'+esc(q.id)+'</dt><dd id="post'+i+'">—</dd>').join('')+'</dl>':'')+'</div>'+
-  '<div class="section"><div class="heading"><h2>运行信息</h2></div>'+kv({'场地':cfg.map.name,'引擎':r?app.frame?.engine:app.loaded?app.reply.runner:'未载入','车模':cfg.car.name,'视觉':cfg.camera.kind,'随机种子':cfg.policy.seed,'规则':cfg.policy.legacy?'旧版训练':'当前训练判定','控制':r?r.config.mode:$('#controller').selectedOptions[0]?.textContent||'—'})+
+  '<div class="section"><div class="heading"><h2>运行信息</h2></div>'+kv({'场地':cfg.map.name,'引擎':r?app.frame?.engine:app.loaded?app.reply.runner:'未载入','车模':cfg.car.name,'视觉':cfg.camera.kind,'随机种子':cfg.policy.seed,'规则':cfg.policy.legacy?'旧版训练':'当前训练判定','控制':r?r.config.mode:!app.canRun?'预览':$('#controller').selectedOptions[0]?.textContent||'—'})+
   '<div class="actions"><button id="sdk">控制器 SDK</button><button id="release">停止并释放</button></div></div>'
- if(!r)$('[name="write"]',panel).onchange=e=>app.wantRecord=e.target.checked
+ if(!r&&app.canRun)$('[name="write"]',panel).onchange=e=>app.wantRecord=e.target.checked
  $('#replay-now').onclick=safe(()=>app.review())
  $('#open-replay').onclick=()=>$('#import-replay').click()
  for(const id of ['csv','zip','replay'])$('#export-'+id).onclick=safe(async()=>{
@@ -81,6 +81,11 @@ export function recordings(app){
   }finally{b.disabled=false}
  })
  $('#sdk').onclick=safe(()=>app.api.export('sdk'))
+ if(!app.canRun){
+  $('#release').hidden=true
+  $('#replay-now').hidden=true
+  $('#export-replay').parentElement.hidden=true
+ }
  $('#release').disabled=!!r
  $('#release').onclick=safe(()=>app.release())
  $('#event-csv').onclick=()=>download('NeedleMini-events.csv',csv([['tick','time_s','event','id','detail','penalty_s'],...app.events.map(e=>[e.tick,e.tick*.005,e.type,e.id,e.detail,e.add])]),'text/csv')

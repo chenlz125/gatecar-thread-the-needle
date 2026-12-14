@@ -40,16 +40,8 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         connection.close()
         assert response.status<300,result
         return result
-    if '--editor-only' in sys.argv:
-        # CI only checks the original editor. Keep this fixture out of release output.
-        import zipfile
-        sys.path.insert(0,str(source/'tools'))
-        import package
-        archive=scratch/'editor-only.zip'
-        with zipfile.ZipFile(archive,'w') as z:
-            for path in package.distribution():
-                if 'runtime' not in path.relative_to(source).parts:
-                    package.add(z,path.relative_to(source).as_posix(),path.read_bytes())
+    if os.environ.get('GATECAR_PLUGIN_ARCHIVE'):
+        archive=Path(os.environ['GATECAR_PLUGIN_ARCHIVE']).resolve(strict=True)
     else:
         subprocess.run([sys.executable,str(source/'tools/package.py')],check=True)
         archive=source/'thread-the-needle.zip'
@@ -130,6 +122,57 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     evidence.mkdir(parents=True,exist_ok=True)
     page.screenshot(path=str(evidence/'needle-merged-in-app.png'))
     print('Screenshot:',evidence/'needle-merged-in-app.png')
+    player_calls=[]
+    page.on('request',lambda r:player_calls.append(r.url) if r.url.endswith('/api/needle/player') else None)
+    page.get_by_role('button',name='车模与回放',exact=True).click()
+    studio=page.frame_locator('iframe[title="车模与回放"]')
+    expect(studio.locator('#go span')).to_have_text('配置试跑',timeout=30000)
+    expect(studio.locator('#engine')).to_have_text('预览版')
+    expect(studio.locator('#controller')).to_be_hidden()
+    expect(studio.locator('#step')).to_be_hidden()
+    expect(studio.locator('#device-setup')).to_be_visible()
+    studio.locator('[data-camera="ANALOG_VIDEO"]').click()
+    expect(studio.locator('[data-camera="ANALOG_VIDEO"]')).to_have_attribute('aria-pressed','true',timeout=20000)
+    expect(studio.locator('#go')).to_be_enabled()
+    studio.locator('#course').select_option('editor')
+    expect(studio.locator('#course')).to_have_value('editor')
+    expect(studio.locator('#go')).to_be_enabled()
+    page.screenshot(path=str(evidence/'needle-public-preview.png'))
+    studio.locator('#source-check').click()
+    expect(studio.locator('#detailTitle')).to_have_text('离线检查控制器')
+    with page.expect_download() as sdk:studio.locator('#get-sdk').click()
+    assert Path(sdk.value.path()).read_bytes()==(source/'models/NeedleMini_SDK.zip').read_bytes()
+    studio.locator('#dismiss').click()
+    studio.locator('#go').click()
+    expect(studio.locator('#detailTitle')).to_have_text('在本机启用物理试跑')
+    with page.expect_download() as guide:studio.locator('#download-setup').click()
+    assert Path(guide.value.path()).read_bytes()==(source/'LOCAL-SETUP.md').read_bytes()
+    studio.locator('#dismiss').click()
+    studio.locator('[data-tab="car"]').click()
+    expect(studio.locator('#garage-bar')).to_be_visible()
+    page.screenshot(path=str(evidence/'needle-public-garage.png'))
+    studio.locator('[data-tab="tune"]').click()
+    with page.expect_download() as settings:studio.locator('#save-setup').click()
+    cfg=json.loads(Path(settings.value.path()).read_bytes())['config']
+    assert cfg['camera']['kind']=='ANALOG_VIDEO' and len(cfg['devices'])==16
+    assert cfg['map']['name']==last_manifest['map']['name']
+    assert [(o['id'],o['x'],o['y']) for o in cfg['map']['objects']]==[
+        (o['id'],o['x'],o['y']) for o in last_manifest['map']['objects']]
+    studio.locator('[data-tab="record"]').click()
+    expect(studio.locator('#open-replay')).to_be_visible()
+    expect(studio.locator('#release')).to_be_hidden()
+    if os.environ.get('NEEDLE_TEST_REPLAY'):
+        studio.locator('#import-replay').set_input_files(os.environ['NEEDLE_TEST_REPLAY'])
+        expect(studio.locator('#engine')).to_have_text('离线回放',timeout=20000)
+        expect(studio.locator('#go span')).to_have_text('播放')
+        studio.locator('#step').click()
+        expect(studio.locator('#timeline')).to_have_value('1')
+        studio.locator('#exitReplay').click()
+        expect(studio.locator('#go span')).to_have_text('配置试跑',timeout=20000)
+        report['offline_replay']=True
+    assert not player_calls,player_calls
+    report.update(public_preview=True,no_player_requests=True,guide_and_sdk=True)
+    page.get_by_role('button',name='场地编辑',exact=True).click()
     request('/api/plugins/host/v1/disable',{'id':'thread-the-needle'})
     expect(page.get_by_role('button',name='场地工作室',exact=True)).to_have_count(0,timeout=15000)
     assert not page.locator('dialog[aria-label="穿针引线场地工作室"]').count()

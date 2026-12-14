@@ -30,10 +30,13 @@ jobs:
       - run: python -m playwright install chromium --only-shell
         if: runner.os == 'Windows'
       - run: python -m pytest plugin/tests -q
-      - run: python plugin/tests/verify_in_app.py --editor-only
+      - run: python plugin/tests/verify_in_app.py
         env:
           GATECAR_SOURCE: ${{ github.workspace }}/host
           GATECAR_EVIDENCE_DIR: ${{ github.workspace }}/plugin/build/evidence
+      - run: python plugin/engineering/tools/verify.py plugin/thread-the-needle.zip
+      - run: python plugin/tests/verify_toolchain.py plugin/thread-the-needle.zip
+        if: runner.os == 'Windows'
       - run: git -C host diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()

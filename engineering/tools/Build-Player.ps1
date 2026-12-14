@@ -26,8 +26,10 @@ $task.WaitForExit()
 if(Test-Path $log){
     Select-String -Path $log -Pattern 'error CS[0-9]{4}|warning CS[0-9]{4}|NEEDLE BUILD|Batchmode quit|aborting batchmode' | ForEach-Object {$_.Line} | Select-Object -Last 30
 }
+if($task.ExitCode -eq 198){
+   throw "Unity Editor returned 198. Sign in and activate this editor in Unity Hub, then retry. See $log"
+}
 if($task.ExitCode -or !(Test-Path -LiteralPath $Output) -or !(Select-String -Path $log -Pattern 'NEEDLE BUILD Succeeded' -Quiet)){
    throw ("Build failed with exit code {0}. See log." -f $task.ExitCode)
 }
 Get-FileHash $Output -Algorithm SHA256
-

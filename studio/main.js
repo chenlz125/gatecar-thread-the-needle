@@ -37,11 +37,11 @@ class Studio {
  setup(){
    icons()
    $('#dismiss').onclick=closeDialog
-   $('#help').onclick=help
+   $('#help').onclick=()=>this.canRun?help():this.showSetup()
    $('#go').onclick=safe(()=>this.toggle())
    $('#step').onclick=safe(()=>this.step())
    $('#reset').onclick=safe(()=>this.reset())
-   $('#connect').onclick=safe(async()=>{if(this.replay)return;await this.pause();if(this.loaded)await this.release(false);await this.exclusive(()=>this.prepare())})
+   $('#connect').onclick=safe(async()=>{if(this.replay)return;if(!this.canRun)return this.showSetup();await this.pause();if(this.loaded)await this.release(false);await this.exclusive(()=>this.prepare())})
    $('#course').onchange=safe(e=>this.track(e.target.value))
    $('#controller').onchange=safe(e=>this.control(e.target.value))
    this.stage.onMode=mode=>pressed('[data-view]','view',mode)
@@ -82,7 +82,16 @@ class Studio {
   }
   this.aliases=Object.fromEntries(Object.entries(await local(path+'component-map.json')).map(([a,b])=>[b,a]))
   let preference=null
-  try{preference=(await this.api.send('preferences')).value}catch(e){console.warn('无法读取上次选择',e.message)}
+  const settings=await this.api.send('preferences')
+  this.canRun=!!settings.canRun
+  preference=settings.value
+  if(!this.canRun){
+   $('#controller').closest('label').hidden=true
+   $('#tools .split').hidden=true
+   $('#course').setAttribute('aria-label','预览场地')
+   $('#setup-how').onclick=()=>this.showSetup()
+   $('#source-check').onclick=()=>this.checkSource()
+  }
   const chosen=modes.includes(preference?.camera)?preference.camera:modes[0]
   if(preference?.v===3)for(const key of modes){
     const profile=preference.profiles?.[key]
@@ -178,7 +187,40 @@ class Studio {
    if(panel==='live'&&this.frame)this.monitor.update(this.frame,true)
    this.buttons()
  }
+ checkSource(){
+   dialog('离线检查控制器',
+    '<p>选择自己信任的单个 .py、.c 或 .cpp 文件（不超过 1 MiB）。请使用 Windows x64。检查使用随插件提供的 Python 3.14 和 LLVM-MinGW，无需安装 Unity。</p>'+
+    '<p>Python 检查语法，C11 和 C++17 编译并链接。检查不会启动控制器，临时输出将在关闭插件后清理。实际闭环需本机播放器。</p>'+
+    '<div class="toolbar"><button id="get-sdk">导出 SDK</button><button id="check-file" class="strong">选择可信源码</button></div>'+
+    '<p id="check-result" role="status" style="overflow-wrap:anywhere;white-space:pre-wrap"></p>')
+   $('#get-sdk').onclick=safe(()=>this.api.export('sdk'))
+   const btn=$('#check-file'),result=$('#check-result')
+   btn.onclick=safe(async()=>{
+    btn.disabled=true;result.textContent='等待选择文件，首次编译需要解压工具链…'
+    try{
+     const {controller}=await this.api.choose('controller')
+     result.textContent=controller.label+' · '+(controller.id==='local-py'?'语法检查通过':'编译与链接通过')+'。未运行控制器。'
+    }catch(e){result.textContent=e.message}
+    finally{btn.disabled=false}
+   })
+ }
+ showSetup(){
+   dialog('在本机启用物理试跑',
+    '<p>当前版本可编辑场地、查看车模、设置传感器、导入标定数据和打开已有的 .nmr 回放。</p>'+
+    '<ol><li>在 Windows x64 上用 Unity Hub 安装并激活 6000.3.30f1。</li>'+
+    '<li>将发布页的 thread-the-needle.zip 解压到单独的目录，在该目录运行 Build-Local.ps1。</li>'+
+    '<li>按教程备份场地与设置，将生成的 thread-the-needle-local.zip 安装到 GateCar。</li></ol>'+
+    '<p>插件、Python、C/C++ 编译器和构建脚本都在一个 ZIP 中。下载见 <a href="https://github.com/chenlz125/gatecar-thread-the-needle/releases/tag/v2.2.0" rel="noopener noreferrer" target="_blank">GitHub 发布页 ↗</a>。本插件不会自动下载或安装环境。</p>'+
+    '<div class="toolbar"><button id="download-setup" class="strong">保存本机配置教程</button></div>')
+   $('#download-setup').onclick=safe(()=>this.api.export('setup'))
+ }
  status(msg,state=''){
+   if(!this.canRun&&!this.replay){
+    $('#dot').className=''
+    set('#engine','预览版')
+    $('#connect').title='查看本机试跑配置'
+    return
+   }
    $('#dot').className=state
    set('#engine',msg)
    $('#connect').title=this.loaded?(this.reply?.runner+' · 点击可重启引擎'):'点击连接物理引擎'
@@ -187,24 +229,27 @@ class Studio {
    if(!this.cfg)return
    const r=!!this.replay,b=this.busy,can=!!this.inspection
    $('#controller').disabled=$('#course').disabled=b||r
-   $('#connect').disabled=b||r||!can
+   const previewOnly=!this.canRun&&!r
+   document.body.classList.toggle('preview',previewOnly)
+   $('#preview-note').hidden=$('#preview-bar').hidden=!previewOnly
+   $('#connect').disabled=b||r||(!can&&this.canRun)
    $('#device-setup').disabled=b||r
    for(const btn of $$('[data-camera]'))btn.disabled=b||r||!!(this.custom&&!this.known)
-   $('#go').disabled=b||!can
+   $('#go').disabled=b||(!can&&!previewOnly&&!r)
    $('#go').classList.toggle('pause',this.running)
-   $('#go i').innerHTML=icon(this.running?'pause':'play')
-   set('#go span',this.running?'暂停':r?'播放':!can?'待绑定':this.failed?'重新连接':this.frame?.race?.ended?'重新试跑':this.loaded&&this.frame?.tick?'继续试跑':'开始试跑')
+   $('#go i').innerHTML=icon(previewOnly?'help':this.running?'pause':'play')
+   set('#go span',previewOnly?'配置试跑':this.running?'暂停':r?'播放':!can?'待绑定':this.failed?'重新连接':this.frame?.race?.ended?'重新试跑':this.loaded&&this.frame?.tick?'继续试跑':'开始试跑')
    $('#step').disabled=b||this.running||!can
    $('#reset').disabled=b||!can
    $('#seek').hidden=!r
-   $('#manual').hidden=r||this.controller!=='manual'||this.panel==='car'
+   $('#manual').hidden=previewOnly||r||this.controller!=='manual'||this.panel==='car'
    $('#state-led').className=this.failed?'bad':this.running?'on':''
    this.label()
  }
  label(){
   if(!this.frame)return
   const r=this.frame.race
-  const desc=this.replay?(this.running?'回放中':'回放暂停'):this.failed?'连接已中断':!this.inspection?'请先绑定车轮':
+  const desc=this.replay?(this.running?'回放中':'回放暂停'):!this.canRun?'静态预览':this.failed?'连接已中断':!this.inspection?'请先绑定车轮':
     r.ended?(r.finish==='complete'?'任务完成':'到达时限'):this.running?(r.blackout?'试跑中 · 停发':this.course==='lane'?'顺序训练中':'试跑中'):this.frame.tick?'已暂停':'准备试跑'
   set('#raceLabel',desc)
  }
@@ -213,6 +258,7 @@ class Studio {
    this.status('重新连接','failed');this.buttons();error(e)
  }
  async prepare(){
+   if(!this.canRun){this.status('预览版');this.buttons();return}
    if(this.replay||!this.inspection)throw Error('请先完成四轮绑定并核对尺寸')
    if(this.loaded)return
    const cfg=clone(this.cfg);cfg.mode=sid(this.controller);validateConfig(cfg)
@@ -308,7 +354,7 @@ class Studio {
      validateConfig(cfg)
      this.course=course
      if(!update)this.controller=course==='lane'?'demo':'manual'
-     await this.exclusive(()=>this.apply(cfg,course==='lane'?'三门顺序训练，感知闭环':course==='push'?'按 W 前进，S 倒车，空格制动':'已载入编辑区布局，按种子切换工作门'))
+     await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':course==='lane'?'三门顺序训练，感知闭环':course==='push'?'按 W 前进，S 倒车，空格制动':'已载入编辑区布局，按种子切换工作门'))
    }catch(e){this.course=previous;$('#course').value=previous;throw e}
  }
  async control(chosen){
@@ -353,6 +399,7 @@ class Studio {
    this.accept(r,true)
  }
  async lamp(level){
+  if(!this.canRun)return this.apply({...this.cfg,light:level},'已保存照度设置')
   if(!this.loaded)await this.prepare()
   this.accept(await this.api.player('light',{level,offset:this.frame.tick-1}),true)
   this.cfg.light=level;notify('照度更新为 '+level)
@@ -413,6 +460,7 @@ class Studio {
   return this.pausing
  }
  async toggle(){
+   if(!this.canRun&&!this.replay)return this.showSetup()
    if(this.busy)return
    if(this.running){await this.pause();return}
    if(this.panel==='car'||this.panel==='tune')await this.tab('live')

@@ -16,11 +16,11 @@ export function mount(ctx) {
     '.needle-standalone>iframe{display:block;width:100%;height:calc(100% - 50px);border:0}.needle-standalone>iframe[hidden]{display:none}'+
     '@media(max-width:680px){.needle-standalone>header{gap:4px;padding:0 7px}.needle-standalone>header strong span{display:none}.needle-standalone>header button{padding:0 10px}}'+
     '</style><header><strong><svg width="27" height="24" fill="none" viewBox="0 0 30 26" aria-hidden="true"><path d="M5 22V8a3 3 0 013-3h14a3 3 0 013 3v14" stroke="#6ee5c7" stroke-width="2.4"/><path d="M0 18H10c6 0 3-8 9-8h11" stroke="#fff" stroke-width="2.4"/><circle cx="15" cy="14" r="2.6" fill="#f2ab52"/></svg><span>穿针引线 · 场地工作室</span></strong>'+
-    '<nav><button type="button" aria-pressed="true">场地编辑</button><button type="button" aria-pressed="false">物理试跑</button></nav><button type="button" data-close>关闭</button></header>';
+    '<nav><button type="button" aria-pressed="true">场地编辑</button><button type="button" aria-pressed="false">__NEEDLE_VIEW__</button></nav><button type="button" data-close>关闭</button></header>';
   const [edit,play,close]=dialog.querySelectorAll('button');
   const frame=document.createElement('iframe');frame.title='场地编辑器';
   frame.setAttribute('sandbox','allow-scripts allow-downloads');
-  const studio=document.createElement('iframe');studio.title='物理试跑';studio.hidden=true;
+  const studio=document.createElement('iframe');studio.title=play.textContent;studio.hidden=true;
   dialog.append(frame,studio);document.body.append(dialog);
   let connected=false,started=false;
   const auth={key:'__NEEDLE_TOKEN__',_ui:{service:ctx.service,generation:ctx.generation}};
