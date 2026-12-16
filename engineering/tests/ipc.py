@@ -7,7 +7,7 @@ sys.path.insert(0,str(plugin));sys.dont_write_bytecode=True
 from bridge import LocalPlayer
 def run(fixture):
  home=work/'testout'/('wire-harness' if fixture else 'wire-godot')
- world=LocalPlayer(plugin,home,binary=work/'tests'/'LocalChannel.exe' if fixture else None,diagnostic=True)
+ world=LocalPlayer(plugin,home,binary=work/'tests/bin/LocalChannel/standalone/LocalChannel.exe' if fixture else None,diagnostic=True)
  try:
   print('ping',world.start(),flush=True)
   for kind in ['CCD_LINE','ANALOG_VIDEO']:

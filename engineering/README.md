@@ -55,6 +55,8 @@ python -B work/tests/cycleqa.py --zip $zip
 python -B work/tests/endurance.py --zip $zip --seconds 180 --warmup 20
 ```
 
+可选的通信测试可先执行 `.\work\tests\build.ps1 LocalChannel`，再运行 `python -B work/tests/ipc.py --fixture`。该测试只验证管道与控制循环，使用无碰撞的独立计算模型，不能用于 Jolt 物理验收。离线生成夹具时可将 `NEEDLE_NUGET` 指向本地 NuGet 包目录。
+
 升级回退测试的 previous 参数指向未修改的 2.2.0 安装 ZIP。该用例在隔离配置中切换版本，对比自定义场地和模拟 PAL 选择是否保留。
 
 引擎与第三方库的许可、STEP 组件固定版本和对应源码见 [NOTICE](../NOTICE.md)。工程未附带用户配置、激活文件、宿主程序或编辑器缓存。

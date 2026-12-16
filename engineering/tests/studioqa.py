@@ -22,12 +22,13 @@ def archive(scratch):
             name=f.relative_to(source).as_posix()
             data=f.read_bytes()
             if name=='bridge.py':
-                data=data.replace(b'p=LocalPlayer(self.root,self.home)',b"p=LocalPlayer(self.root,self.home,binary=self.root/'runtime'/'LocalChannel.exe')")
+                data=data.replace(b'p=LocalPlayer(self.root,self.home)',b"p=LocalPlayer(self.root,self.home,binary=self.root/'runtime'/'fixture'/'LocalChannel.exe')")
             package.add(z,name,data)
-        folder=work/'tests/bin/LocalChannel/Release/net8.0'
-        for ext in ('.exe','.dll','.deps.json','.runtimeconfig.json'):
-            name='LocalChannel'+ext
-            package.add(z,'runtime/'+name,(folder/name).read_bytes())
+        folder=work/'tests/bin/LocalChannel/standalone'
+        assert (folder/'LocalChannel.exe').is_file(), 'Run build.ps1 LocalChannel first'
+        for payload in folder.rglob('*'):
+            if payload.is_file() and payload.suffix!='.pdb':
+                package.add(z,'runtime/fixture/'+payload.relative_to(folder).as_posix(),payload.read_bytes())
     return file
 def isolated(scratch):
     config=json.loads((ROOT/"examples/browser.json").read_text(encoding="utf-8"))
