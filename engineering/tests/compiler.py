@@ -1,4 +1,4 @@
-"""Offline installation, trusted file staging, negative compilation cases, Unity local-external protocol.
+"""Offline installation, trusted file staging, negative compilation cases, Godot local-external protocol.
 The only substituted part is the user's manual choice in the Win32 dialog."""
 from world import *
 import hashlib
@@ -18,7 +18,7 @@ def exercise():
         os.environ['PATH']=os.environ['SYSTEMROOT']+r'\System32;'+os.environ['SYSTEMROOT']
         os.environ.pop('PYTHONHOME',None);os.environ.pop('PYTHONPATH',None)
         summary['path']=os.environ['PATH']
-        assert all(not shutil.which(k) for k in ('gcc','g++','clang','python','sldworks','unity'))
+        assert all(not shutil.which(k) for k in ('gcc','g++','clang','python','sldworks','godot'))
         try:
             comparisons={k:[] for k in configurations}
             for lang in ('py','c','cpp','stl','error'):

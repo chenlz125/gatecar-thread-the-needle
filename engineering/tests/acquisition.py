@@ -1,4 +1,4 @@
-"""Run the packaged Unity simulation through the same bridge the studio uses.
+"""Run the packaged Godot simulation through the same bridge the studio uses.
 S-08 and V-04 count valid *deliveries*, fields, and raw file content separately.
 S-09 injects all seven fault states per selected port, with recovery and reload.
 """
@@ -137,4 +137,3 @@ if __name__=='__main__':
                 if len(sys.argv)==1 or job.__name__ in sys.argv:
                     meta[kind][job.__name__]=job(w,kind)
     (folder/('results'+('-'+sys.argv[-1] if len(sys.argv)>1 else '')+'.json')).write_text(json.dumps(meta,indent=2))
-

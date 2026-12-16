@@ -99,7 +99,7 @@ def push(w,kind):
         csv_file(label.with_suffix('.csv'),(dict(tick=q.tick,car_x=q.x,car_y=q.y,post_x=q.posts[0][0],post_y=q.posts[0][1],move_mm=q.posts[0][7]*1000,speed=q.speed,charged=q.posts[0][8],hit_bits=q.contact) for q in data))
     csv_file(out/(kind+'-push.csv'),rows)
 def run():
-    with Client(root/'testout'/'unity-driving') as w:
+    with Client(root/'testout'/'godot-driving') as w:
         for kind in (configurations if '--all' in sys.argv else configurations[:1]):
             if '--only-mech' not in sys.argv:
                 contacts=collision(w,kind)

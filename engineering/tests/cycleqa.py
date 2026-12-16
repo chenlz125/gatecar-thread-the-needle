@@ -35,7 +35,7 @@ def demo(pw,endpoint,target,scratch,out,report):
             assert eye==next(z for z in expected['devices'] if z['kind']=='camera')
             before=next(z for z in r['frame']['sensors'] if z['kind']=='camera')
             assert not before['valid'] and before['seq']==0 and not before.get('image')
-            assert loc('#engine').inner_text()=='Unity 已连接'
+            assert loc('#engine').inner_text()=='Godot 已连接'
             expect(loc('[data-camera='+kind+']')).to_have_attribute('aria-pressed','true')
             log.append(dict(n=n,id=kind,kg=cfg['car']['mass'],hz=cfg['camera']['clockHz'],init_seq=before['seq'],visual_id=eye['id'],placement=[eye[k] for k in ('x','y','z')],tick=r['steps'],paused=r['paused'],source=cfg['car']['source']))
             if n in (1,2):
@@ -80,6 +80,10 @@ def demo(pw,endpoint,target,scratch,out,report):
         # A second visit must restore the last camera and per-camera settings.
         page.close()
         page=browser.new_page(viewport={'width':1440,'height':900},locale='zh-CN')
+        page.on('pageerror',lambda exc: (report['errors'].append(str(exc)), print('REOPEN ERROR',exc,flush=True)))
+        page.on('console',lambda msg:print('REOPEN',msg.type,msg.text[:260],flush=True) if msg.type in ('error','warning') else None)
+        page.on('requestfailed',lambda req:print("REOPEN FAILED",req.url,req.failure,flush=True))
+        page.on('response',lambda res:print("REOPEN HTTP",res.url,res.status,flush=True) if res.status>=400 else None)
         page.goto(endpoint)
         page.get_by_role('button',name='场地工作室',exact=True).click()
         cfg,r=load_capture(page,lambda:page.get_by_role('button',name='物理试跑',exact=True).click())
@@ -87,6 +91,7 @@ def demo(pw,endpoint,target,scratch,out,report):
         fr=next(z for z in page.frames if z.url.endswith('studio/index.html'))
         expect(fr.locator('#dot')).to_have_class('ready')
         expect(fr.locator('[data-camera=ANALOG_VIDEO]')).to_have_attribute('aria-pressed','true')
+        assert not report['errors'],report['errors']
         report['reopen']=r['config']
         page.screenshot(path=str(out/'restored.png'))
     except Exception:
@@ -96,4 +101,3 @@ def demo(pw,endpoint,target,scratch,out,report):
     finally:
         browser.close()
 if __name__=='__main__':run_exe(demo,'cycles4' if '--short' in sys.argv else 'cycles')
-

@@ -55,7 +55,7 @@ def check(pw,endpoint,target,scratch,out,report):
             expect(loc('#manual')).not_to_be_visible();expect(loc('#go')).to_be_enabled()
         with page.expect_response(lambda z:playerop(z)=='load') as event:loc('#course').select_option('push')
         ready=event.value.json()
-        assert ready['ok'] and ready['runner'].startswith('Unity') and ready['config']==kind
+        assert ready['ok'] and ready['runner'].startswith('Godot') and ready['config']==kind
         expect(loc('#manual')).to_be_visible()
         expect(loc('#go')).to_be_enabled()
         proc=Process(ready['pid'],scratch,True)
@@ -195,4 +195,3 @@ def check(pw,endpoint,target,scratch,out,report):
             page.video.save_as(out/'test.webm')
         browser.close()
 if __name__=='__main__':run_exe(check,'action-crash' if '--crash' in sys.argv else 'action')
-

@@ -24,7 +24,7 @@ def host(scratch,report):
     systempath=os.environ['SYSTEMROOT']
     env=dict(os.environ,TMP=str(scratch),TEMP=str(scratch),PATH=systempath+r'\System32;'+systempath,PYTHONDONTWRITEBYTECODE='1')
     for v in ('PYTHONHOME','PYTHONPATH','VIRTUAL_ENV','GATECAR_SOURCE','GATECAR_DATA_HOME','GATECAR_EVIDENCE_DIR'):env.pop(v,None)
-    report['host']={'exe_sha256':old[str(exe.relative_to(work))],'protected_files':len(old),'path':env['PATH'],'disabled_by_path':{n:shutil.which(n,path=env['PATH']) for n in ['python','gcc','unity','sldworks']}}
+    report['host']={'exe_sha256':old[str(exe.relative_to(work))],'protected_files':len(old),'path':env['PATH'],'disabled_by_path':{n:shutil.which(n,path=env['PATH']) for n in ['python','gcc','godot','sldworks']}}
     print(report['host'])
     sink=scratch/'console.txt'
     child=subprocess.Popen([str(exe),'--config',str(file),'--data-dir',str(scratch/'data')],env=env,cwd=scratch,stdin=subprocess.DEVNULL,stdout=sink.open('wb'),stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -125,4 +125,3 @@ class Process:
         if getattr(self,'handle',None):self.close()
 def config(kind):
     return json.loads((source/'models'/'NeedleMini'/(kind+'.json')).read_text('utf-8-sig'))
-

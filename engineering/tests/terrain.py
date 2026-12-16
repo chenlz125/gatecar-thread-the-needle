@@ -1,4 +1,4 @@
-"""Independent P3 plots/readings obtained at 200 Hz from Unity journal pose blocks."""
+"""Independent P3 plots/readings obtained at 200 Hz from Godot journal pose blocks."""
 from rig import *
 out=report/'terrain'
 out.mkdir(exist_ok=True)
@@ -87,7 +87,7 @@ def elevation(w,kind):
     return dict(max_pitch_deg=math.degrees(top.pitch),min_pitch_deg=math.degrees(bottom.pitch),
         floor_mm=min(t.floor for t in q)*1000,intake_mm=min(t.gap for t in q)*1000)
 def main():
-    with Client(root/'testout'/'unity-terrain') as w:
+    with Client(root/'testout'/'godot-terrain') as w:
         results={mode:{fn.__name__:fn(w,mode) for fn in (steady,brake,elevation)} for mode in configurations}
     (out/'summary.json').write_text(json.dumps(results,indent=2),'utf8')
 if __name__=='__main__':main()

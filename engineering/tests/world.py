@@ -1,4 +1,4 @@
-"""Acceptance on the shipping Unity binary through its private channel; no edits to GateCar."""
+"""Acceptance on the shipping Godot binary through its private channel; no edits to GateCar."""
 import json,sys,os,math,time,struct,gzip,shutil,csv,statistics,contextlib,base64,zipfile,subprocess,tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ class Client:
         return self.call(op,offset=-1,**args)['frame']
     def load(self,cfg,record=False,id=None):
         result=self.frame('load',config=cfg,id=id or cfg['mode'],record=record)
-        assert result['engine'].startswith('Unity 6000.3.30f1 / PhysX 3D'),result['engine']
+        assert result['engine'].startswith('Godot 4.6.3') and 'Jolt 3D' in result['engine'],result['engine']
         return result
     def ticks(self,count,v=0,delta=0,fan=0,**options):
         return self.frame('advance',n=count,input=drive(v,delta,fan),**options)
@@ -84,7 +84,6 @@ def quick(client):
         f=client.ticks(2600)
         print('straight',kind,summarize(f),'took',time.perf_counter()-then,flush=True)
 def main():
-    home=root/'testout'/'unity-quick'
+    home=root/'testout'/'godot-quick'
     with Client(home) as client:quick(client)
 if __name__=='__main__':main()
-

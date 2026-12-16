@@ -20,12 +20,14 @@ def archive(scratch):
     with zipfile.ZipFile(file,'w') as z:
         for f in package.distribution():
             name=f.relative_to(source).as_posix()
-            if name.startswith('runtime/player/'):continue
             data=f.read_bytes()
             if name=='bridge.py':
                 data=data.replace(b'p=LocalPlayer(self.root,self.home)',b"p=LocalPlayer(self.root,self.home,binary=self.root/'runtime'/'LocalChannel.exe')")
             package.add(z,name,data)
-        package.add(z,'runtime/LocalChannel.exe',(work/'tests'/'LocalChannel.exe').read_bytes())
+        folder=work/'tests/bin/LocalChannel/Release/net8.0'
+        for ext in ('.exe','.dll','.deps.json','.runtimeconfig.json'):
+            name='LocalChannel'+ext
+            package.add(z,'runtime/'+name,(folder/name).read_bytes())
     return file
 def isolated(scratch):
     config=json.loads((ROOT/"examples/browser.json").read_text(encoding="utf-8"))
@@ -81,7 +83,7 @@ def start(runtime,endpoint,out,report,width=1480,height=930,*,fast=False,video=N
         page.screenshot(path=str(out/'failed.png'))
         raise
     engine=f.locator('#engine').inner_text()
-    assert engine==('接口测试' if fixture else 'Unity 已连接'),engine
+    assert engine==('接口测试' if fixture else 'Godot 已连接'),engine
     report['engine']=engine
     return browser,page,f
 def verify(page,f,out,report):
@@ -137,7 +139,7 @@ def verify(page,f,out,report):
     report['fps_renderer']=loc('.stage-view').get_attribute('data-renderer')
     assert not report['errors'],report['errors']
 def run(qa=verify):
-    out=work/'reports'/('studio-fixture' if fixture else 'studio-unity')
+    out=work/'reports'/('studio-fixture' if fixture else 'studio-godot')
     out.mkdir(exist_ok=True);report={}
     with tempfile.TemporaryDirectory(prefix='session-',dir=work/'testout',ignore_cleanup_errors=True) as name:
         scratch=Path(name);path=archive(scratch)
@@ -156,4 +158,3 @@ def run(qa=verify):
                 (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     print('PASS',report)
 if __name__=='__main__':run()
-

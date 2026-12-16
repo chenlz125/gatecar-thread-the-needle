@@ -2,12 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
-using System.Web.Script.Serialization;
 using Needle;
 class Bench {
  static void Main(string[] args) {
    foreach(string kind in new[]{"CCD_LINE","ANALOG_VIDEO"}){
-    var cfg=new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText("work/plugin/models/NeedleMini/"+kind+".json"));
+    var cfg=Json.Get<Config>(File.ReadAllText("work/plugin/models/NeedleMini/"+kind+".json"));
     cfg.Check();var f=new Field(cfg.map);
     var b=new Bank(cfg,f);var car=new Car{x=.38,y=1.6};
     var timer=Stopwatch.StartNew();

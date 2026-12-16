@@ -91,11 +91,12 @@ export function recordings(app){
  $('#event-csv').onclick=()=>download('NeedleMini-events.csv',csv([['tick','time_s','event','id','detail','penalty_s'],...app.events.map(e=>[e.tick,e.tick*.005,e.type,e.id,e.detail,e.add])]),'text/csv')
  numbers(app)
 }
-export function help(){
- dialog('物理试跑使用说明','<h3>从直线训练开始</h3><p>直接点「开始试跑」。默认控制器通过模拟读数穿过三扇依次激励的门，示例针对直线布置。试跑记分和数据独立于 GateCar 原生仿真。编辑场地时可返回场地编辑页，随后在顶部选「编辑中的场地」。</p>'+
+export function help(app){
+ dialog('物理试跑使用说明','<p>Godot 4.6.3 · Jolt 3D　每 5 ms 更新控制和采样。运行时已内置。</p><h3>从直线训练开始</h3><p>直接点「开始试跑」。默认控制器通过模拟读数穿过三扇依次激励的门，示例针对直线布置。试跑记分和数据独立于 GateCar 原生仿真。编辑场地时可返回场地编辑页，随后在顶部选「编辑中的场地」。</p>'+
  '<h3>试推圆柱</h3><p>将场地切到「推柱与倒车」。开始后按住 W 或 ↑ 加速，S 或 ↓ 倒车，A / D 左右打轮，松开回中，空格制动。也可直接调节速度、内轮角和风机。记录页可查看碰撞、网格覆盖及每根圆柱的位移。</p>'+
  '<h3>观察与调校</h3><p>点相机采样图放大，划过 ToF 网格查看距离和质量。在感知页底部点通道注入故障。车模页可分解装配、转动连杆、保存原生工程和便携包。运行中切换相机会先暂停，再装载另一套车模。修改前请保存本轮回放。</p>'+
  '<h3>控制器与规则</h3><p>内置 Python、C、C++ 示例无需额外工具。记录页可导出 SDK。本机源码以当前用户权限执行，只选择自己信任的单文件。当前实现用于训练，参数还需实车标定。组别答疑第 15 问提到超声波。硬件限定配件表有通用编码器，组别用法待核，竞赛预设关闭其输出。</p>'+
- '<div class="note">采集时钟上限为 30 MHz。默认 CCD 采用 1 MHz 读出、2 MHz 主时钟。调校页可填 500 kHz 板端候选值或选择 128 点线阵实验。模拟视频采用 27 MHz 接收链。两者的采样时序不随页面刷新率变化。</div>')
+ '<div class="note">采集时钟上限为 30 MHz。默认 CCD 采用 1 MHz 读出、2 MHz 主时钟。调校页可填 500 kHz 板端候选值或选择 128 点线阵实验。模拟视频采用 27 MHz 接收链。两者的采样时序不随页面刷新率变化。</div>'+
+ '<div class="toolbar"><button id="download-setup">保存安装与排错说明</button></div>')
+ $('#download-setup').onclick=safe(()=>app.api.export('setup'))
 }
-

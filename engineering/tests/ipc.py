@@ -1,4 +1,4 @@
-"""End-to-end control and record test. Pass --fixture only for integration without PhysX."""
+"""End-to-end control and record test. Pass --fixture only for integration without Jolt."""
 import sys,os,json,time,gzip,hashlib,struct,faulthandler
 faulthandler.dump_traceback_later(70,repeat=True)
 from pathlib import Path
@@ -6,7 +6,7 @@ work=Path(__file__).resolve().parents[1];plugin=work/'plugin'
 sys.path.insert(0,str(plugin));sys.dont_write_bytecode=True
 from bridge import LocalPlayer
 def run(fixture):
- home=work/'testout'/('wire-harness' if fixture else 'wire-unity')
+ home=work/'testout'/('wire-harness' if fixture else 'wire-godot')
  world=LocalPlayer(plugin,home,binary=work/'tests'/'LocalChannel.exe' if fixture else None,diagnostic=True)
  try:
   print('ping',world.start(),flush=True)

@@ -1,4 +1,4 @@
-"""Real Unity end-to-end SDK tests with the three shipped binary/embedded languages."""
+"""Real Godot end-to-end SDK tests with the three shipped binary/embedded languages."""
 from world import *
 import hashlib
 from needle import legacy_view
@@ -11,7 +11,7 @@ def run():
         print(kind,label,{k:v for k,v in entry.items() if k not in ('kind','label','contacts','digest')},flush=True)
         results.append(entry)
         (out/'summary.json').write_text(json.dumps(results,indent=2,ensure_ascii=False),encoding='utf8')
-    with Client(root/'testout'/'unity-controller') as w:
+    with Client(root/'testout'/'godot-controller') as w:
         for kind in configurations:
             traces=[]
             for lang in ['py','c','cpp']:

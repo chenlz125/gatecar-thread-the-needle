@@ -1,0 +1,10 @@
+{
+  "engine": "4.6.3",
+  "solver": "Jolt 3D",
+  "platform": "win-x64",
+  "physicsHz": 1000,
+  "sampleHz": 200,
+  "unpacked": 184744556,
+  "files": 188,
+  "sha256": "a1f3afe84d24a2a7e20458ff2ff36a81e53437abd88ba61a209c7c40358b5089"
+}

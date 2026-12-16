@@ -92,7 +92,14 @@ export function csv(rows){
   return '\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n'
 }
 export async function local(path,binary=false){
- const res=await fetch(new URL(path,import.meta.url))
+ const url=new URL(path,import.meta.url)
+ let res
+ try{res=await fetch(url)}
+ catch(e){
+  if(!(e instanceof TypeError))throw e
+  await new Promise(resolve=>setTimeout(resolve,250))
+  res=await fetch(url)
+ }
  if(!res.ok)throw Error('未能读取内置资源 '+path)
  return binary?res.arrayBuffer():res.json()
 }

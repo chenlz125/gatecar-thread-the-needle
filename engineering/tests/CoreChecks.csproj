@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Check Condition="'$(Check)'==''">Sim</Check>
+    <AssemblyName>$(Check)</AssemblyName>
+    <OutputType Condition="'$(Check)'!='Sim'">Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../godot/*.cs" Exclude="../godot/GodotWorld.cs;../godot/Player.cs" />
+    <Compile Include="$(Check).cs" Condition="'$(Check)'!='Sim'" />
+    <Compile Include="FreeSpace.cs" Condition="'$(IncludeFreeSpace)'=='true'" />
+    <Compile Include="SuiteBank.cs" Condition="'$(IncludeSuiteBank)'=='true'" />
+    <Compile Include="SuiteDrive.cs" Condition="'$(IncludeSuiteDrive)'=='true'" />
+    <Compile Include="SuiteTrace.cs" Condition="'$(IncludeSuiteTrace)'=='true'" />
+  </ItemGroup>
+</Project>

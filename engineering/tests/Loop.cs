@@ -2,12 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
-using System.Web.Script.Serialization;
 using Needle;
 class Loop {
  static void Main(){
   foreach(string kind in new[]{"CCD_LINE","ANALOG_VIDEO"}){
-   var cfg=new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText("work/plugin/models/NeedleMini/"+kind+".json"));
+   var cfg=Json.Get<Config>(File.ReadAllText("work/plugin/models/NeedleMini/"+kind+".json"));
    using(var run=new Run(cfg,new FreeSpace())){
     var timer=Stopwatch.StartNew();
     double min=1;

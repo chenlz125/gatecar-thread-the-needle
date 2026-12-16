@@ -1,4 +1,4 @@
-"""Offline STEP import, SHA-256-based preset, arbitrary STEP, NMC and Unity motion."""
+"""Offline STEP import, SHA-256-based preset, arbitrary STEP, NMC and Godot motion."""
 from garageqa import *
 def qa(pw,endpoint,target,scratch,out,report):
     browser,page,f=start(pw,endpoint,out,report,1440,900,fast=True,video=scratch/'capture' if '--film' in sys.argv else None)

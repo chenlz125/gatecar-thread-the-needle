@@ -37,7 +37,7 @@ def test(scratch,path,endpoint,out,report,pw):
         expect(market.locator('#installDialog')).to_be_visible(timeout=65000)
         report['inspect_s']=round(time.monotonic()-t,3)
         expect(market.locator('#installDetails')).to_contain_text('穿针引线插件')
-        with zipfile.ZipFile(path) as z:assert json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))['version']=='2.2.0'
+        with zipfile.ZipFile(path) as z:assert json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))['version']=='3.1.0'
         shot('02-confirm')
         market.locator('#installDialog button[value=install]').click()
         m=p.frame_locator('iframe[title="插件管理"]')
@@ -53,7 +53,7 @@ def test(scratch,path,endpoint,out,report,pw):
         p.locator('iframe[title="物理试跑"]').wait_for(state='visible')
         f=p.frame_locator('iframe[title="物理试跑"]')
         loc=f.locator
-        expect(loc('#engine')).to_have_text('Unity 已连接',timeout=36000)
+        expect(loc('#engine')).to_have_text('Godot 已连接',timeout=36000)
         def run(kind,key,ms=950):
             loc('[data-tab=live]').click()
             expect(loc('#go')).to_be_enabled(timeout=12000)

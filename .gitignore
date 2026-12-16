@@ -7,7 +7,11 @@ thread-the-needle-local.zip
 build/
 
 /runtime/player/
-/engineering/unity/Library/
-/engineering/unity/Temp/
-/engineering/unity/Logs/
-/engineering/unity/UserSettings/
+/engineering/godot/.godot/
+/engineering/godot/NuGet/
+/engineering/godot/NuGet.Config
+/engineering/godot/obj/
+/engineering/godot/bin/
+/runtime/*.building
+/engineering/tests/obj/
+/engineering/tests/bin/

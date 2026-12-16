@@ -1,5 +1,5 @@
-"""M-07: compare CAD centroidal tensor eigenvalues to the measured planar PhysX setup.
-The car frame X/Y/Z is forward/left/up. SW and Unity use forward/up/right.
+"""M-07: compare CAD centroidal tensor eigenvalues to the measured planar Jolt setup.
+The car frame X/Y/Z is forward/left/up. SW and Godot use forward/up/right.
 The planar solver intentionally keeps its free inertia axis vertical.
 """
 from rig import *
@@ -62,4 +62,3 @@ def verify(w):
     print('OK',len(rows),'combinations, moving inlet with fixed deck')
 if __name__=='__main__':
  with Client(root/'testout'/'instance') as w:verify(w)
-

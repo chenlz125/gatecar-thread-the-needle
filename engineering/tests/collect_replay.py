@@ -16,7 +16,6 @@ def test(home,folder):
     csv=Studio._archive(x,True)
     subprocess.run(['node',str(root/'tests'/'replay.mjs'),r,csv,folder],check=True)
 if __name__=='__main__':
- home=root/'testout'/('wire-unity' if '--unity' in sys.argv else 'wire-harness')
+ home=root/'testout'/('wire-godot' if '--godot' in sys.argv else 'wire-harness')
  for folder in sorted(home.glob('run-*'),key=lambda x:x.stat().st_mtime,reverse=True)[:4]:
     if list(folder.glob('*.range')):test(home,folder)
-

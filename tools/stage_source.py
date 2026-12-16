@@ -18,8 +18,9 @@ def stage(dest):
             if not f.is_file() or rel.parts[0] in ('.git','.github','build') or any(
                 part in ('.pytest_cache','__pycache__') for part in rel.parts
             ) or f.suffix in ('.pyc','.log','.tmp','.building') or rel.name in ('thread-the-needle.zip','thread-the-needle-local.zip'):continue
-            if rel.parts[:2]==('runtime','player'):continue
-            if rel.parts[:2]==('engineering','unity') and rel.parts[2] not in ('Assets','Packages','ProjectSettings'):continue
+            if rel.parts[:2]==('runtime','player') or rel.parts[:3] in [('engineering','tests','obj'),('engineering','tests','bin')]:continue
+            if rel.parts[:2]==('engineering','godot') and (len(rel.parts)!=3 or f.suffix not in
+                ('.cs','.uid','.godot','.tscn','.sln','.csproj','.cfg')):continue
             if rel.parts[0]=='engineering':
                 new=Path(*rel.parts[1:])
                 target=dest/new if len(new.parts)==1 else dest/'work'/new

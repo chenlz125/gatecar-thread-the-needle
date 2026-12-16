@@ -1,5 +1,5 @@
 using Needle;
-// Independent force-balance fixture for fast, collision-free unit tests. Not included in Unity.
+// Independent force-balance fixture for fast, collision-free unit tests. Not included in Godot.
 sealed class FreeSpace:IWorld {
  BodySpec b;
  public string Name{get{return "free space test fixture";}}

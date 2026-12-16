@@ -45,7 +45,7 @@ def _read_exact(f,n):
     mv=memoryview(dst)
     while mv:
         size=f.readinto(mv)
-        if not size:raise Offline('Unity 已退出或本地连接已断开')
+        if not size:raise Offline('Godot 已退出或本地连接已断开')
         mv=mv[size:]
     return dst
 
@@ -56,7 +56,9 @@ class LocalPlayer:
         self.home=Path(home).resolve()
         self.home.mkdir(parents=True,exist_ok=True)
         self.log=self.home/'player.log'
-        self.binary=Path(binary).resolve() if binary else self.plugin/'runtime'/'player'/'NeedleMini.exe'
+        self.runtime_tmp=None
+        self.override=bool(binary)
+        self.binary=Path(binary).resolve() if binary else self.home/'godot'/'NeedleMini.exe'
         self.diagnostic=diagnostic
         self.process=self.job=self.pipe=None
         self.mutex=threading.RLock()
@@ -68,26 +70,43 @@ class LocalPlayer:
         self.worker=None
     def start(self):
         if os.name!='nt' or struct.calcsize('P')!=8:raise Offline('当前包面向 Windows x64')
-        if not self.binary.is_file():raise Offline('插件内的 Unity 播放器缺失，请校验原始插件 ZIP')
+        if not self.override:
+            from importlib.util import spec_from_file_location, module_from_spec
+            spec=spec_from_file_location('needle_runtime',self.plugin/'runtime'/'godot_runtime.py')
+            loader=module_from_spec(spec)
+            spec.loader.exec_module(loader)
+            self.runtime_tmp=tempfile.TemporaryDirectory(prefix='runner-',dir=self.home,ignore_cleanup_errors=True)
+            try:self.binary=loader.prepare(self.plugin/'runtime',self.runtime_tmp.name)
+            except Exception:
+                self.runtime_tmp.cleanup()
+                self.runtime_tmp=None
+                raise
+        if not self.binary.is_file():raise Offline('插件内的 Godot 运行文件缺失，请重新安装完整 ZIP')
         token=secrets.token_hex(16)
-        args=[str(self.binary),'-batchmode','-nographics',
-              '-logFile',str(self.log),'--needle-token='+token,'--needle-parent='+str(os.getpid()),
-              '--needle-home='+str(self.home),'--needle-plugin='+str(self.plugin)]
+        args=[str(self.binary),'--headless','--audio-driver','Dummy','--fixed-fps','1000',
+              '--disable-vsync','--log-file',str(self.log),'--','--needle-token='+token,
+              '--needle-parent='+str(os.getpid()),'--needle-home='+str(self.home),'--needle-plugin='+str(self.plugin)]
         if self.diagnostic:args.append('--needle-diagnostic=yes')
-        self.process=subprocess.Popen(args,cwd=str(self.binary.parent),stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,**_hidden())
+        env=os.environ.copy()
+        for key in list(env):
+            if key.upper().startswith(('DOTNET_','CORECLR_','COMPLUS_','GODOT_','COR_')):env.pop(key,None)
+        env['DOTNET_MULTILEVEL_LOOKUP']='0'
+        env['DOTNET_EnableDiagnostics']='0'
+        with (self.home/'worker-console.log').open('wb') as stream:
+            self.process=subprocess.Popen(args,cwd=str(self.binary.parent),stdin=subprocess.DEVNULL,
+                stdout=stream,stderr=subprocess.STDOUT,env=env,**_hidden())
         self.job=_private_job(self.process)
         limit=time.monotonic()+40
         path=r'\\.\pipe\NeedleMini-'+token
         try:
             while not self.dead.is_set():
                 status=self.process.poll()
-                if status is not None:raise Offline('Unity 启动失败，退出码 '+str(status))
+                if status is not None:raise Offline('Godot 启动失败，退出码 '+str(status))
                 try:
                     self.pipe=open(path,'r+b',buffering=0)
                     break
                 except OSError as exc:
-                    if time.monotonic()>limit:raise Offline('等待 Unity 本地通道超时') from exc
+                    if time.monotonic()>limit:raise Offline('等待 Godot 本地通道超时') from exc
                     time.sleep(.025)
             if not self.pipe:raise Offline('启动已取消')
             self.worker=threading.Thread(target=self._receive,daemon=True,name='Needle-IPC')
@@ -108,7 +127,7 @@ class LocalPlayer:
                     if not n:raise Offline('发送失败')
                     buf=buf[n:]
                 n,=struct.unpack('<I',_read_exact(self.pipe,4))
-                if n<2 or n>8_000_000:raise Offline('Unity 响应长度异常')
+                if n<2 or n>8_000_000:raise Offline('Godot 响应长度异常')
                 self.result=json.loads(_read_exact(self.pipe,n))
                 self.answer.set()
         except (OSError,ValueError,Offline,AttributeError):
@@ -120,14 +139,14 @@ class LocalPlayer:
         payload=json.dumps(req,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode('utf-8')
         if len(payload)>990000:raise ValueError('配置过大')
         with self.mutex:
-            if not self.alive():raise Offline('Unity 已断开，试跑已暂停。可重新连接。')
+            if not self.alive():raise Offline('Godot 已断开，试跑已暂停。可重新连接。')
             self.result=None
             self.answer.clear()
             self.outgoing=struct.pack('<I',len(payload))+payload
             self.send.set()
             if not self.answer.wait(timeout) or self.result is None:
                 self.close(False)
-                raise Offline('Unity 未响应，计时已停止。可重新连接。')
+                raise Offline('Godot 未响应，计时已停止。可重新连接。')
             response=self.result
             if not response.get('ok'):raise ValueError(response.get('error','仿真请求失败'))
             return response
@@ -154,6 +173,9 @@ class LocalPlayer:
         self.pipe=None
         if self.worker is not None and self.worker is not threading.current_thread():
             self.worker.join(timeout=1)
+        if self.runtime_tmp:
+            self.runtime_tmp.cleanup()
+            self.runtime_tmp=None
 
 
 class Studio:
@@ -181,8 +203,8 @@ class Studio:
             threading.Thread(target=self._watch,daemon=True,name='Needle-watch').start()
     def player_available(self):
         runtime=self.root/'runtime'
-        return all((runtime/part).is_file() for part in (
-            'player/NeedleMini.exe','player/UnityPlayer.dll','player/NeedleMini_Data/Managed/Assembly-CSharp.dll',
+        return os.name=='nt' and struct.calcsize('P')==8 and all((runtime/part).is_file() for part in (
+            'godot-win64.zip','godot-win64.json','godot_runtime.py',
             'python/python.exe','toolchain.xz','ChooseController.exe'))
     def _watch(self):
         while not self.closed.wait(.35):
@@ -240,7 +262,7 @@ class Studio:
                 self._end()
                 return dict(ok=True,alive=False,paused=True)
             if op=='pause' and not self.player:return dict(ok=True,alive=False,paused=True)
-            if not self.player_available():raise Offline('当前安装包仅支持预览和回放。请打开“配置试跑”查看本机构建说明。')
+            if not self.player_available():raise Offline('当前环境无法启动 Godot。请使用 Windows x64 完整包，或查看安装说明。')
             if op=='load' and not self.paused:raise ValueError('请先暂停试跑')
             if op=='load':
                 if d.get('id') not in ('demo','manual','py','c','cpp','local-py','local-native'):raise ValueError('未知的控制器')
@@ -290,7 +312,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='2.2.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.1.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         path.write_text(json.dumps(model,separators=(',',':'),ensure_ascii=False,allow_nan=False),encoding='utf-8')
@@ -399,7 +421,7 @@ class Studio:
         if child.returncode==3:raise ValueError('操作已取消')
         if child.returncode!=0:raise ValueError((errors or output or b'Import failed').decode('utf-8','replace').strip()[-1300:])
         return output.decode('utf-8','replace').strip()
-    def _pick_controller(self):
+    def _pick_controller(self,check_only=False):
         with tempfile.TemporaryDirectory(dir=self.home,prefix='source-') as tmp:
             stage=Path(tmp)
             label=self._execute([self.root/'runtime'/'ChooseController.exe',stage])
@@ -415,16 +437,18 @@ class Studio:
                 if expected!=hashlib.sha256((stage/'controller.exe').read_bytes()).hexdigest():
                     raise ValueError('控制器文件校验失败，请重试')
                 path=stage/'controller.exe'
+            item=dict(id=kind,label=label,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            if check_only:return dict(ok=True,controller=item)
             folder=self.home/'chosen'
             folder.mkdir(exist_ok=True)
             shutil.copyfile(path,folder/path.name)
-            self.pick=dict(id=kind,label=label,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+            self.pick=item
             return dict(ok=True,controller=self.pick)
     def converter(self,d):
         self._verify(d)
         op=d.get('op')
         if op=='status':return dict(ok=True,busy=self.busy,result=self.result)
-        if op not in ('cad','controller'):raise ValueError('未注册的转换操作')
+        if op not in ('cad','controller','check'):raise ValueError('未注册的转换操作')
         with self.lock:
             if self.busy:raise ValueError('另一个转换仍在进行')
             if not self.paused:raise ValueError('请先暂停试跑')
@@ -435,7 +459,7 @@ class Studio:
             self.busy=True
             def job():
                 try:
-                    if op=='controller':self.result=self._pick_controller()
+                    if op in ('controller','check'):self.result=self._pick_controller(check_only=op=='check')
                     else:
                         out=self.home/('vehicle-'+secrets.token_hex(8)+'.glb')
                         self._execute([self.root/'runtime'/'NeedleSw.exe','--pick',out,config],900)
@@ -455,4 +479,3 @@ class Studio:
             except OSError:pass
         self._release()
         self.temp.cleanup()
-

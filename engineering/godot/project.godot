@@ -1,0 +1,35 @@
+; NeedleMini headless physics worker. GateCar owns the viewport.
+config_version=5
+
+[application]
+config/name="NeedleMini"
+config/version="3.1.0"
+run/main_scene="res://Player.tscn"
+config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
+run/disable_stdout=false
+config/use_custom_user_dir=false
+
+[dotnet]
+project/assembly_name="NeedleMini"
+
+[physics]
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=0.0
+3d/default_linear_damp=0.0
+3d/default_angular_damp=0.0
+3d/run_on_separate_thread=false
+common/physics_ticks_per_second=1000
+common/physics_jitter_fix=0.0
+common/max_physics_steps_per_frame=8
+jolt_physics_3d/simulation/position_steps=8
+jolt_physics_3d/simulation/velocity_steps=14
+jolt_physics_3d/simulation/penetration_slop=0.0005
+jolt_physics_3d/simulation/speculative_contact_distance=0.003
+jolt_physics_3d/simulation/bounce_velocity_threshold=1.1
+
+[threading]
+worker_pool/max_threads=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

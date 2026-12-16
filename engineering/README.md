@@ -1,48 +1,60 @@
-# NeedleMini 2.2.0 | 本地工程与复验
+# NeedleMini 3.1.0 工程与复验
 
-仓库根目录是插件，当前目录存放配套工程。先在仓库根目录执行 `python tools/stage_source.py`，随后进入 `build/source` 目录，以下路径均以此为起点。请在空目录生成副本，避免旧构建混入。完成构建后安装本地生成的 ZIP。一般用户只需按 [本机教程](../LOCAL-SETUP.md) 操作。下文供克隆完整仓库的开发者复验。
+插件入口在仓库根目录。普通用户按[安装说明](../LOCAL-SETUP.md)直接安装 ZIP。开发者修改运行程序时，使用其中的 PowerShell 命令调用 `Build-Local.ps1`。该脚本在 build 下导出，之后更新插件的运行包和摘要。工程可在 [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) 中打开。物理程序等待宿主传入会话目录和通信参数，单独启动不会显示赛场。
 
-本仓库使用独立、未经修改的 STEP 库。下列三个可选上游源码与发行件用于复核或替换，重建默认应用无需额外下载。
+## 模块
 
-- [occt-import-js 源码](https://github.com/kovacsv/occt-import-js/archive/c2148e54b456b571238d35cac037d304053d64b2.zip)
-- [OCCT 对应源码](https://github.com/Open-Cascade-SAS/OCCT/archive/d2abb6d844231cb8f29be6894440874a4700e4a5.zip)
-- [npm 源包](https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz)
+- `godot/Player.cs` 通过 Godot 的物理回调同步控制线程。每次推进恰有五个 1 ms 子步。除推进请求外，私有物理空间保持暂停。
+- `godot/GodotWorld.cs` 通过 PhysicsServer3D 建立独立 Jolt 空间、静态门体、车体、随转向运动的形状及可动圆柱。求解器使用放大 20 倍的长度单位，接口和日志使用 SI。锁定垂向及绕两个水平轴的转动。车轮和地形模型给出姿态与轮载。
+- `godot/Dynamics.cs`、`Support.cs`、`Devices.cs`、`Optics.cs`、`Vision.cs` 负责轮胎、吸力、地形、采样与成像。`Core.cs`、`Channel.cs`、`Journal.cs` 分别管理会话、父进程校验的 Windows 命名管道和分段录制。
+- `../bridge.py` 调度后台程序和控制器，`../runtime/godot_runtime.py` 校验并展开会话文件。浏览器端继续使用 Three.js。`../studio/boot.js` 分批加载本地模块，首次请求失败时可以重试。
+- `../tools/pack_godot.py` 只收集 Windows 导出目录中的运行文件。`../tools/package.py` 按清单组装，`tools/verify.py` 核验 ZIP、组件摘要、架构、时钟、默认设备与排除项。版本位于插件描述文件、工程设置、导出预设、csproj 和 Core 的响应中。
 
-目标为 Windows x64 的 GateCar 1.4.5。这里保留开发目录的相对布局。解压至路径较短的新目录，从含 work 的根目录运行 PowerShell。使用者只需安装交付的 thread-the-needle-local.zip。开发环境与正常试跑相互独立。
+## 复验
 
-## 修改位置
-
-|目录|职责|
-|---|---|
-|work/plugin|V2 入口、内嵌页面、工作室、只读转换入口、离线依赖、示例、SDK 与模板。LICENSE、NOTICE.md、README.md 是交付条款和使用说明|
-|work/unity|Unity 6000.3.30f1 工程。Assets/Needle 下含动力学、轮胎与吸力、门脚支撑、碰撞、计分、时序、采样和日志。Assets/Editor 是批量构建入口|
-|work/cadC|SW 互操作、几何生成、转向扫描、间隙与视线分析、装配导出及可复核的 STEP。编辑原生模型请解压 work/plugin/models/NeedleMini_SW.zip，保持引用关系|
-|work/tests|组件测试、Unity 实测、控制、回放、时钟、标定、原版宿主集成与运行性能|
-|work/deps|可选依赖目录。上游获取地址见本页开头。未包含 Unity 编辑器、账号、SW 授权文件或 GateCar 主程序|
-
-## 构建
-
-1. 使用 Windows PowerShell 兼容的 PowerShell 7、Python 3.14、可构建 Windows Mono x64 的 Unity 6000.3.30f1。将 UNITY_EDITOR 指向已授权的 Unity.exe。系统仅运行前端时不需要这些开发工具。
-2. 在根目录运行 `.\work\tools\Rebuild.ps1`。程序生成私有播放器，重建 SDK，编制插件内哈希表并校验 `work/plugin/thread-the-needle-local.zip`。Unity 产物含构建标识，不承诺两次编译哈希完全相同。只改网页或 Python 且已有播放器时可加 -UseExistingPlayer。
-3. 默认保留包内工具与两款示例。要一并重建 C# 桥和代码选择器，设置 SW_REDIST 指向 SW 2026 的 api/redist，然后加 -RebuildSw。使用系统 .NET Framework 4 的 64 位 csc。加 -RebuildSamples 会使用包内 Python 3.14.11 与 LLVM-MinGW 编译 C11 / C++17 示例。
-4. 重制工具链的可选输入是 [llvm-mingw-20261202-ucrt-x86_64.zip](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202)，放到 work/deps 下，再加 -RebuildCompiler。plugin/tools/toolchain.py 内置 SHA-256。CPython 使用 [Windows embeddable package x64](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip)，保持嵌入隔离。OCCT 替换说明见 work/plugin/NOTICE.md。
-5. 核对本机包可运行 `python -B work/tools/verify.py work/plugin/thread-the-needle-local.zip --local-player`。同目录如另放独立 SW 和 SDK 压缩包，会额外核对内外两份是否一致。
-
-## 复验次序
-
-在独立副本进行。下列脚本写入 work/reports、work/testout 或更新测试模板。需要 .NET Framework 编译器、Node 24、Python 3.14 及 numpy。宿主测试另需项目依赖、pytest、Playwright 和本机 Edge。CAD 附加分析还会使用 SciPy、Pillow、支持 C++17 的编译器和 FFmpeg。
+测试在独立的副本中进行。原版 [GateCar 1.4.5](https://github.com/qq735/gatecar-simulator) 的源码及 EXE 不在此工程内。准备 Python 3.12 或兼容版本、宿主开发依赖、NumPy、pytest、Playwright 和 Chromium。示例路径请按实际环境修改。
 
 ```powershell
-.\work\tests\build.ps1 Suite 'FreeSpace.cs,SuiteDrive.cs,SuiteBank.cs,SuiteTrace.cs'
-.\work\tests\Suite.exe --long
-python -X utf8 -B work/tests/clock_lab.py
-.\work\tests\run-world.ps1 -Tag rerun
-node work/tests/step.mjs work/cadC/CCD_LINE.step work/cadC/ANALOG_VIDEO.step
-foreach ($name in 'geometry','seeking','calibrate','validation','clocks','bench','allowances'){node ("work/tests/"+$name+".mjs")}
+$env:PYTHONUTF8 = '1'
+$env:GATECAR_SOURCE = 'D:\Test\gatecar-simulator-1.4.5'
+python -m pytest tests -q
+python -B tools/package.py
+python -B engineering/tools/verify.py thread-the-needle.zip
+python -B tests/verify_in_app.py
+python -B tests/verify_toolchain.py thread-the-needle.zip
+python -B tools/stage_source.py --target build/source
+Set-Location build/source
 ```
 
-- 首次运行顺序为 ipc 后 collect_replay，后者读取前者的实际录制。需要重读时单独运行 `python -X utf8 -B work/tests/collect_replay.py --unity`。
-- 将未修改的 [GateCar 1.4.5](https://github.com/qq735/gatecar-simulator) 开发源码放入 work/deps/gatecar-simulator-1.4.5，GATECAR_SOURCE 指向该目录。在仓库根目录运行 `python -m pytest tests -q` 和 `python tests/verify_in_app.py`。
-- EXE 实测另需授权的干净 GateCar.exe 及其配套文件置于 work/host。将 SW 工程解压到 work/release/SWC，确认该层含两份 NeedleMini_*.step。原生导入测试需要先按 cadC/ImportAudit.cs 建立仅含测试车的 import_* 夹具。不要将个人资料放进测试目录。测试会主动结束其创建的验证进程。单测例为 `python -X utf8 -B work/tests/offline.py --zip work/plugin/thread-the-needle-local.zip`。完整长测为 `python -X utf8 -B work/tests/endurance.py --zip work/plugin/thread-the-needle-local.zip --seconds 1800 --warmup 120`。主程序不随工程提供。
-- 不更换整车时无需执行 cadC 生成脚本。需要重做几何时，使用独立 SW 会话，先检查各脚本的路径、驱动盘符和输入。CAD 生成中间件未打包全部截图、私人目录或第三方门体。参考门几何依据见验收记录中的 gate-dims.json。门的上游开源资料可另行获得。
-- 运行通过标志仅表明对应工况达到阈值。许可范围、实车硬件及比赛资格请按交付验收记录单独签收。
+`verify_in_app.py` 使用隔离数据目录，检查原生双车型、地图身份、场地应用与重载、模块请求失败后恢复、试跑和卸载。设置 `NEEDLE_TEST_REPLAY` 为一个有效回放路径，还会检查旧录制导入、单步和退出。
+
+以下命令以 `build/source` 为工作目录。单元测试使用 .NET 8 SDK，只验证数值模型。实物接触与步进由后面的真实运行程序测试负责。复验脚本只读取工程副本，结果写入其 work/reports 和 work/testout。
+
+```powershell
+.\work\tests\build.ps1 Suite
+dotnet .\work\tests\bin\Suite\Release\net8.0\Suite.dll --long
+.\work\tests\build.ps1 ProbeSdk
+dotnet .\work\tests\bin\ProbeSdk\Release\net8.0\ProbeSdk.dll
+python -X utf8 -B work/tests/clock_lab.py
+.\work\tests\run-world.ps1 -Tag godot
+python -X utf8 -B work/tests/compiler.py
+```
+
+- `run-world.ps1` 启动随包的真实 Godot 程序，依次检查行驶与推柱、门框接触、计分、示例控制器、进程通信、回放、地形、采集与车模参数。单独调用 `collect_replay.py --godot` 前须先运行 `ipc.py`。
+- Windows EXE 复验另需 Edge。复制干净的原版程序及配套文件到 `work/host`，把宿主源码放入 `work/deps/gatecar-simulator-1.4.5`，重新设置 `GATECAR_SOURCE` 指向该副本。先将安装 ZIP 复制到 `work/plugin/thread-the-needle.zip`。步骤示例见下方。
+- `stepqa.py` 还需把随包的两份 STEP 解压到 `work/release/SWC`。`garageqa.py` 使用 SW 生成的专门转换测试样本，通过 `NEEDLE_SW_TEST` 指定路径。它检查输出文件的导入行为。直接从 SW 生成新文件需要单独的 SW 环境。
+- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.1.0 的验收见本次交付报告。
+
+```powershell
+$env:GATECAR_SOURCE = (Resolve-Path work/deps/gatecar-simulator-1.4.5).Path
+$zip = (Resolve-Path work/plugin/thread-the-needle.zip).Path
+python -B work/tests/offline.py --zip $zip
+python -B work/tests/upgrade.py --zip $zip --previous D:\Test\2.2.0\thread-the-needle.zip
+python -B work/tests/actionqa.py --zip $zip --crash
+python -B work/tests/cycleqa.py --zip $zip
+python -B work/tests/endurance.py --zip $zip --seconds 180 --warmup 20
+```
+
+升级回退测试的 previous 参数指向未修改的 2.2.0 安装 ZIP。该用例在隔离配置中切换版本，对比自定义场地和模拟 PAL 选择是否保留。
+
+引擎与第三方库的许可、STEP 组件固定版本和对应源码见 [NOTICE](../NOTICE.md)。工程未附带用户配置、激活文件、宿主程序或编辑器缓存。

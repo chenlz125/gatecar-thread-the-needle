@@ -1,4 +1,4 @@
-"""Build a public package by default. A local Unity package requires an explicit flag."""
+"""Build the self-contained Godot Windows plugin. Never include editor caches or test files."""
 from pathlib import Path
 import hashlib, zipfile, os, json, sys, time, tempfile
 ROOT=Path(__file__).resolve().parents[1]
@@ -8,7 +8,7 @@ def sources(folder):
 def add(z,filename,data):
     name=filename.replace('\\','/')
     if set(name.split('/'))&{'','.','..'} or ':' in name:raise ValueError(name)
-    header=zipfile.ZipInfo(name,(2026,12,12,0,0,0))
+    header=zipfile.ZipInfo(name,(2026,12,16,0,0,0))
     header.compress_type=zipfile.ZIP_STORED if Path(name).suffix.lower() in ('.zip','.mp4','.png','.xz') else zipfile.ZIP_DEFLATED
     header.external_attr=0o100644<<16
     header.create_system=3
@@ -18,52 +18,45 @@ def sdk():
     with zipfile.ZipFile(file,'w') as z:
         for src in sources(ROOT/'sdk'):add(z,src.relative_to(ROOT/'sdk').as_posix(),src.read_bytes())
     return file
-def distribution(local=False):
+def distribution():
     yield from (ROOT/f for f in NAMES)
-    for folder in ('models','studio','sdk','notices'):
+    for folder in ('models','studio','sdk','notices','runtime/python','runtime/examples'):
         yield from sources(ROOT/folder)
-    # Both variants keep the full offline controller toolchain. Only --local-player
-    # can add a built player. Never pick up an editor cache or a previous build.
-    for name in ('NeedleSw.exe','ChooseController.exe','compile_controller.py','toolchain.json','toolchain.xz'):
+    for name in ('NeedleSw.exe','ChooseController.exe','compile_controller.py',
+                 'toolchain.json','toolchain.xz','godot_runtime.py','godot-win64.zip','godot-win64.json'):
         yield ROOT/'runtime'/name
-    for folder in ('python','examples'):
-        yield from sources(ROOT/'runtime'/folder)
-    if local:
-        yield from sources(ROOT/'runtime'/'player')
-    else:
-        for name in ('Build-Local.ps1','tools/package.py','tools/stage_source.py',
-                     'engineering/tools/Build-Player.ps1','engineering/tools/verify.py'):
-            yield ROOT/name
-        for folder in ('Assets','Packages','ProjectSettings'):
-            yield from sources(ROOT/'engineering'/'unity'/folder)
+    for name in ('Build-Local.ps1','tools/package.py','tools/pack_godot.py','tools/build_godot.py','tools/stage_source.py',
+                 'engineering/tools/verify.py'):
+        yield ROOT/name
+    for f in sorted((ROOT/'engineering/godot').iterdir()):
+        if f.is_file() and f.suffix in {'.cs','.uid','.godot','.tscn','.sln','.csproj','.cfg'}:
+            yield f
 
-def assemble(output=None, *, local=False):
-    if local:
-        sdk()
+def assemble(output=None):
     deps=('runtime/python/python.exe','runtime/python/python314.zip','runtime/NeedleSw.exe',
           'runtime/ChooseController.exe','runtime/toolchain.xz','runtime/toolchain.json',
           'runtime/compile_controller.py','models/NeedleMini_SW.zip','models/NeedleMini_SDK.zip',
           'models/NeedleMini/CCD_LINE.glb','models/NeedleMini/ANALOG_VIDEO.glb',
-          'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','studio/index.html')
-    if local:
-        deps+=('runtime/player/NeedleMini.exe','runtime/player/UnityPlayer.dll',
-               'runtime/player/NeedleMini_Data/Managed/Assembly-CSharp.dll')
-    else:
-        deps+=('engineering/unity/Assets/Editor/NeedleBuild.cs','engineering/unity/ProjectSettings/ProjectVersion.txt')
+          'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','studio/index.html','studio/boot.js','studio/main.js',
+          'runtime/godot-win64.zip','runtime/godot-win64.json','runtime/godot_runtime.py',
+          'engineering/godot/project.godot','engineering/godot/GodotWorld.cs','engineering/godot/Player.cs',
+          'notices/GODOT-LICENSE.txt','notices/GODOT-COPYRIGHT.txt','notices/DOTNET-LICENSE.txt',
+          'notices/DOTNET-THIRD-PARTY-NOTICES.txt')
     for name in deps:
         if not (ROOT/name).is_file(): raise SystemExit('Missing required payload '+name)
-    output=Path(output or ROOT/('thread-the-needle-local.zip' if local else 'thread-the-needle.zip'))
+    output=Path(output or ROOT/'thread-the-needle.zip')
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent,prefix=output.name+'.',suffix='.building',delete=False) as fh:
         temp=Path(fh.name)
     digests=[]
     with zipfile.ZipFile(temp,'w') as z:
-        for f in distribution(local):
+        for f in distribution():
             data=f.read_bytes()
             name=f.relative_to(ROOT).as_posix()
-            if not local and ('runtime/player/' in name.lower() or 'unityplayer' in name.lower() or
-                              'needlemini_data/' in name.lower() or f.name.lower() in ('needlemini.exe','unity.exe')):
-                raise ValueError('Unexpected player or editor in public package: '+name)
+            if name=='runtime/godot-win64.zip':
+                meta=json.loads((ROOT/'runtime/godot-win64.json').read_bytes())
+                if hashlib.sha256(data).hexdigest()!=meta['sha256']:
+                    raise ValueError('Godot export hash mismatch')
             add(z,name,data)
             digests.append(hashlib.sha256(data).hexdigest()+'  '+name)
         add(z,'SHA256SUMS.txt',('\n'.join(digests)+'\n').encode('utf-8'))
@@ -87,7 +80,4 @@ if __name__=='__main__':
     import argparse
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('output',nargs='?')
-    cli.add_argument('--local-player',action='store_true',help='Private build only. Do not publish.')
-    args=cli.parse_args()
-    assemble(args.output,local=args.local_player)
-
+    assemble(cli.parse_args().output)

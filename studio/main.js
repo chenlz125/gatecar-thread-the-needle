@@ -37,7 +37,7 @@ class Studio {
  setup(){
    icons()
    $('#dismiss').onclick=closeDialog
-   $('#help').onclick=()=>this.canRun?help():this.showSetup()
+   $('#help').onclick=()=>this.canRun?help(this):this.showSetup()
    $('#go').onclick=safe(()=>this.toggle())
    $('#step').onclick=safe(()=>this.step())
    $('#reset').onclick=safe(()=>this.reset())
@@ -189,8 +189,8 @@ class Studio {
  }
  checkSource(){
    dialog('离线检查控制器',
-    '<p>选择自己信任的单个 .py、.c 或 .cpp 文件（不超过 1 MiB）。请使用 Windows x64。检查使用随插件提供的 Python 3.14 和 LLVM-MinGW，无需安装 Unity。</p>'+
-    '<p>Python 检查语法，C11 和 C++17 编译并链接。检查不会启动控制器，临时输出将在关闭插件后清理。实际闭环需本机播放器。</p>'+
+    '<p>选择自己信任的单个 .py、.c 或 .cpp 文件（不超过 1 MiB）。请使用 Windows x64。检查使用随插件提供的 Python 3.14 和 LLVM-MinGW，无需另装编译器。</p>'+
+    '<p>Python 检查语法，C11 和 C++17 编译并链接。检查不会启动或替换当前控制器。检查完毕后，临时编译结果将自动清理。</p>'+
     '<div class="toolbar"><button id="get-sdk">导出 SDK</button><button id="check-file" class="strong">选择可信源码</button></div>'+
     '<p id="check-result" role="status" style="overflow-wrap:anywhere;white-space:pre-wrap"></p>')
    $('#get-sdk').onclick=safe(()=>this.api.export('sdk'))
@@ -198,20 +198,17 @@ class Studio {
    btn.onclick=safe(async()=>{
     btn.disabled=true;result.textContent='等待选择文件，首次编译需要解压工具链…'
     try{
-     const {controller}=await this.api.choose('controller')
+     const {controller}=await this.api.choose('check')
      result.textContent=controller.label+' · '+(controller.id==='local-py'?'语法检查通过':'编译与链接通过')+'。未运行控制器。'
     }catch(e){result.textContent=e.message}
     finally{btn.disabled=false}
    })
  }
  showSetup(){
-   dialog('在本机启用物理试跑',
-    '<p>当前版本可编辑场地、查看车模、设置传感器、导入标定数据和打开已有的 .nmr 回放。</p>'+
-    '<ol><li>在 Windows x64 上用 Unity Hub 安装并激活 6000.3.30f1。</li>'+
-    '<li>将发布页的 thread-the-needle.zip 解压到单独的目录，在该目录运行 Build-Local.ps1。</li>'+
-    '<li>按教程备份场地与设置，将生成的 thread-the-needle-local.zip 安装到 GateCar。</li></ol>'+
-    '<p>插件、Python、C/C++ 编译器和构建脚本都在一个 ZIP 中。下载见 <a href="https://github.com/chenlz125/gatecar-thread-the-needle/releases/tag/v2.2.0" rel="noopener noreferrer" target="_blank">GitHub 发布页 ↗</a>。本插件不会自动下载或安装环境。</p>'+
-    '<div class="toolbar"><button id="download-setup" class="strong">保存本机配置教程</button></div>')
+   dialog('启用 Godot 物理试跑',
+    '<p>Windows x64 完整包内置 Godot 和 .NET 运行时，安装、启用后直接进入「物理试跑」。不需要另装引擎、SDK 或登录账号。</p>'+
+    '<p>如果这里只能预览，请检查是否正在使用 64 位 Windows 和完整插件包，并确认磁盘和临时目录可写。重新安装前请导出布局、设置与回放。</p>'+
+    '<div class="toolbar"><button id="download-setup" class="strong">保存安装与排错说明</button></div>')
    $('#download-setup').onclick=safe(()=>this.api.export('setup'))
  }
  status(msg,state=''){
@@ -238,7 +235,7 @@ class Studio {
    $('#go').disabled=b||(!can&&!previewOnly&&!r)
    $('#go').classList.toggle('pause',this.running)
    $('#go i').innerHTML=icon(previewOnly?'help':this.running?'pause':'play')
-   set('#go span',previewOnly?'配置试跑':this.running?'暂停':r?'播放':!can?'待绑定':this.failed?'重新连接':this.frame?.race?.ended?'重新试跑':this.loaded&&this.frame?.tick?'继续试跑':'开始试跑')
+   set('#go span',previewOnly?'安装说明':this.running?'暂停':r?'播放':!can?'待绑定':this.failed?'重新连接':this.frame?.race?.ended?'重新试跑':this.loaded&&this.frame?.tick?'继续试跑':'开始试跑')
    $('#step').disabled=b||this.running||!can
    $('#reset').disabled=b||!can
    $('#seek').hidden=!r
@@ -269,7 +266,7 @@ class Studio {
      this.loaded=true;this.failed=false;this.cfg.mode=cfg.mode;this.generation++;this.events=[]
      this.faults.clear();this.monitor.clear(cfg);this.reply=null
      this.accept(reply,true)
-     this.status(/^Unity /.test(reply.runner)?'Unity 已连接':'接口测试','ready')
+     this.status(/^Godot /.test(reply.runner)?'Godot 已连接':'接口测试','ready')
      recordings(this);this.buttons()
    }catch(e){this.disconnect(e);throw e}
  }
@@ -278,7 +275,7 @@ class Studio {
    this.generation++;this.loaded=false;this.failed=false;this.running=false
    await this.api.player('stop')
    this.status('引擎已停止');this.buttons()
-   if(show)notify('已释放 Unity 播放器与控制器')
+   if(show)notify('已释放 Godot 引擎与控制器')
  }
  async apply(next,message,mounts){
    if(this.replay)throw Error('请先退出回放')
@@ -361,6 +358,7 @@ class Studio {
    const old=this.controller
    try{
     await this.pause()
+    if(chosen==='check'){$('#controller').value=old;this.checkSource();return}
     if(chosen==='choose'){
       $('#controller').value=old
       const box=dialog('本机控制器','<p>仅运行自己信任的源码。控制器在本机以当前用户身份执行，接口只提供传感器观测。请勿选择来源不明的文件。</p>'+
@@ -570,7 +568,7 @@ class Studio {
    this.replay=null;this.hold=null;this.cfg=old.cfg;this.model=model;this.events=old.events
    this.loaded=old.loaded;this.reply=old.reply;this.known=old.known;this.custom=old.custom;this.undo=old.undo
    this.refresh();this.setDrive(old.drive,false);this.present(old.frame,true)
-   this.status(this.loaded?/^Unity /.test(this.reply.runner)?'Unity 已连接':'接口测试':'等待载入',this.loaded?'ready':'')
+   this.status(this.loaded?/^Godot /.test(this.reply.runner)?'Godot 已连接':'接口测试':'等待载入',this.loaded?'ready':'')
    this.buttons()
  }
  setDrive(d,send=true){
@@ -637,4 +635,3 @@ window.addEventListener('message',safe(async e=>{
  if(data?.type==='needle:show'){app.active=true;app.stage.active=true;app.stage.resize();app.stage.dirty=true}
 }))
 parent.postMessage({type:'needle:studio'},location.origin)
-

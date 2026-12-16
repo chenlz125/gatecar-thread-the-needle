@@ -7,7 +7,7 @@
 *.nmc binary
 *.xz binary
 
-# The market archive includes the offline toolchain and the local Unity build sources.
+# The market archive includes the offline toolchain and the Godot worker and its sources.
 /.github export-ignore
 /.gitignore export-ignore
 /.gitattributes export-ignore
@@ -16,7 +16,6 @@
 /engineering/cadC export-ignore
 /engineering/tests export-ignore
 /engineering/reports export-ignore
-/engineering/tools/Rebuild.ps1 export-ignore
 /engineering/*.md export-ignore
 /engineering/*.csv export-ignore
 /tools/sdk.ps1 export-ignore

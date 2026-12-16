@@ -16,13 +16,13 @@
   <span class="split"></span>
   <label class="picker"><i data-icon="game"></i><select id="controller" aria-label="驾驶方式">
    <option value="demo">感知闭环</option><option value="manual">手动驾驶</option>
-   <option value="py">Python 示例</option><option value="c">C 示例</option><option value="cpp">C++ 示例</option><option value="choose">导入本机源码…</option>
+   <option value="py">Python 示例</option><option value="c">C 示例</option><option value="cpp">C++ 示例</option><option value="choose">导入本机源码…</option><option value="check">只检查源码…</option>
   </select></label>
   <div id="cameras" class="seg" aria-label="视觉组件">
    <button data-camera="CCD_LINE" aria-pressed="true">线阵 CCD</button>
    <button data-camera="ANALOG_VIDEO" aria-pressed="false">模拟 PAL</button>
   </div>
-  <button id="connect" title="重新连接后台播放器"><b id="dot"></b><span id="engine">准备中</span></button>
+  <button id="connect" title="重新连接 Godot 引擎"><b id="dot"></b><span id="engine">准备中</span></button>
   <button class="plain icon" id="help" data-icon="help" title="使用说明" aria-label="使用说明"></button>
  </header>
  <main>
@@ -84,8 +84,8 @@
     <section id="live" class="page">
      <div id="preview-note" hidden>
       <h2>传感器配置</h2>
-      <p>可调整设备位置与采样参数。打开已有回放可查看读数和图像，实时采样需在本机构建播放器。</p>
-      <div class="toolbar"><button id="source-check" class="strong">检查控制器</button><button id="setup-how" class="plain">配置教程</button></div>
+      <p>可调整设备位置与采样参数。打开已有回放可查看读数和图像，实时采样需要完整的 Windows x64 插件包。</p>
+      <div class="toolbar"><button id="source-check" class="strong">检查控制器</button><button id="setup-how" class="plain">安装说明</button></div>
      </div>
      <div class="section">
       <div class="heading"><h2 id="eye-name">线阵 CCD</h2><span class="tag" id="cam-clock">1 MHz</span>
@@ -140,5 +140,5 @@
 <input type="file" id="import-bench" accept=".csv" hidden>
 <input type="file" id="import-calibration" accept=".csv" hidden>
 <input type="file" id="import-setup" accept=".json" hidden>
-<script type="module" src="main.js"></script>
+<script type="module" src="boot.js"></script>
 </body></html>

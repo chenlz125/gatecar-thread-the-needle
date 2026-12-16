@@ -115,6 +115,5 @@ def test(w,kind):
     assert f['car']['x']<-.1 and f['race']['penalty']==0
     observe('outside',f)
 if __name__=='__main__':
-    with Client(root/'testout'/'unity-scoring') as w:
+    with Client(root/'testout'/'godot-scoring') as w:
         for k in configurations:test(w,k)
-

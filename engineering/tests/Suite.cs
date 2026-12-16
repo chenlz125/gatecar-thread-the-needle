@@ -707,7 +707,7 @@ partial class Suite {
     Test("S-07",Encoder); Test(v=="CCD_LINE"?"S-02 V-02":"S-02 V-03",Camera);
     EndLog();
    }
-   File.WriteAllText("work/reports/core-tests.json",new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(rows));
+   File.WriteAllText("work/reports/core-tests.json",System.Text.Json.JsonSerializer.Serialize(rows));
    Console.WriteLine("RESULT "+(total-fail)+"/"+total);
    return fail;
  }
