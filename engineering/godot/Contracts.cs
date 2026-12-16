@@ -60,7 +60,7 @@ public class Rand {
 }
 [Serializable] public class Element {
  public string id="",type="";
- public double x,y,angle,width,height,length,radius,pitch;
+ public double x,y,angle,width,height,length,radius,pitch,leanDeg;
  public V2 Pos {get{return new V2(x,y);}}
  public V2 F {get{return V2.Dir(angle*Num.Rad);}}
 }
@@ -79,7 +79,7 @@ public class Rand {
    switch(e.type){
     case "start":starts++;break;
     case "gate":gates++;Num.Finite(e.width,.24,1.5,"gate");Num.Finite(e.height,.14,1,"gate"); break;
-    case "cylinder":Num.Finite(e.radius,.02,.3,"radius");Num.Finite(e.height,.03,.6,"height");break;
+    case "cylinder":Num.Finite(e.leanDeg,0,90,"initial lean");Num.Finite(e.radius,.02,.3,"radius");Num.Finite(e.height,.03,.6,"height");break;
     case "bump":Num.Finite(e.radius,.035,.7,"radius");Num.Finite(e.height,.001,.09,"height");break;
     case "grid":Num.Finite(e.length,.05,4,"length");Num.Finite(e.width,.05,4,"width");Num.Finite(e.pitch,.002,.05,"pitch");break;
     default:throw new ArgumentException("Unknown object "+e.type);
@@ -128,7 +128,7 @@ public class Rand {
  public double ampTurns=5;
  public double zeroDeg=0,leftGain=1,rightGain=1,rollRadius=0;
  public double mu=1.05,meshMu=.63,meshLeak=.84,fanN=1.35,fanTau=.11,servoRate=420,servoTau=.052,deadDeg=.45;
- public double motorTau=.082,vmax=1.8,torque=.017,rolling=.035,corner=4.2,postKg=.085,postMu=.37,bounce=.12,postDamp=1.0;
+ public double motorTau=.082,vmax=1.8,torque=.017,rolling=.035,corner=4.2,postKg=.085,postMu=.37,bounce=.12,postDamp=1.0,postRoll=.018;
  public void Check(){
   Num.Finite(mu,.05,3,"mu");Num.Finite(meshMu,.05,1.5,"grid");Num.Finite(meshLeak,0,1,"leak");Num.Finite(fanN,0,8,"fan");
   Num.Finite(fanTau,.005,2,"fan tau");Num.Finite(servoRate,10,1500,"servo");Num.Finite(servoTau,.005,1,"lag");
@@ -137,7 +137,7 @@ public class Rand {
   if(rollRadius!=0)Num.Finite(rollRadius,.006,.065,"rolling radius");
   Num.Finite(deadDeg,0,6,"dead");Num.Finite(motorTau,.005,2,"motor tau");Num.Finite(vmax,.2,4,"speed");
   Num.Finite(torque,.001,.12,"motor torque");Num.Finite(rolling,0,.4,"rolling");Num.Finite(corner,.2,20,"cornering");
-  Num.Finite(postKg,.01,2,"cylinder mass");Num.Finite(postMu,0,2,"friction");Num.Finite(bounce,0,.9,"restitution");Num.Finite(postDamp,0,10,"damping");
+  Num.Finite(postKg,.01,2,"cylinder mass");Num.Finite(postMu,0,2,"friction");Num.Finite(bounce,0,.9,"restitution");Num.Finite(postDamp,0,10,"damping");Num.Finite(postRoll,0,.3,"rolling resistance");
  }
 }
 [Serializable] public class CameraSpec {
@@ -274,7 +274,17 @@ public class Rand {
 [Serializable] public class Post {
  public string id;
  public double x,y,sx,sy,vx,vy,r,h,spin,phase,peak,move;
- public bool charged;
+ public bool charged,fallen;
+ // z is the cylinder centre. The axis uses X forward, Y left, Z up.
+ // Rotation is the solver quaternion in the renderer coordinate frame (X,Z,-Y).
+ public double z,vz,wx,wy,qx,qy,qz,qw=1,ax,ay,az=1,tilt,peakTilt;
+ public void Place(double lean,double heading) {
+   double a=lean*Num.Rad,theta=heading*Num.Rad;
+   ax=Math.Cos(theta)*Math.Sin(a);ay=Math.Sin(theta)*Math.Sin(a);az=Math.Cos(a);
+   z=h*.5*az+r*Math.Sin(a);
+   qx=-Math.Sin(theta)*Math.Sin(a*.5);qz=-Math.Cos(theta)*Math.Sin(a*.5);qw=Math.Cos(a*.5);
+   peakTilt=tilt=lean;fallen=tilt>=70;
+ }
  public V2 Pos {get{return new V2(x,y);}}
 }
 [Serializable] public class Car {

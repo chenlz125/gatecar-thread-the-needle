@@ -1,6 +1,6 @@
 import {$,$$,esc,set,time,kv,tag,dialog,icon,notify,safe,num,toggle,closeDialog,download,csv} from './common.js'
 
-const names={start:'起跑门',switch:'切换发射',restore:'恢复发射',blackout:'暂停发射',hold:'保持原门',inactive:'非工作门',pass:'有效通过',repeat:'重复通过',complete:'完成',timeout:'超时',contact:'发生接触',pushed:'位移超 100 mm',light:'环境照度',fault:'设备注入'}
+const names={start:'起跑门',switch:'切换发射',restore:'恢复发射',blackout:'暂停发射',hold:'保持原门',inactive:'非工作门',pass:'有效通过',repeat:'重复通过',complete:'完成',timeout:'超时',contact:'发生接触',pushed:'位移超 100 mm',tipped:'圆柱倒下',upright:'圆柱回正',light:'环境照度',fault:'设备注入'}
 const explain=v=>({'frame':'门框','cylinder':'圆柱','allowed during interruption':'停发期认可'}[v]||v||'')
 function mark(e){return [names[e.type]||e.type,explain(e.id),explain(e.detail)].filter(Boolean).join(' · ')}
 export function eventsView(app){
@@ -47,6 +47,7 @@ export function numbers(app){
  }
  for(const [i,p] of f.posts.entries()){
   set('#post'+i,num(p.move*1000,1)+' / '+num(p.peak*1000,1))
+  set('#tilt'+i,p.tilt==null?'未记录':(p.fallen?'已倒':p.tilt>=2?'倾斜':'直立')+' · '+num(p.tilt,1)+'° / '+num(p.peakTilt,1)+'°')
  }
  eventsView(app)
 }
@@ -59,25 +60,25 @@ export function recordings(app){
   (!r&&app.canRun?toggle('write','下次复位后录制',app.wantRecord):'')+'<p id="log-stats"></p>'+
   '<div class="actions"><button id="replay-now" '+(!monitoring?'disabled':'')+'>回看本轮</button><button id="open-replay">打开回放</button></div>'+
   '<div class="actions"><button id="export-replay" class="strong full" '+(!monitoring?'disabled':'')+'>'+icon('save')+'保存完整回放 .nmr</button>'+
-  '<button id="export-csv" '+(!monitoring?'disabled':'')+'>车辆 CSV</button><button id="export-zip" '+(!monitoring?'disabled':'')+'>全部采样</button></div>'+
+  '<button id="export-csv" '+(!monitoring?'disabled':'')+'>车辆 CSV</button><button id="export-zip" '+(!monitoring?'disabled':'')+'>全部采样</button><button id="export-posts" '+(!monitoring||!posts.length?'disabled':'')+'>圆柱姿态 CSV</button></div>'+
   '<p>回放含逐步位姿、原始图像和全部交付值。另存后可跨会话打开。复位、载入参数或换车会替换当前临时记录。</p></div>'+
   '<div class="section"><div class="heading"><h2>裁判事件</h2><span id="event-total" class="tag"></span><button id="event-csv" class="plain">CSV</button></div><div id="markers"></div></div>'+
   '<div class="section"><div class="heading"><h2>接触与路面</h2><span class="unit" id="ticks-now"></span></div><dl class="kv">'+
   [['当前发射','current-gate'],['触碰物体','current-contact'],['网格覆盖','mesh-now'],['下压力','force-now'],['吸口间隙','floor-now'],['车体俯仰','pitch-now']].map(([k,id])=>'<dt>'+k+'</dt><dd id="'+id+'"></dd>').join('')+'</dl>'+
   '<div style="height:12px"></div><table><thead><tr><th>轮</th><th>路面</th><th>载荷 N</th><th>附着</th><th>滑差</th></tr></thead><tbody>'+
   ['左前','右前','左后','右后'].map((s,i)=>'<tr id="wheel'+i+'"><td>'+s+'</td><td></td><td></td><td></td><td></td></tr>').join('')+'</tbody></table>'+
-  (posts.length?'<p>圆柱位移 / 峰值 · mm</p><dl class="kv">'+posts.map((q,i)=>'<dt>'+esc(q.id)+'</dt><dd id="post'+i+'">—</dd>').join('')+'</dl>':'')+'</div>'+
+  (posts.length?'<p>圆柱位移 / 峰值 · mm</p><dl class="kv">'+posts.map((q,i)=>'<dt>'+esc(q.id)+'</dt><dd id="post'+i+'">—</dd><dt>倾角 / 峰值</dt><dd id="tilt'+i+'">—</dd>').join('')+'</dl>':'')+'</div>'+
   '<div class="section"><div class="heading"><h2>运行信息</h2></div>'+kv({'场地':cfg.map.name,'引擎':r?app.frame?.engine:app.loaded?app.reply.runner:'未载入','车模':cfg.car.name,'视觉':cfg.camera.kind,'随机种子':cfg.policy.seed,'规则':cfg.policy.legacy?'旧版训练':'当前训练判定','控制':r?r.config.mode:!app.canRun?'预览':$('#controller').selectedOptions[0]?.textContent||'—'})+
   '<div class="actions"><button id="sdk">控制器 SDK</button><button id="release">停止并释放</button></div></div>'
  if(!r&&app.canRun)$('[name="write"]',panel).onchange=e=>app.wantRecord=e.target.checked
  $('#replay-now').onclick=safe(()=>app.review())
  $('#open-replay').onclick=()=>$('#import-replay').click()
- for(const id of ['csv','zip','replay'])$('#export-'+id).onclick=safe(async()=>{
+ for(const id of ['csv','zip','replay','posts'])$('#export-'+id).onclick=safe(async()=>{
   await app.pause()
   const b=$('#export-'+id);b.disabled=true
   try{
    if(id==='replay'){const f=await app.replayFile();download(f.name,f)}
-   else await app.api.export(id==='zip'?'sensors':'csv')
+   else await app.api.export(id==='zip'?'sensors':id)
   }finally{b.disabled=false}
  })
  $('#sdk').onclick=safe(()=>app.api.export('sdk'))
@@ -93,7 +94,7 @@ export function recordings(app){
 }
 export function help(app){
  dialog('物理试跑使用说明','<p>Godot 4.6.3 · Jolt 3D　每 5 ms 更新控制和采样。运行时已内置。</p><h3>从直线训练开始</h3><p>直接点「开始试跑」。默认控制器通过模拟读数穿过三扇依次激励的门，示例针对直线布置。试跑记分和数据独立于 GateCar 原生仿真。编辑场地时可返回场地编辑页，随后在顶部选「编辑中的场地」。</p>'+
- '<h3>试推圆柱</h3><p>将场地切到「推柱与倒车」。开始后按住 W 或 ↑ 加速，S 或 ↓ 倒车，A / D 左右打轮，松开回中，空格制动。也可直接调节速度、内轮角和风机。记录页可查看碰撞、网格覆盖及每根圆柱的位移。</p>'+
+ '<h3>圆柱倾倒与滚动</h3><p>选择同名场地，起跑后观察两侧斜柱，再前进撞击正前方的细柱。倾角从竖直向上计算，70° 记为倒下，回到 20° 内记为回正。倾倒事件本身不加罚，位移按质心在地面上的投影计算。</p><h3>试推圆柱</h3><p>将场地切到「推柱与倒车」。开始后按住 W 或 ↑ 加速，S 或 ↓ 倒车，A / D 左右打轮，松开回中，空格制动。也可直接调节速度、内轮角和风机。记录页可查看碰撞、网格覆盖及每根圆柱的位移。</p>'+
  '<h3>观察与调校</h3><p>点相机采样图放大，划过 ToF 网格查看距离和质量。在感知页底部点通道注入故障。车模页可分解装配、转动连杆、保存原生工程和便携包。运行中切换相机会先暂停，再装载另一套车模。修改前请保存本轮回放。</p>'+
  '<h3>控制器与规则</h3><p>内置 Python、C、C++ 示例无需额外工具。记录页可导出 SDK。本机源码以当前用户权限执行，只选择自己信任的单文件。当前实现用于训练，参数还需实车标定。组别答疑第 15 问提到超声波。硬件限定配件表有通用编码器，组别用法待核，竞赛预设关闭其输出。</p>'+
  '<div class="note">采集时钟上限为 30 MHz。默认 CCD 采用 1 MHz 读出、2 MHz 主时钟。调校页可填 500 kHz 板端候选值或选择 128 点线阵实验。模拟视频采用 27 MHz 接收链。两者的采样时序不随页面刷新率变化。</div>'+

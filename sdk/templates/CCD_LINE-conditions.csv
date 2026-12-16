@@ -4,6 +4,9 @@ CCD_LINE,动力学,turn-left,vehicle.radius,m,3,1,定圆半径相对误差 ≤10
 CCD_LINE,动力学,turn-right,vehicle.radius,m,3,1,定圆半径相对误差 ≤10%
 CCD_LINE,动力学,brake,vehicle.braking,m,3,1,制动距离相对误差 ≤15%
 CCD_LINE,动力学,push,vehicle.peak,mm,3,1,圆柱峰值位移差 ≤20 mm
+CCD_LINE,动力学,topple,vehicle.tilt,deg,3,1,三轮逐轮峰值倾角差 ≤5°，倾倒分类一致
+CCD_LINE,动力学,recover,vehicle.tilt,deg,3,1,三轮逐轮峰值倾角差 ≤5°，倾倒分类一致
+CCD_LINE,动力学,topple,vehicle.tip_time,ms,3,1,从试验起点到首次达到 70° 的时差逐轮 ≤50 ms
 CCD_LINE,动力学,grid,vehicle.grid_diff,N,3,1,过网前后下压力变化同向，须超过分辨率
 CCD_LINE,动力学,fan,vehicle.fan_diff,N,3,1,开关风机下压力变化同向，须超过分辨率
 CCD_LINE,CCD 边缘,edge,eye.edge,px,3,30,边缘 MAE ≤2 像元，延迟中位差 ≤5 ms

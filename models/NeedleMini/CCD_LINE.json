@@ -185,7 +185,8 @@
   "postKg": 0.085,
   "postMu": 0.37,
   "bounce": 0.12,
-  "postDamp": 1
+  "postDamp": 1,
+  "postRoll": 0.018
  },
  "camera": {
   "kind": "CCD_LINE",

@@ -140,14 +140,16 @@ function field(group,map){
      gates.set(item.id,{strip,holder,plate})
    }
    if(item.type==='cylinder'){
-    plane(holder,.026,.006,.0004,r*3.45,r*2.92,shadowMat)
+    const shadow=plane(group,item.x,-item.y,.0004,r*3.45,r*2.92,shadowMat)
     place(holder,cyl(r,h,52),white,0,h/2,0)
     place(holder,cyl(r+.0003,.006,52),mat('#ccd5d8'),0,.007,0)
     place(holder,cyl(r+.0003,.003,52),foil,0,h-.008,0)
     place(holder,cyl(r*.965,.0008,52),mat('#f8f9f8'),0,h,0)
     const ring=place(holder,new T.RingGeometry(r*.88,r*.895,48),flat('#d2dbdf'),0,h+.00052,0)
     ring.rotation.x=-Math.PI/2
-    posts.set(item.id,holder)
+    for(const mesh of holder.children)mesh.position.y-=h*.5
+    holder.position.y=h*.5
+    posts.set(item.id,{holder,shadow,h,r})
    }
    if(item.type==='grid'){
     const g=canvasMap(64,64,(ctx,w,h)=>{
@@ -298,8 +300,18 @@ export class Stage {
     this.body.position.set(-b.cg,-b.cgz,b.cgy)
     this.blob.position.set(c.x,.0008+c.z*.92,-c.y);this.blob.rotation.set(-Math.PI/2,c.yaw,0,'YXZ')
     for(const p of frame.posts||[]){
-      const obj=this.posts.get(p.id)
-      if(obj){obj.position.set(p.x,0,-p.y);obj.rotation.y=p.phase}
+      const body=this.posts.get(p.id)
+      if(!body)continue
+      const {holder,shadow,h,r}=body
+      holder.position.set(p.x,p.z??h/2,-p.y)
+      if(p.qw!=null)holder.quaternion.set(p.qx,p.qy,p.qz,p.qw).normalize()
+      else holder.rotation.set(0,p.phase||0,0)
+      const axis=new V(0,1,0).applyQuaternion(holder.quaternion)
+      const projection=Math.hypot(axis.x,axis.z)
+      shadow.position.set(p.x,.0004,-p.y)
+      shadow.rotation.set(-Math.PI/2,0,Math.atan2(-axis.z,axis.x))
+      shadow.scale.x=1+projection*h/(3.45*r)
+      shadow.visible=holder.position.y<h*.5*Math.abs(axis.y)+projection*r+.06
     }
     for(const [id,g] of this.gates){
       const live=id===frame.race.active
@@ -328,7 +340,14 @@ export class Stage {
       ctx.fillRect(-.015,-a.width/2,Math.max(.03,3/s),a.width)
       for(const u of [-1,1])ctx.fillRect(-.04,u*a.width*.5-.022,.08,.046)
     }else if(a.radius){
-      ctx.fillStyle=a.type==='cylinder'?'#eee':'#5e7684';ctx.beginPath();ctx.arc(0,0,a.radius,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle=a.type==='cylinder'?(v.fallen?'#ffc579':'#eee'):'#5e7684'
+      if(v.qw!=null&&v.tilt>1){
+        const axis=new V(0,1,0).applyQuaternion(new T.Quaternion(v.qx,v.qy,v.qz,v.qw).normalize())
+        const l=Math.hypot(axis.x,axis.z)*a.height
+        ctx.rotate(Math.atan2(-axis.z,axis.x)-(a.angle||0)*rad)
+        ctx.fillRect(-l*.5,-a.radius,l,2*a.radius)
+        for(const sign of [-1,1]){ctx.beginPath();ctx.ellipse(sign*l/2,0,Math.max(.00001,Math.abs(axis.y)*a.radius),a.radius,0,0,Math.PI*2);ctx.fill()}
+      }else{ctx.beginPath();ctx.arc(0,0,a.radius,0,Math.PI*2);ctx.fill()}
     }else if(a.type==='grid'){ctx.fillStyle='#617d88';ctx.fillRect(-a.length/2,-a.width/2,a.length,a.width)}
     ctx.restore()
    }

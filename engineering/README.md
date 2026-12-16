@@ -1,11 +1,15 @@
-# NeedleMini 3.1.0 工程与复验
+# NeedleMini 3.2.0 工程与复验
 
 插件入口在仓库根目录。普通用户按[安装说明](../LOCAL-SETUP.md)直接安装 ZIP。开发者修改运行程序时，使用其中的 PowerShell 命令调用 `Build-Local.ps1`。该脚本在 build 下导出，之后更新插件的运行包和摘要。工程可在 [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) 中打开。物理程序等待宿主传入会话目录和通信参数，单独启动不会显示赛场。
+
+## 3.2 增量复验
+
+在下文的独立测试目录运行 python -B work/tests/topple.py，python -B work/tests/rolling.py 检查滚阻和柱间碰撞，再运行 node work/tests/pairing.mjs。前者分别加载两种车模，测试静置、回正、失稳、侧躺、推移和正碰，输出 NMR、参考 CSV 与逐帧姿态。后者测试时钟偏移、丢帧、独立验证、重复基准及日志回读。toppleqa.py 与 rigqa.py 在隔离的原版宿主中测试 UI。回放文件仍为 NMR3，按块长度区分旧版 9 个字和新版 20 个字的柱体记录。旧记录没有倾角。
 
 ## 模块
 
 - `godot/Player.cs` 通过 Godot 的物理回调同步控制线程。每次推进恰有五个 1 ms 子步。除推进请求外，私有物理空间保持暂停。
-- `godot/GodotWorld.cs` 通过 PhysicsServer3D 建立独立 Jolt 空间、静态门体、车体、随转向运动的形状及可动圆柱。求解器使用放大 20 倍的长度单位，接口和日志使用 SI。锁定垂向及绕两个水平轴的转动。车轮和地形模型给出姿态与轮载。
+- `godot/GodotWorld.cs` 通过 PhysicsServer3D 建立独立 Jolt 空间、静态门体、车体、随转向运动的形状及可动圆柱。求解器使用放大 20 倍的长度单位，接口和日志使用 SI。仅车身锁定垂向及绕两个水平轴的转动。圆柱接入六自由度刚体、水平支撑和重力。车轮和地形模型给出姿态与轮载。
 - `godot/Dynamics.cs`、`Support.cs`、`Devices.cs`、`Optics.cs`、`Vision.cs` 负责轮胎、吸力、地形、采样与成像。`Core.cs`、`Channel.cs`、`Journal.cs` 分别管理会话、父进程校验的 Windows 命名管道和分段录制。
 - `../bridge.py` 调度后台程序和控制器，`../runtime/godot_runtime.py` 校验并展开会话文件。浏览器端继续使用 Three.js。`../studio/boot.js` 分批加载本地模块，首次请求失败时可以重试。
 - `../tools/pack_godot.py` 只收集 Windows 导出目录中的运行文件。`../tools/package.py` 按清单组装，`tools/verify.py` 核验 ZIP、组件摘要、架构、时钟、默认设备与排除项。版本位于插件描述文件、工程设置、导出预设、csproj 和 Core 的响应中。
@@ -43,7 +47,7 @@ python -X utf8 -B work/tests/compiler.py
 - `run-world.ps1` 启动随包的真实 Godot 程序，依次检查行驶与推柱、门框接触、计分、示例控制器、进程通信、回放、地形、采集与车模参数。单独调用 `collect_replay.py --godot` 前须先运行 `ipc.py`。
 - Windows EXE 复验另需 Edge。复制干净的原版程序及配套文件到 `work/host`，把宿主源码放入 `work/deps/gatecar-simulator-1.4.5`，重新设置 `GATECAR_SOURCE` 指向该副本。先将安装 ZIP 复制到 `work/plugin/thread-the-needle.zip`。步骤示例见下方。
 - `stepqa.py` 还需把随包的两份 STEP 解压到 `work/release/SWC`。`garageqa.py` 使用 SW 生成的专门转换测试样本，通过 `NEEDLE_SW_TEST` 指定路径。它检查输出文件的导入行为。直接从 SW 生成新文件需要单独的 SW 环境。
-- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.1.0 的验收见本次交付报告。
+- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.2.0 的验收见本次交付报告。
 
 ```powershell
 $env:GATECAR_SOURCE = (Resolve-Path work/deps/gatecar-simulator-1.4.5).Path

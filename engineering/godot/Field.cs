@@ -83,7 +83,10 @@ public sealed class Field {
  public Field(Course course){
   map=course;var el=course.objects;start=el.First(t=>t.type=="start");
   gates=el.Where(t=>t.type=="gate").Select(t=>new Gate(t)).ToArray();
-  posts=el.Where(t=>t.type=="cylinder").Select(t=>new Post{id=t.id,x=t.x,y=t.y,sx=t.x,sy=t.y,r=t.radius,h=t.height}).ToArray();
+  posts=el.Where(t=>t.type=="cylinder").Select(t=>{
+    var p=new Post{id=t.id,x=t.x,y=t.y,sx=t.x,sy=t.y,r=t.radius,h=t.height};
+    p.Place(t.leanDeg,t.angle);return p;
+  }).ToArray();
   bumps=el.Where(t=>t.type=="bump").Select(t=>new Patch(t)).ToArray();
   grids=el.Where(t=>t.type=="grid").Select(t=>new Patch(t)).ToArray();
  }
@@ -226,6 +229,9 @@ public sealed class Referee {
  }
  public void Judge(int tick,Car car){
   foreach(var p in f.posts){
+    // A training event never changes the contest score. Hysteresis rejects rocking.
+    if(!p.fallen && p.tilt>=70){p.fallen=true;Log(tick,"tipped",p.id,"70°",0);}
+    else if(p.fallen && p.tilt<=20){p.fallen=false;Log(tick,"upright",p.id,"20°",0);}
     p.move=Num.Hyp(p.x-p.sx,p.y-p.sy);p.peak=Math.Max(p.peak,p.move);
     if(p.move>.1000000001&&!p.charged){
      p.charged=true;Log(tick,"pushed",p.id,"0.100 m",policy.legacy?30:0);

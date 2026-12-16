@@ -312,7 +312,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.1.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.2.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         path.write_text(json.dumps(model,separators=(',',':'),ensure_ascii=False,allow_nan=False),encoding='utf-8')
@@ -381,12 +381,23 @@ class Studio:
                 source=self.root/'sdk'/script
                 if source.is_file():z.write(source,script)
         return self._store(self.home/name,name)
+    def _measurement_csv(self,d):
+        if not self.paused:raise ValueError('请暂停后导出')
+        folder=self._current()
+        if not folder or not (folder/'config.json').is_file():raise ValueError('本轮没有记录，启用录制后再运行')
+        import runpy
+        label='NeedleMini-'+d['op']+'.csv'
+        dest=self.home/label
+        sdk=self.root/'sdk'
+        runpy.run_path(str(sdk/'reference.py'))['export'](folder,dest,d,runpy.run_path(str(sdk/'needle.py'))['frames'])
+        return self._store(dest,label)
     def files_api(self,d):
         self._verify(d)
         with self.lock:
             op=d.get('op')
             if op=='replay':return self._archive()
             if op=='csv':return self._archive(True)
+            if op in ('posts','reference'):return self._measurement_csv(d)
             if op=='sensors':return self._sensors()
             if op=='setup':return self._store(self.root/'LOCAL-SETUP.md','LOCAL-SETUP.md')
             if op in ('sw','sdk'):

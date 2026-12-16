@@ -19,6 +19,8 @@ export function tasks(cfg){
  add('motion','vehicle.radius','turn-left turn-right','m','relative','定圆半径相对误差 ≤10%')
  add('motion','vehicle.braking','brake','m','relative','制动距离相对误差 ≤15%')
  add('motion','vehicle.peak','push','mm','absolute','圆柱峰值位移差 ≤20 mm')
+ add('motion','vehicle.tilt','topple recover','deg','tilt','三轮逐轮峰值倾角差 ≤5°，倾倒分类一致')
+ add('motion','vehicle.tip_time','topple','ms','tipTime','从试验起点到首次达到 70° 的时差逐轮 ≤50 ms')
  add('motion','vehicle.grid_diff','grid','N','direction','过网前后下压力变化同向，须超过分辨率')
  add('motion','vehicle.fan_diff','fan','N','direction','开关风机下压力变化同向，须超过分辨率')
  for(const d of cfg.devices){
@@ -83,6 +85,16 @@ function audit(task,sessions){
    if(isMotion){
      m.reference=median(ref);m.observed=median(obs)
      effect.push(m)
+     if(method==='tilt'){
+       m.reference=ref.reduce((a,b)=>Math.max(a,b));m.observed=obs.reduce((a,b)=>Math.max(a,b))
+       need((m.observed>=70)===(s==='topple'),'观测峰值与工况不符')
+       check((m.reference>=70)===(m.observed>=70),'倾倒分类不同')
+       check(Math.abs(m.reference-m.observed)<=5,'峰值倾角差超过 5°')
+     }
+     if(method==='tipTime'){
+       need(clean.length===1&&m.observed>0&&m.reference>0,'每轮需一对正的首次倾倒时间')
+       check(Math.abs(m.reference-m.observed)<=50,'倾倒时差超过 50 ms')
+     }
      if(method==='direction'){
        const resolution=rows.map(r=>r.resolution)
        if(need(resolution.every(x=>x>0),'缺少测量分辨率')){

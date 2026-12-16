@@ -11,9 +11,9 @@ export const measured={
  'physics.fanTau':['s',.005,2],'physics.servoRate':['deg/s',10,1500],'physics.servoTau':['s',.005,1],'physics.deadDeg':['deg',0,6],
  'physics.motorTau':['s',.005,2],'physics.vmax':['m/s',.2,4],'physics.torque':['Nm',.001,.12],'physics.rolling':['1',0,.4],
  'physics.corner':['1',.2,20],'physics.postKg':['kg',.01,2],'physics.postMu':['1',0,2],'physics.bounce':['1',0,.9],
- 'physics.postDamp':['1/s',0,10],'camera.fov':['deg',25,135],'camera.distort':['1',-.35,.35]
+ 'physics.postRoll':['1',0,.3],'physics.postDamp':['1/s',0,10],'camera.fov':['deg',25,135],'camera.distort':['1',-.35,.35]
 }
-const validation={'vehicle.speed':'m/s','vehicle.radius':'m','vehicle.braking':'m','vehicle.peak':'mm',
+const validation={'vehicle.speed':'m/s','vehicle.radius':'m','vehicle.braking':'m','vehicle.peak':'mm','vehicle.tilt':'deg','vehicle.tip_time':'ms',
    'vehicle.grid_diff':'N','vehicle.fan_diff':'N'}
 const headings=['session','source','config','split','t_s','channel','unit','reference','observed','ref_status','status','latency_ms','sim_latency_ms','scenario']
 const context=['cmd_speed_m_s','cmd_steer_deg','wheel_l_rad_s','wheel_r_rad_s','steer_deg','yaw_deg','pitch_deg','roll_deg','segment','fan_frac','file','sha256','temperature_C','battery_V','span','resolution','reference_y','observed_y']
@@ -89,6 +89,9 @@ export function parseData(raw,cfg){
    if(valid(state)||a[k])number(k)
    else a[k]=null
   }
+  if(['vehicle.tilt','vehicle.tip_time'].includes(a.channel))for(const k of ['reference','observed']){
+    if(a[k]!=null&&(a[k]<0||a[k]>(a.channel==='vehicle.tilt'?180:1e9)))bad(k,'倾角应在 0–180° 内，时间不得为负')
+  }
   for(const k of ['latency_ms','sim_latency_ms'])if(a[k])number(k,0,60000);else a[k]=null
   if(scalar&&a.observed!==null&&(a.observed<scalar[1]||a.observed>scalar[2]))bad('observed','超出允许参数范围 '+scalar[1]+' 至 '+scalar[2])
   if(a.file&&(/(^[\\/]|:|\.\.)/.test(a.file)||!/^([0-9a-f]{64})$/i.test(a.sha256)))bad('file','仅接受相对路径和对应 SHA-256')
@@ -130,8 +133,11 @@ function fit(rows){
  if(!Number.isFinite(gain)||!Number.isFinite(bias)||gain<.01||gain>100||Math.abs(bias)>5000)throw Error('第 '+x[0].row+' 行起 '+x[0].channel+' 的拟合超出增益或偏置范围')
  return {gain,bias}
 }
-export function calibrate(raw,cfg){
+export function calibrate(raw,cfg,relative=false){
  const rows=parseData(raw,cfg),next=structuredClone(cfg),items=[],changes=[]
+ const basis=new Set(rows.map(r=>r.basis||'raw'))
+ if(basis.size!==1||![...basis].every(b=>['raw','configured'].includes(b)))throw Error('同表参考值须使用一致的参数基准')
+ relative=relative||basis.has('configured')
  const channels=[...new Set(rows.map(r=>r.channel))]
  const group=new Map(),predictors=new Map()
  for(const r of rows){if(!group.has(r.channel))group.set(r.channel,[]);group.get(r.channel).push(r)}
@@ -143,8 +149,9 @@ export function calibrate(raw,cfg){
    if(device&&fitRows.length){
      const proposal=fit(fitRows)
      if(proposal){
-       before={gain:device.gain,bias:device.bias};update=proposal
-       Object.assign(device,proposal)
+       before={gain:device.gain,bias:device.bias}
+       update=relative?{gain:before.gain*proposal.gain,bias:before.bias*proposal.gain+proposal.bias}:proposal
+       Object.assign(device,update)
        predict=r=>proposal.gain*r.reference+proposal.bias
      }
    }else if(Object.hasOwn(measured,channel)&&fitRows.length){
@@ -222,6 +229,7 @@ export function showFit(app,result,name){
  const rows=result.items.map((z,i)=>'<tr><td><button class="plain" data-plot="'+i+'">'+esc(z.channel)+'</button></td><td>'+esc(z.update?Object.entries(z.update).map(([k,v])=>k+' '+round(v,6)).join('　'):'保留原值')+'</td><td>'+num(z.fit?.mae,4)+'</td><td>'+num(z.verify?.mae,4)+'</td></tr>').join('')
  const resultRows=result.assessment.summary.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.total+'</td><td>'+s.ok+'</td><td>'+s.fail+'</td><td>'+s.missing+'</td></tr>').join('')
  const body=dialog('标定对照 · '+name,'<div class="note '+(result.source==='synthetic'?'warn':'')+'">'+(result.source==='synthetic'?'合成自测，不能用于实车签收。':'来源由文件标为实测，仍需核查测量与安装条件。')+' '+result.size+' 条记录，拟更新 '+result.changes.length+' 项。验证记录不参与拟合。</div>'+
+  (result.pairing?'<div class="note '+(result.pairing.unmatched?'warn':'')+'"><b>双日志对齐</b>　配对 '+result.size+' 条，未配对仿真 '+result.pairing.left+' 条、观测 '+result.pairing.right+' 条。最大时差 '+num(result.pairing.maxMs,3)+' ms。'+(result.pairing.unmatched?'请核查丢帧与时间基准。':'')+'<button id="pair-save">导出配对 CSV</button></div>':'')+
   (result.bench?'<div class="note"><b>台架估算</b>　'+result.bench.rows.length+' 条原始测量。表中拟合误差只反映各次估算相对中位数的偏差。'+result.bench.warnings.map(v=>'<p>'+esc(v)+'</p>').join('')+'<button id="bench-export">导出估算参数 CSV</button></div>':'')+
   '<div class="scrollbox"><table><thead><tr><th>通道</th><th>参数建议</th><th>拟合 MAE</th><th>验证 MAE</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<p>点选通道查看样本。蓝色为观测，橙色虚线为预测。下方指标优先使用独立验证记录。</p>'+
@@ -231,9 +239,10 @@ export function showFit(app,result,name){
   '<div class="toolbar"><button id="fit-export">导出报告</button><button id="fit-cancel">取消</button><button id="fit-apply" class="strong">应用并复位</button></div>',true)
  body.querySelectorAll('[data-plot]').forEach(el=>el.onclick=()=>chart(result.items,Number(el.dataset.plot)))
  chart(result.items,0)
+ if(result.pairing)$('#pair-save').onclick=()=>download('NeedleMini-paired.csv',result.pairing.csv,'text/csv')
  if(result.bench)$('#bench-export').onclick=()=>download('NeedleMini-estimates.csv',result.bench.converted,'text/csv')
  $('#report-matrix').onclick=()=>download('NeedleMini-comparison.csv',scoresCSV(result.assessment),'text/csv')
- $('#fit-export').onclick=()=>saveJson('NeedleMini-calibration.json',{version:2,assessment:result.assessment,installation:app.cfg.car,devices:app.cfg.devices,source:result.source,config:app.cfg.camera.kind,changes:result.changes,items:result.items,observations:result.rows,bench:result.bench})
+ $('#fit-export').onclick=()=>saveJson('NeedleMini-calibration.json',{version:2,assessment:result.assessment,installation:app.cfg.car,devices:app.cfg.devices,source:result.source,config:app.cfg.camera.kind,changes:result.changes,items:result.items,observations:result.rows,bench:result.bench,pairing:result.pairing?{...result.pairing,csv:undefined}:undefined})
  $('#fit-cancel').onclick=closeDialog
  $('#fit-apply').disabled=!result.changes.length||!!app.replay
  $('#fit-apply').onclick=safe(async()=>{

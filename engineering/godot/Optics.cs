@@ -61,31 +61,43 @@ public sealed class Optics {
  // Six settled states span 25 ms. Interpolate the car and every column at the
  // same time, even if impulses have changed velocity since the scan started.
  const int Memory=6;
- struct Pose {public V3 p;public double yaw,pitch,roll;public V2[] posts;}
+ public struct ColumnPose {
+   public V3 center,axis;
+   public double y {get{return center.y;}}
+   public ColumnPose(Post p,double dt=0){
+     center=new V3(p.x+dt*p.vx,p.y+dt*p.vy,(p.z>0?p.z:p.h*.5)+dt*p.vz);
+     axis=new V3(p.ax,p.ay,p.az);
+     if(dt!=0)axis=(axis+new V3(p.wx,p.wy,p.spin).Cross(axis)*dt).Unit;
+   }
+   public ColumnPose Mix(ColumnPose b,double u){
+     return new ColumnPose{center=center+(b.center-center)*u,axis=(axis+(b.axis-axis)*u).Unit};
+   }
+ }
+ struct Pose {public V3 p;public double yaw,pitch,roll;public ColumnPose[] posts;}
  readonly Pose[] past=new Pose[Memory];
  int filled,index;
  readonly Exposure instant=new Exposure();
  public Optics(Field f){field=f;}
  public sealed class Exposure {
   public Mount camera;
-  public V2[] posts;
+  public ColumnPose[] posts;
  }
  public void Remember(Car c){
    index=(index+1)%Memory;filled=Math.Min(Memory,filled+1);
    var p=past[index];
    p.p=new V3(c.x,c.y,c.z);p.yaw=c.yaw;p.pitch=c.pitch;p.roll=c.roll;
-   if(p.posts==null||p.posts.Length!=field.posts.Length)p.posts=new V2[field.posts.Length];
-   for(int j=0;j<p.posts.Length;j++)p.posts[j]=field.posts[j].Pos;
+   if(p.posts==null||p.posts.Length!=field.posts.Length)p.posts=new ColumnPose[field.posts.Length];
+   for(int j=0;j<p.posts.Length;j++)p.posts[j]=new ColumnPose(field.posts[j]);
    past[index]=p;
  }
  public void At(Exposure e,Car c,BodySpec b,Device d,double delta){
    int n=field.posts.Length;
-   if(e.posts==null||e.posts.Length!=n)e.posts=new V2[n];
+   if(e.posts==null||e.posts.Length!=n)e.posts=new ColumnPose[n];
    if(filled==0){
      // Analytical single-pose fixtures may specify an instantaneous velocity.
      e.camera=new Mount(c,b,d,delta);
      for(int i=0;i<n;i++){
-       Post p=field.posts[i];e.posts[i]=new V2(p.x+delta*p.vx,p.y+delta*p.vy);
+       Post p=field.posts[i];e.posts[i]=new ColumnPose(p,delta);
      }
      return;
    }
@@ -99,30 +111,34 @@ public sealed class Optics {
    m.axes=basis.Rot(new Basis(d.yaw*Num.Rad,d.pitch*Num.Rad,d.roll*Num.Rad));
    m.origin=center+new V3(0,0,b.cgz)+basis.ToWorld(new V3(d.x-b.cg,d.y-b.cgy,d.z-b.cgz));
    e.camera=m;
-   for(int i=0;i<n;i++)e.posts[i]=a.posts[i]+(prev.posts[i]-a.posts[i])*mix;
+   for(int i=0;i<n;i++)e.posts[i]=mix==0?a.posts[i]:a.posts[i].Mix(prev.posts[i],mix);
  }
  public Mount Prepare(Car c,BodySpec b,Device d,double delta){
    At(instant,c,b,d,delta);return instant.camera;
  }
- static void Upright(ref Hit h,V3 o,V3 d,double px,double py,double r,double height,Surface kind) {
-  double dx=px-o.x,dy=py-o.y,dot=d.x*dx+d.y*dy;
-  double plan=d.x*d.x+d.y*d.y,rr=dx*dx+dy*dy-r*r;
-  if(dot<=0&&rr>=0)return;
-  double det=dot*dot-plan*rr;
-  if(det<0||plan<1e-14)return;
-  double sq=Math.Sqrt(det);
-  double t=(dot-sq)/plan;
-  if(t<.0005)t=(dot+sq)/plan;
-  int color=0xe8ebef;
-  double rho=.9;
-  if(t<h.t&&t>.0005){
-    double z=o.z+d.z*t;
-    if(z>=0&&z<=height)h.Set(t,sq/r,rho,color,kind);
-  }
-  if(d.z<-.00001&&o.z>=height){
-   double cap=(height-o.z)/d.z;
-   if(cap<h.t&&Num.Sq(dx-cap*d.x)+Num.Sq(dy-cap*d.y)<r*r)h.Set(cap,d.z,rho,color,kind);
-  }
+ // Finite cylinder in its actual pose. Both caps occlude rays after a fall.
+ static void Column(ref Hit h,V3 o,V3 d,ColumnPose pose,double r,double height){
+   V3 axis=pose.axis,s=o-pose.center;
+   double half=height*.5,sa=s.Dot(axis),da=d.Dot(axis),rr=r*r;
+   double dd=d.Dot(d),sd=s.Dot(d),ss=s.Dot(s);
+   if(sd>=0&&ss>rr+half*half)return;
+   double a=dd-da*da,b=sd-sa*da,c=ss-sa*sa-rr;
+   if(a>1e-13){
+     double disc=b*b-a*c;
+     if(disc>=0){
+       double root=Math.Sqrt(disc);
+       for(int sign=-1;sign<=1;sign+=2){
+         double t=(-b+sign*root)/a;
+         if(t>.0005&&t<h.t&&Math.Abs(sa+da*t)<=half)h.Set(t,root/r,.9,0xe8ebef,Surface.Column);
+       }
+     }
+   }
+   if(Math.Abs(da)<1e-12)return;
+   for(int sign=-1;sign<=1;sign+=2){
+     double t=(sign*half-sa)/da;
+     if(t>.0005&&t<h.t&&ss+2*sd*t+dd*t*t<=rr+half*half+1e-12)
+       h.Set(t,da,.9,0xe8ebef,Surface.Column);
+   }
  }
  // Local ray interval against the same boxes instantiated by the contact solver.
  static bool Slab(double q,double d,double radius,ref double near,ref double far,ref double incidence){
@@ -198,7 +214,7 @@ public sealed class Optics {
    }
  }
  public Hit Cast(V3 o,V3 dir,double limit){return Cast(o,dir,limit,instant.posts);}
- public Hit Cast(V3 o,V3 dir,double limit,V2[] columns){
+ public Hit Cast(V3 o,V3 dir,double limit,ColumnPose[] columns){
    Hit h=new Hit{t=limit,cos=1,color=0x11161d};
    if(ground&&dir.z<-.00001){
     double t=-o.z/dir.z;
@@ -216,8 +232,8 @@ public sealed class Optics {
     }
    }
    for(int i=0;i<field.posts.Length;i++){
-    Post p=field.posts[i];V2 center=columns==null?p.Pos:columns[i];
-    Upright(ref h,o,dir,center.x,center.y,p.r,p.h,Surface.Column);
+    Post p=field.posts[i];
+    Column(ref h,o,dir,columns==null||i>=columns.Length?new ColumnPose(p):columns[i],p.r,p.h);
    }
    for(int i=0;i<field.gates.Length;i++)Frame(ref h,o,dir,field.gates[i]);
    if(ground)for(int i=0;i<field.bumps.Length;i++)Hill(ref h,o,dir,field.bumps[i]);

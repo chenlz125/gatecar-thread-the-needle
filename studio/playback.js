@@ -66,7 +66,9 @@ function material(z,t){
 }
 function unpack(b){
  const data=new DataView(b.poses),dict=b.frames
- const nPost=dict[0].posts.length,step=4*(69+9*nPost)
+ const nPost=dict[0].posts.length
+ const extended=nPost>0&&data.byteLength===4*(69+20*nPost)*(b.end-b.beg+1)
+ const step=4*(69+(extended?20:9)*nPost)
  expect(data.byteLength===step*(b.end-b.beg+1))
  const frames=[]
  let i=0
@@ -82,7 +84,16 @@ function unpack(b){
   const f=frames[t-b.beg],v=values(car),drive=values(['speed','steer','fan'])
   v.contact=int()
   v.wheels=Array.from({length:4},()=>({...values(wheel),grid:!!int()}))
-  const posts=f.posts.map(p=>({...values(post,{...p}),charged:!!int()}))
+  const posts=f.posts.map(p=>{
+    const item={...values(post,{...p}),charged:!!int()}
+    if(extended){
+      values(['z','vz','qx','qy','qz','qw','tilt','peakTilt','wx','wy'],item)
+      item.fallen=!!int()
+      const {qx:x,qy:y,qz:z,qw:w}=item
+      item.ax=2*(x*y-z*w);item.ay=-2*(y*z+x*w);item.az=1-2*(x*x+z*z)
+    }
+    return item
+  })
   return {...f,tick:t,t:t*.005,drive,car:v,posts,events:f.tick===t?f.events:[],sensors:b.observations[t-b.beg].map(z=>material(z,t))}
  }
 }

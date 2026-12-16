@@ -50,7 +50,7 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
         ParamF(rid, Param.Bounce, physics.bounce * .5);
         return rid;
     }
-    void Movable(Rid id, double mass, Vector3 inertia) {
+    void Movable(Rid id, double mass, Vector3 inertia, bool planar=true) {
         ParamF(id, Param.Mass, mass);
         ParamF(id, Param.GravityScale, 0);
         // A private space has its own default area. Do not add the area's drag to
@@ -61,9 +61,14 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
         ParamF(id, Param.AngularDamp, 0);
         PS.BodySetParam(id, Param.CenterOfMass, Vector3.Zero);
         PS.BodySetParam(id, Param.Inertia, inertia * Sq);
-        PS.BodySetAxisLock(id, PS.BodyAxis.LinearY, true);
-        PS.BodySetAxisLock(id, PS.BodyAxis.AngularX, true);
-        PS.BodySetAxisLock(id, PS.BodyAxis.AngularZ, true);
+        if(planar) {
+            PS.BodySetAxisLock(id, PS.BodyAxis.LinearY, true);
+            PS.BodySetAxisLock(id, PS.BodyAxis.AngularX, true);
+            PS.BodySetAxisLock(id, PS.BodyAxis.AngularZ, true);
+        } else {
+            PS.BodySetCollisionLayer(id,3u);
+            PS.BodySetCollisionMask(id,5u);
+        }
         PS.BodySetState(id, State.CanSleep, false);
         PS.BodySetEnableContinuousCollisionDetection(id,true);
         PS.BodySetSpace(id,space);
@@ -93,14 +98,24 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
             PS.BodySetSpace(rid,space);
         }
         barrels=new Rid[field.posts.Length];
+        if(barrels.Length>0) {
+            // Only the free cylinders collide with this floor. The chassis keeps its
+            // measured suspension, tyre model, grid leakage and terrain support.
+            var floor=Make(Pose(0,0,-.05),physics.postMu,true);
+            Box(floor,0,0,0,256,256,.1);
+            PS.BodySetCollisionLayer(floor,4u);
+            PS.BodySetCollisionMask(floor,2u);
+            PS.BodySetSpace(floor,space);
+        }
         for(int i=0;i<barrels.Length;i++) {
             var p=field.posts[i];
-            var rid=barrels[i]=Make(Pose(p.x,p.y,p.h*.5),.32);
+            var rot=new Quaternion((float)p.qx,(float)p.qy,(float)p.qz,(float)p.qw).Normalized();
+            var rid=barrels[i]=Make(new Transform3D(new Godot.Basis(rot),Map(p.x,p.y,p.z)),physics.postMu);
             cylinderIds.Add(rid);
             var hull=new CylinderShape3D { Radius=(float)(Scale*p.r), Height=(float)(Scale*p.h), Margin=.0005f };
             Attach(rid,hull,Transform3D.Identity);
             float side=(float)(physics.postKg*(p.h*p.h+3*p.r*p.r)/12);
-            Movable(rid,physics.postKg,new Vector3(side,(float)(.5*physics.postKg*p.r*p.r),side));
+            Movable(rid,physics.postKg,new Vector3(side,(float)(.5*physics.postKg*p.r*p.r),side),false);
         }
         var b=body;
         vehicle=Make(Pose(car.x,car.y,b.cgz,car.yaw),.27);
@@ -165,14 +180,24 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
     void Apply() {
         for(int i=0;i<barrels.Length;i++){
             var id=barrels[i]; var p=field.posts[i];
-            var vel=PS.BodyGetState(id,State.LinearVelocity).AsVector3();
-            double speed=vel.Length()/Scale;
-            if(speed>0){
-                float ratio=(float)(Math.Max(0,1-physics.postMu*Num.G*Dt/speed)*Math.Exp(-physics.postDamp*Dt));
-                PS.BodySetState(id,State.LinearVelocity,vel*ratio);
+            // The solver resolves impact moments, sliding friction and lifting at
+            // the rim. Gravity is explicit because the chassis space has zero gravity.
+            var pose=PS.BodyGetState(id,State.Transform).AsTransform3D();
+            var axis=pose.Basis.Y;
+            double cos=Math.Clamp(Math.Abs(axis.Y),0,1),sin=Math.Sqrt(1-cos*cos);
+            double gap=pose.Origin.Y/Scale-(p.h*.5*cos+p.r*sin);
+            var impulse=Vector3.Down*(float)(physics.postKg*Num.G*Scale*Dt);
+            if(gap<.0007) {
+                var v=PS.BodyGetState(id,State.LinearVelocity).AsVector3();
+                impulse-=new Vector3(v.X,0,v.Z)*(float)(physics.postKg*physics.postDamp*Dt);
+                if(cos<.12 && physics.postRoll>0) {
+                    var w=PS.BodyGetState(id,State.AngularVelocity).AsVector3();
+                    double spin=w.Dot(axis);
+                    double moment=physics.postKg*p.r*Sq*Math.Min(physics.postRoll*Num.G*Dt,.5*p.r*Math.Abs(spin));
+                    PS.BodyApplyTorqueImpulse(id,axis*(float)(-Math.Sign(spin)*moment));
+                }
             }
-            float spin=PS.BodyGetState(id,State.AngularVelocity).AsVector3().Y;
-            if(spin!=0)PS.BodySetState(id,State.AngularVelocity,Vector3.Up*(float)Num.Move(spin,0,physics.postMu*Num.G*Dt*.5/p.r));
+            PS.BodyApplyCentralImpulse(id,impulse);
         }
         PS.BodyApplyCentralImpulse(vehicle,Map(force.x*Dt,force.y*Dt,0));
         PS.BodyApplyTorqueImpulse(vehicle,Vector3.Up*(float)(torque*Dt*Sq));
@@ -182,8 +207,13 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
         if(state==null) throw new InvalidOperationException("Jolt did not return a vehicle body");
         int count=state.GetContactCount();
         for(int i=0;i<count;i++) contact |= cylinderIds.Contains(state.GetContactCollider(i)) ? 2 : 1;
-        for(int i=0;i<barrels.Length;i++)
-            field.posts[i].phase+=PS.BodyGetState(barrels[i],State.AngularVelocity).AsVector3().Y*Dt;
+        for(int i=0;i<barrels.Length;i++) {
+            var p=field.posts[i];var id=barrels[i];
+            var t=PS.BodyGetState(id,State.Transform).AsTransform3D();
+            p.phase+=PS.BodyGetState(id,State.AngularVelocity).AsVector3().Dot(t.Basis.Y)*Dt;
+            p.tilt=Math.Acos(Math.Clamp((double)t.Basis.Y.Y,-1,1))*Num.Deg;
+            p.peakTilt=Math.Max(p.peakTilt,p.tilt);
+        }
     }
     void End() {
         PS.SpaceSetActive(space,false);
@@ -196,10 +226,14 @@ internal sealed class GodotWorld : IWorld, IAssemblyReading {
         car.contact=contact;
         for(int i=0;i<barrels.Length;i++) {
             var p=field.posts[i];var id=barrels[i];
-            var pt=PS.BodyGetState(id,State.Transform).AsTransform3D().Origin;
+            var pose=PS.BodyGetState(id,State.Transform).AsTransform3D();
+            var pt=pose.Origin;var q=pose.Basis.GetRotationQuaternion().Normalized();
+            p.qx=q.X;p.qy=q.Y;p.qz=q.Z;p.qw=q.W;
+            p.ax=pose.Basis.Y.X;p.ay=-pose.Basis.Y.Z;p.az=pose.Basis.Y.Y;
             var v=PS.BodyGetState(id,State.LinearVelocity).AsVector3();
             p.x=pt.X/Scale;p.y=-pt.Z/Scale;p.vx=v.X/Scale;p.vy=-v.Z/Scale;
-            p.spin=PS.BodyGetState(id,State.AngularVelocity).AsVector3().Y;
+            var w=PS.BodyGetState(id,State.AngularVelocity).AsVector3();
+            p.z=pt.Y/Scale;p.vz=v.Y/Scale;p.wx=w.X;p.wy=-w.Z;p.spin=w.Y;
         }
     }
     public void Dispose(){

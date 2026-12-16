@@ -10,6 +10,7 @@ async function boot(){
     ['vehicle','view'],
     ['allowance','rig'],
     ['bench','telemetry'],
+    ['pairing'],
     ['garage','sensors'],
     ['playback','record'],
     ['main']

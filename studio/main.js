@@ -1,5 +1,5 @@
 import {$,$$,esc,icons,icon,str,set,num,time,download,saveJson,dialog,notify,local,Local,safe,error,closeDialog} from './common.js'
-import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack} from './geometry.js'
+import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack} from './geometry.js'
 import {Vehicle,packModel} from './vehicle.js'
 import {Stage} from './view.js'
 import {Telemetry} from './telemetry.js'
@@ -346,12 +346,12 @@ class Studio {
    try{
      if(course==='editor'&&!this.draft)throw Error('场地仍在读取，请先打开场地编辑页')
      const cfg=clone(this.cfg)
-     cfg.map=course==='lane'?clone(this.presets[cfg.camera.kind].map):course==='push'?pushTrack():fixCourse(this.draft)
+     cfg.map=course==='lane'?clone(this.presets[cfg.camera.kind].map):course==='push'?pushTrack():course==='topple'?toppleTrack():fixCourse(this.draft)
      cfg.policy.training=course==='lane';cfg.policy.first=course==='lane'?0:-1
      validateConfig(cfg)
      this.course=course
      if(!update)this.controller=course==='lane'?'demo':'manual'
-     await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':course==='lane'?'三门顺序训练，感知闭环':course==='push'?'按 W 前进，S 倒车，空格制动':'已载入编辑区布局，按种子切换工作门'))
+     await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':course==='lane'?'三门顺序训练，感知闭环':course==='topple'?'左右两柱分别回正和倒下。按 W 撞击中间细柱，记录页查看倾角。':course==='push'?'按 W 前进，S 倒车，空格制动':'已载入编辑区布局，按种子切换工作门'))
    }catch(e){this.course=previous;$('#course').value=previous;throw e}
  }
  async control(chosen){
@@ -436,8 +436,9 @@ class Studio {
   set('#angle',num(c.wheels[0].angle/rad,1)+' / '+num(c.wheels[1].angle/rad,1))
   set('#force',num(c.suction,2))
   set('#push',num(Math.max(0,...f.posts.map(p=>p.move*1000)),1))
-  $('#contact').hidden=!c.contact
-  if(c.contact)set('#contact',c.contact===1?'门框接触':c.contact===2?'正在推柱':'门框与圆柱接触')
+  const tilted=f.posts.filter(p=>p.fallen).length
+  $('#contact').hidden=!c.contact&&!tilted
+  if(c.contact||tilted)set('#contact',[['','门框接触','正在推柱','门框与圆柱接触'][c.contact],tilted?'已倒 '+tilted+' 根':''].filter(Boolean).join(' · '))
   if(this.replay)$('#timeline').value=f.tick
   this.label()
   if(force||this.panel==='record'&&performance.now()-this.lastData>90){this.lastData=performance.now();numbers(this)}

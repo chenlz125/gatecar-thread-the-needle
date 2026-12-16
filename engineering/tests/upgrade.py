@@ -1,4 +1,4 @@
-"""Run the existing 2.2.0 ZIP, 3.1.0, then 2.2.0 again in a disposable GateCar profile."""
+"""Run the existing 2.2.0 ZIP, 3.2.0, then 2.2.0 again in a disposable GateCar profile."""
 import argparse
 import json
 from pathlib import Path
@@ -22,7 +22,7 @@ def verify(old, new):
                     with zipfile.ZipFile(path) as package:
                         manifest=json.loads(package.read('gatecar-plugin.json').decode('utf-8-sig'))
                     godot=stage=='godot'
-                    assert manifest['version']==('3.1.0' if godot else '2.2.0')
+                    assert manifest['version']==('3.2.0' if godot else '2.2.0')
                     assert manifest['id']=='thread-the-needle'
                     print(stage,manifest['version'],flush=True)
                     api=install(target,path)
@@ -71,7 +71,7 @@ def verify(old, new):
             finally:browser.close()
     assert not result['host']['file_diff']
     (out/'summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
-    print('PASS 2.2.0 -> 3.1.0 -> 2.2.0')
+    print('PASS 2.2.0 -> 3.2.0 -> 2.2.0')
 
 
 if __name__=='__main__':

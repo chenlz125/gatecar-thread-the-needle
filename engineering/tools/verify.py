@@ -60,7 +60,7 @@ def check(path):
                         # Generic examples in third-party libraries are expected. Stop on actual build paths.
                         if ('Documents'+chr(92)+'Codex').encode(encoding).lower() in data.lower():raise ValueError(name)
         cfg=json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))
-        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.1.0')
+        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.2.0')
         for short in ['NeedleMini_SW.zip','NeedleMini_SDK.zip']:
             data=z.read('models/'+short)
             with ZipFile(io.BytesIO(data)) as a:

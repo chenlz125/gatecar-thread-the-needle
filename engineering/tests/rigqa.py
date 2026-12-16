@@ -114,11 +114,11 @@ def qa(pw,endpoint,target,scratch,out,report):
             loc('#tune summary').filter(has_text='台架测量转参数').click()
             bench=fetch(page,loc,'#bench-demo',out/(name+'bench.csv'))
             loc('#import-bench').set_input_files(str(bench))
-            expect(loc('#detailBody')).to_contain_text('拟更新 15 项')
+            expect(loc('#detailBody')).to_contain_text('拟更新 17 项')
             expect(loc('#detailBody')).to_contain_text('合成自测')
             shot(name+'bench')
             fit=fetch(page,loc,'#fit-export',out/(name+'bench-assessment.json'))
-            assert len(config_read(fit)['bench']['estimates'])==15
+            assert len(config_read(fit)['bench']['estimates'])==17
             fetch(page,loc,'#bench-export',out/(name+'estimates.csv'))
             new,r=patch({},'#fit-apply')
             ack('参数已更新')
@@ -126,7 +126,7 @@ def qa(pw,endpoint,target,scratch,out,report):
             assert abs(new['physics']['zeroDeg']-.6)<1e-6 and new['physics']['leftGain']>1>new['physics']['rightGain']
             undo,r=patch({},'#undo-fit')
             ack('已恢复上一组参数')
-            outdata['bench']=dict(estimates=15,synthetic=True,undo=sha(save(name+'bench-undo')))
+            outdata['bench']=dict(estimates=17,synthetic=True,undo=sha(save(name+'bench-undo')))
             assert outdata['bench']['undo']==outdata['before']
             loc('[data-tab=live]').click()
         assert not report.get('errors') and not report.get('external')

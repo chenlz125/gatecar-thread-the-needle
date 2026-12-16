@@ -113,6 +113,8 @@ public sealed class Journal:IDisposable {
    foreach(var p in run.field.posts){
      foreach(double v in new[]{p.x,p.y,p.vx,p.vy,p.spin,p.phase,p.peak,p.move})poses.Write((float)v);
      poses.Write(p.charged?1:0);
+     foreach(double v in new[]{p.z,p.vz,p.qx,p.qy,p.qz,p.qw,p.tilt,p.peakTilt,p.wx,p.wy})poses.Write((float)v);
+     poses.Write(p.fallen?1:0);
    }
    drives.WriteLine(string.Join(",",new[]{F(t),F(run.time),F(c.x),F(c.y),F(c.yaw),F(c.speed),F(u.speed),F(u.steer),F(c.wheels[0].angle),F(c.wheels[1].angle),
      F(c.fan),F(c.suction),F(c.mesh),F(c.gap),F(c.floorGap),F(c.skid),F(c.pitch),F(c.roll),F(c.contact),F(r.completed),F(r.penalty)}));

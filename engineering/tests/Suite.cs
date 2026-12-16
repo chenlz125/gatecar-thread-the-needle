@@ -681,6 +681,18 @@ partial class Suite {
    Note("cylinder centroid {0} -> {1}, dark {2} < {3}, clipped {4}",a,b,dark,dim,clipped.pixels[0]);
  }
 
+ static void TippedOptics() {
+   var c=Flat(); var o=Empty(c);
+   var p=new Post{x=1,y=1,r=.04,h=.26};o.field.posts=new[]{p};
+   p.Place(0,0);
+   Near(o.Cast(new V3(.5,1,.20),new V3(1,0,0),.9).t,.46,1e-7,"upright upper side");
+   p.Place(90,0);
+   Near(o.Cast(new V3(.5,1,.04),new V3(1,0,0),.9).t,.37,1e-7,"lying bottom");
+   Near(o.Cast(new V3(1.5,1,.04),new V3(-1,0,0),.9).t,.37,1e-7,"lying top");
+   Near(o.Cast(new V3(1,.5,.04),new V3(0,1,0),.9).t,.46,1e-7,"lying side");
+   Require(!o.Cast(new V3(.5,1,.20),new V3(1,0,0),.9).Any,"above fallen cylinder");
+   Near(o.Cast(new V3(1.1,1,.5),new V3(0,0,-1),.9).t,.42,1e-7,"overhanging side");
+ }
  static int Main(string[] args){
    System.Threading.Thread.CurrentThread.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
    foreach(string v in new[]{"CCD_LINE","ANALOG_VIDEO"}){
@@ -694,7 +706,7 @@ partial class Suite {
     Test("S-09 faults",Faults);
     Test("S-09 V-06 control",Ablation);
     if(args.Contains("--long"))Test("S-08 V-04",Samples);
-    Test("P3-03 S-04",Ranging);
+    Test("P3-03 S-04",Ranging); Test("P3-05 tilted cylinder",TippedOptics);
     Test("P3-04",TofTiming);
     Test("P4-02 drive",FitDrive);
     Test("S-05 extensions",OptionalIMU);

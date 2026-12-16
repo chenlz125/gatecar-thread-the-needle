@@ -7,10 +7,10 @@ class State:
         (self.x,self.y,self.a,self.vx,self.vy,self.w,self.pitch,self.roll,_,_,self.z,_,_,_,_,self.speed,self.steer,self.fan,
          self.suction,self.cover,self.gap,self.floor,self.skid,self.dist,self.target,self.input,self.fan_cmd,self.contact)=values[:28]
         self.wheels=[values[i:i+10] for i in range(28,68,10)]
-        self.posts=[values[i:i+9] for i in range(68,len(values),9)]
+        self.posts=[values[i:i+20] for i in range(68,len(values),20)]
 def poses(w,c):
     count=sum(x['type']=='cylinder' for x in c['map']['objects'])
-    s=struct.Struct('<i27fi'+'9fi'*4+'8fi'*count)
+    s=struct.Struct('<i27fi'+'9fi'*4+'8fi10fi'*count)
     for path in sorted(w._current().glob('*.poses.gz')):
         with gzip.open(path) as f:
             for row in s.iter_unpack(f.read()):yield State(row)

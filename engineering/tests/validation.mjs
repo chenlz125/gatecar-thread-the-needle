@@ -19,6 +19,8 @@ function sample(t,config,r,i){
  if(t.method==='range')result.span=3200
  if(t.method==='direction'){x=y=scenario==='fan'?.67:-.53;result.resolution=.01}
  if(t.category==='motion'&&x===0)x=y=scenario==='push'?126:.35
+ if(t.method==='tilt')x=y=scenario==='topple'?93:8
+ if(t.method==='tipTime')x=y=800
  if(t.method==='feature'){result.reference_y=i+3;result.observed_y=i+4}
  if(t.method==='pulse'){status=scenario;x=y=i*(scenario==='still'?0:scenario==='forward'?300:-300)}
  if(t.method==='echo'){status=scenario;x=y=''}
@@ -46,6 +48,8 @@ for(const mode of ['CCD_LINE','ANALOG_VIDEO']){
  const missing=calibrate(render(small),cfg)
  assert(missing.assessment.results.every(r=>r.state==='missing'))
  for(const r of all){
+   if(r.channel==='vehicle.tilt')r.observed+=10
+   if(r.channel==='vehicle.tip_time')r.observed+=51
    if(r.channel==='vehicle.speed')r.observed=1.1
    if(r.channel==='vehicle.fan_diff')r.observed=.0005
    if(r.channel==='vehicle.grid_diff')r.observed=.56
@@ -61,7 +65,7 @@ for(const mode of ['CCD_LINE','ANALOG_VIDEO']){
  }
  const b=calibrate(render(all),cfg)
  const issues=b.assessment.results.filter(z=>z.state==='fail')
- for(const k of ['vehicle.speed','vehicle.grid_diff','imu.az',mode==='CCD_LINE'?'eye.edge':'eye.feature','rearL','rearR','echoR','coilR','ir1','tof.zone0'])assert(issues.some(z=>z.channel===k),k)
+ for(const k of ['vehicle.tilt','vehicle.tip_time','vehicle.speed','vehicle.grid_diff','imu.az',mode==='CCD_LINE'?'eye.edge':'eye.feature','rearL','rearR','echoR','coilR','ir1','tof.zone0'])assert(issues.some(z=>z.channel===k),k)
  assert(b.assessment.results.some(z=>z.channel==='vehicle.fan_diff'&&z.state==='missing'))
  assert(b.assessment.results.filter(z=>z.channel==='tof.zone1').every(z=>z.state==='ok'))
  writeFileSync(new URL(mode+'-negative.csv',data),scoresCSV(b.assessment))
