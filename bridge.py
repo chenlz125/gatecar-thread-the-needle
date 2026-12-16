@@ -185,7 +185,8 @@ class Studio:
         self.workbench=workbench
         self.cap=secrets.token_hex(24)
         self.temp=tempfile.TemporaryDirectory(prefix='NeedleMini-',ignore_cleanup_errors=True)
-        self.home=Path(self.temp.name)
+        # Match the worker and the resolved run folder even when TEMP uses a Windows 8.3 alias.
+        self.home=Path(self.temp.name).resolve()
         self.lock=threading.RLock()
         self.closed=threading.Event()
         self.claimed=False

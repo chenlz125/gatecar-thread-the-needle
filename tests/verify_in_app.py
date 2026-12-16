@@ -20,7 +20,17 @@ from integrations.plugin_courses import scene_data
 from playwright.sync_api import sync_playwright, expect
 
 source=Path(__file__).resolve().parents[1]
-scratch=Path(tempfile.mkdtemp(prefix="needle-studio-"))
+scratch=Path(tempfile.mkdtemp(prefix="needle-studio-")).resolve()
+if os.name=='nt':
+    # A Windows TEMP directory may be spelled with an 8.3 alias. Exercise an
+    # actual alias where the volume supports it, without changing system TEMP.
+    import ctypes
+    short=ctypes.create_unicode_buffer(32768)
+    n=ctypes.WinDLL('kernel32').GetShortPathNameW(str(scratch),short,len(short))
+    if 0<n<len(short) and Path(short.value)!=scratch:
+        assert Path(short.value).samefile(scratch)
+        tempfile.tempdir=short.value
+        print('Using a Windows 8.3 temporary directory for the plugin',flush=True)
 config=json.loads((ROOT/"examples/browser.json").read_text(encoding="utf-8"))
 for service,folder in [("storage.file","documents"),("storage.replays","replays"),("legacy.host","installed"),
                        ("distribution.local","installed"),("updates.github","updates")]:
@@ -137,7 +147,12 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     title='物理试跑' if windows else '车模与回放'
     page.get_by_role('button',name=title,exact=True).click()
     studio=page.frame_locator(f'iframe[title="{title}"]')
-    expect(studio.locator('#engine')).to_have_text('Godot 已连接' if windows else '预览版',timeout=45000)
+    try:
+        expect(studio.locator('#engine')).to_have_text('Godot 已连接' if windows else '预览版',timeout=45000)
+    except AssertionError:
+        notice=studio.locator('#toast')
+        if notice.count():print('Startup notice:',notice.first.text_content(),flush=True)
+        raise
     expect(studio.locator('#go span')).to_have_text('开始试跑' if windows else '安装说明',timeout=30000)
     if windows:
         expect(studio.locator('#controller')).to_be_visible()
