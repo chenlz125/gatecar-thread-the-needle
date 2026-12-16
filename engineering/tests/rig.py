@@ -46,12 +46,12 @@ def gapGate(q,body,gate):
             half=l*abs(ex[j]*cos(r)+ey[j]*sin(r))+w*abs(-ex[j]*sin(r)+ey[j]*cos(r))+h*abs(ez[j])
             margin.append((center,half))
         if abs(margin[0][0])>margin[0][1]+.032:continue
-        half=.177 if margin[2][0]-margin[2][1]<=.051 else .180
+        half=.180
         left=min(left,half-margin[1][0]-margin[1][1])
         right=min(right,half+margin[1][0]-margin[1][1])
-        ceil=min(ceil,.366-margin[2][0]-margin[2][1])
+        ceil=min(ceil,.364-margin[2][0]-margin[2][1])
     return min(left,right),ceil
-def pole(q,body,x,y):
+def pole(q,body,x,y,opening=.36):
     # Independent box-vs-box SAT, checking all three shoe levels, channel,
     # and all 19 vehicle volumes. The two contact fixtures put the gate at 0°.
     dx=q.x-x;dy=q.y-y
@@ -70,10 +70,12 @@ def pole(q,body,x,y):
         early=max(abs(X)-ext[0]-.032,abs(Y)-ext[1]-.0095)
         if early>.001:margin=min(margin,early);continue
         R=tuple(zip(*axes))
-        for rx,ry,low,high in [(.032,.0095,0,.012),(.024,.0095,.012,.025),(.018,.0095,.025,.051),(.01215,.0065,.051,.336)]:
+        for rx,ry,low,high in [(.032,.0095,0,.012),(.024,.0095,.012,.025),(.018,.0095,.025,.051),(.012,.007,.051,opening+.004-.030)]:
+            # In these two 0 degree fixtures the pole is on the lower Y side.
+            Yp=Y-(.0025 if low==.051 else 0)
             z=Z-(low+high)*.5
             rz=(high-low)*.5
-            gap=max(abs(X)-rx-ext[0],abs(Y)-ry-ext[1],abs(z)-rz-ext[2])
+            gap=max(abs(X)-rx-ext[0],abs(Yp)-ry-ext[1],abs(z)-rz-ext[2])
             if gap<=.001:
                 # vehicle normals and normalized cross products with reference axes
                 for axis in R:
@@ -81,7 +83,7 @@ def pole(q,body,x,y):
                     for a0,b0,c0 in (axis,(0,n,-j),(-n,0,i),(j,-i,0)):
                         length=math.sqrt(a0*a0+b0*b0+c0*c0)
                         if length<1e-9:continue
-                        sep=abs(a0*X+b0*Y+c0*z)-abs(a0)*rx-abs(b0)*ry-abs(c0)*rz
+                        sep=abs(a0*X+b0*Yp+c0*z)-abs(a0)*rx-abs(b0)*ry-abs(c0)*rz
                         for m,(a1,b1,c1) in zip((l,w,h),R):sep-=m*abs(a0*a1+b0*b1+c0*c1)
                         gap=max(gap,sep/length)
                     if gap>.001:break

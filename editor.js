@@ -22,7 +22,7 @@ export function mount(ctx) {
   frame.setAttribute('sandbox','allow-scripts allow-downloads');
   const studio=document.createElement('iframe');studio.title=play.textContent;studio.hidden=true;
   dialog.append(frame,studio);document.body.append(dialog);
-  let connected=false,started=false;
+  let connected=false,started=false,trial=false;
   const auth={key:'__NEEDLE_TOKEN__',_ui:{service:ctx.service,generation:ctx.generation}};
   const post=(message)=>studio.contentWindow?.postMessage(message,location.origin);
   const pause=()=>{if(started)post({type:'needle:leave'})};
@@ -57,7 +57,8 @@ export function mount(ctx) {
     if(event.source!==frame.contentWindow)return;
     if(message?.type==='needle:ready'){connected=true;if(started)draft();return;}
     if(message?.type==='needle:failed'){connected=false;return;}
-    if(message?.type==='needle:draft'){if(started)post({type:'needle:draft',map:message.map});return;}
+    if(message?.type==='needle:trial'){trial=true;select(true);return;}
+    if(message?.type==='needle:draft'){if(started){post({type:'needle:draft',map:message.map,trial});trial=false;}return;}
     if(message?.type!=='needle:request'||!Number.isSafeInteger(message.id))return;
     try {
       let result;

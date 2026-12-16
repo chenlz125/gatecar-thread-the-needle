@@ -155,13 +155,13 @@ public sealed class Optics {
    double start=.0005,end=h.t,cos=1;
    if(!Slab(x,v,Gate.Run,ref start,ref end,ref cos))return;
    double y=a*g.axis.x+b*g.axis.y,u=d.x*g.axis.x+d.y*g.axis.y;
-   double limit=g.w*.5+.027;
+   double limit=g.w*.5+Gate.Side;
    if(!Slab(y,u,limit,ref start,ref end,ref cos))return;
    double first=o.z+start*d.z,last=o.z+end*d.z;
    double low=Math.Min(first,last),high=Math.Max(first,last);
-   if(low>g.top+.01541||high<0)return;
+   if(low>g.top+.01781||high<0)return;
    if(low<=Gate.Sill){
-     // Intersection with the two ramps, flat crown and 1 mm lips.
+     // Intersection with the two ramps and flat crown.
      double hx=Math.Abs(x+start*v);
      double z=hx<=Gate.Flat?Gate.Sill:Gate.Edge+(Gate.Sill-Gate.Edge)*(Gate.Run-hx)/(Gate.Run-Gate.Flat);
      if(first>=0&&first<=z)h.Set(start,cos,.5,Gate.Shoe,Surface.Gate);
@@ -182,7 +182,7 @@ public sealed class Optics {
    if(start>=h.t)return;
    double y0=y+u*start,y1=y+u*end;
    double lft=Math.Min(y0,y1),rgt=Math.Max(y0,y1);
-   if(lft>-.5*g.w+.003&&rgt<.5*g.w-.003&&high<g.top-.0024)return;
+   if(lft>-.5*g.w&&rgt<.5*g.w&&high<g.top)return;
    for(int i=0;i<g.blocks.Length;i++){
      var item=g.blocks[i];
      if(low>item.z1||high<item.z0||item.side-item.wide*.5>rgt||item.side+item.wide*.5<lft)continue;
@@ -190,7 +190,7 @@ public sealed class Optics {
      if(!Slab(x,v,item.depth*.5,ref lo,ref hi,ref n))continue;
      if(!Slab(y-item.side,u,item.wide*.5,ref lo,ref hi,ref n))continue;
      if(!Slab(o.z-(item.z0+item.z1)*.5,d.z,(item.z1-item.z0)*.5,ref lo,ref hi,ref n))continue;
-     h.Set(lo,n,item.color==Gate.PVC?.84:item.color==Gate.Corner?.67:.5,item.color,Surface.Gate);
+     h.Set(lo,n,item.color==Gate.PVC?g.reflectance:item.color==Gate.Corner?.67:.5,item.color==Gate.PVC?g.finishColor:item.color,Surface.Gate);
    }
  }
  static void Hill(ref Hit h,V3 o,V3 d,Patch b){

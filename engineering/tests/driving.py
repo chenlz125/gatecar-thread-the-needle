@@ -60,7 +60,7 @@ def collision(w,kind):
     rows=[]
     for label,s in [('direct',0),('right',-.062),('left',.062)]:
         origin=(.5,1.5,0)
-        g=(.99,1.5+s+.1865,0)
+        g=(.99,1.5+s+.1895,0)
         cfg=scene(preset(kind),[],origin,[g])
         w.load(cfg,True)
         at=w.ticks(326,.45,0,.5)

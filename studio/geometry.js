@@ -1,3 +1,4 @@
+import {checkRules} from './rules.js'
 // Car coordinates in metres. The interface is forward X, left Y, up Z.
 export const rad=Math.PI/180
 export const clamp=(a,l,h)=>Math.min(h,Math.max(l,a))
@@ -79,6 +80,8 @@ export function validateConfig(c){
  c.physics.ampTurns??=5;finite(c.physics.ampTurns,0,100,'门激励安匝数')
  c.physics.zeroDeg??=0;c.physics.leftGain??=1;c.physics.rightGain??=1;c.physics.rollRadius??=0
  if(c.physics.rollRadius!==0)finite(c.physics.rollRadius,.006,.065,'有效滚动半径 m')
+ c.physics.driveAxle??='rear'
+ if(!['rear','all'].includes(c.physics.driveAxle))throw Error('前轮转向只支持后驱或四驱')
  c.physics.postRoll??=.018
  for(const [k,l,h] of [['zeroDeg',-6,6],['leftGain',.5,1.5],['rightGain',.5,1.5],['mu',.05,3],['meshMu',.05,1.5],['meshLeak',0,1],['fanN',0,8],['fanTau',.005,2],['servoRate',10,1500],['servoTau',.005,1],['deadDeg',0,6],['motorTau',.005,2],['vmax',.2,4],['torque',.001,.12],['rolling',0,.4],['corner',.2,20],['postKg',.01,2],['postMu',0,2],['bounce',0,.9],['postDamp',0,10],['postRoll',0,.3]])finite(c.physics[k],l,h,k)
  for(const [k,l,h] of [['minSwitch',.5,60],['maxSwitch',c.policy.minSwitch,120],['hold',0,1],['blackout',0,1],['downMin',.5,2.5],['downMax',c.policy.downMin,2.5],['seed',-2147483648,2147483647]])finite(c.policy[k],l,h,k)
@@ -109,6 +112,7 @@ export function validateConfig(c){
   if(v.type==='cylinder'){finite(v.radius,.02,.3,'柱半径');finite(v.height,.03,.6,'柱高');finite(v.leanDeg??0,0,90,'圆柱初倾角')}
   if(v.type==='bump'){finite(v.radius,.035,.7,'丘半径');finite(v.height,.001,.09,'丘高')}
  }
+ checkRules(c)
  return c
 }
 export function joint(b,s,a){
@@ -181,12 +185,18 @@ export function fixCourse(map){
  const p=structuredClone(map)
  p.environment='open_field'
  for(const a of p.objects)a.angle??=0
+ if(Array.isArray(p.gate_order)){
+   const ordered=new Map(p.objects.filter(o=>o.type==='gate').map(o=>[o.id,o]))
+   if(p.gate_order.length!==ordered.size||new Set(p.gate_order).size!==ordered.size||!p.gate_order.every(id=>ordered.has(id)))throw Error('场地门编号无效')
+   let j=0
+   p.objects=p.objects.map(t=>t.type==='gate'?ordered.get(p.gate_order[j++]):t)
+ }
  return p
 }
 export function pushTrack(){
  return {environment:'open_field',name:'推柱与倒车',width:3.6,height:3,objects:[
   {id:'start',type:'start',x:.52,y:1.5,angle:0},
-  {id:'gate-1',type:'gate',x:2.93,y:1.5,angle:0,width:.36,height:.36},
+  {id:'gate-1',type:'gate',x:2.93,y:1.5,angle:0,width:.27,height:.27},
   {id:'cylinder-1',type:'cylinder',x:1.12,y:1.5,radius:.1,height:.2,angle:0},
   {id:'grid-1',type:'grid',x:1.95,y:1.5,length:.5,width:.36,pitch:.008,angle:0},
   {id:'bump-1',type:'bump',x:2.38,y:.84,radius:.125,height:.015,angle:0}
@@ -196,7 +206,7 @@ export function pushTrack(){
 export function toppleTrack(){
  return {environment:'open_field',name:'圆柱倾倒与滚动',width:4,height:3,objects:[
   {id:'start',type:'start',x:.5,y:1.5,angle:0},
-  {id:'gate-1',type:'gate',x:3.45,y:1.5,angle:0,width:.36,height:.36},
+  {id:'gate-1',type:'gate',x:3.4,y:1.5,angle:0,width:.27,height:.27},
   {id:'impact',type:'cylinder',x:1.17,y:1.5,radius:.025,height:.29,angle:0},
   {id:'lean',type:'cylinder',x:1.07,y:1.87,radius:.04,height:.26,angle:42,leanDeg:28},
   {id:'balance',type:'cylinder',x:1.07,y:1.13,radius:.04,height:.26,angle:-42,leanDeg:6}

@@ -1,3 +1,5 @@
+import {setCourseRules,eligible,preserveDraw,freshSeed,fieldPractice,exerciseNames} from './rules.js'
+import {setupHeat,saveHeat} from './heats.js'
 import {$,$$,esc,icons,icon,str,set,num,time,download,saveJson,dialog,notify,local,Local,safe,error,closeDialog} from './common.js'
 import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack} from './geometry.js'
 import {Vehicle,packModel} from './vehicle.js'
@@ -12,7 +14,7 @@ import {recordings,numbers,help} from './record.js'
 const clone=structuredClone
 const path='../models/NeedleMini/'
 const modes=['CCD_LINE','ANALOG_VIDEO']
-const actionNames={ready:'准备试跑',lost_client:'失联暂停',slow_machine:'性能不足，已暂停',debug_contact:'接触暂停',timeout:'到达时限',complete:'三门完成'}
+const actionNames={ready:'准备试跑',lost_client:'失联暂停',slow_machine:'性能不足，已暂停',debug_contact:'接触暂停',timeout:'到达时限',complete:'任务完成'}
 const sid=key=>key==='manual'?'manual':key==='demo'?'demo':'external'
 const pressed=(query,key,value)=>$$(query).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[key]===value)))
 const defaultDrive=()=>({speed:0,steer:0,fan:.5})
@@ -42,6 +44,12 @@ class Studio {
    $('#step').onclick=safe(()=>this.step())
    $('#reset').onclick=safe(()=>this.reset())
    $('#connect').onclick=safe(async()=>{if(this.replay)return;if(!this.canRun)return this.showSetup();await this.pause();if(this.loaded)await this.release(false);await this.exclusive(()=>this.prepare())})
+   $('#exercise-preset').onclick=()=>{
+     this.keys.clear()
+     this.setDrive({speed:.45,steer:0,fan:0},false)
+     notify('已设定 0.45 m/s、直行、风机关闭。点击开始试跑后发车。')
+   }
+   $('#race-setup').onclick=safe(async()=>{await this.pause();setupHeat(this)})
    $('#course').onchange=safe(e=>this.track(e.target.value))
    $('#controller').onchange=safe(e=>this.control(e.target.value))
    this.stage.onMode=mode=>pressed('[data-view]','view',mode)
@@ -99,7 +107,7 @@ class Studio {
     try{validateConfig(profile.cfg);this.profiles[key]=profile}catch{notify('旧设置未通过预检，使用默认车',true)}
   }
   const src=await this.stock(chosen)
-  src.cfg.map=clone(this.presets[chosen].map);src.cfg.policy.training=true;src.cfg.policy.first=0
+  src.cfg.map=clone(this.presets[chosen].map);setCourseRules(src.cfg,false,true)
   await this.install(src,false)
   $('#empty').hidden=true
   if(!this.stage.renderer)notify('未取得 WebGL，当前使用场地平面图。',true)
@@ -120,7 +128,7 @@ class Studio {
    const id=this.cfg.camera.kind
    const cfg=clone(this.cfg)
    for(const d of cfg.devices)d.fault='ok'
-   cfg.mode='demo';cfg.map=clone(this.presets[id].map)
+   cfg.mode='demo';cfg.map=clone(this.presets[id].map);setCourseRules(cfg,false,true)
    this.profiles[id]={cfg,mounts:clone(this.model.binding.mounts)}
    try{await this.api.send('preferences',{value:{v:3,camera:id,profiles:this.profiles}})}
    catch(e){notify('当前参数有效，但未能保存上次选择。'+e.message,true)}
@@ -156,14 +164,14 @@ class Studio {
    const cfg=this.cfg
    this.faults=new Map()
    this.model.fitRig(cfg.car)
-   this.stage.load(cfg.map,this.model,cfg)
+   this.stage.load(cfg.map,this.model,cfg,this.replay?.legacyGates===true)
    this.monitor.clear(cfg)
    if(this.course==='project'&&!$('#course option[value="project"]'))$('#course').add(new Option('导入的场地','project'))
    if(this.course!=='project')$('#course option[value="project"]')?.remove()
    $('#course').value=this.course;$('#controller').value=this.controller
    $('#turn').min=-cfg.car.limit;$('#turn').max=cfg.car.limit
    $('#gas').max=cfg.physics.vmax;$('#gas').min=-Math.min(1.5,cfg.physics.vmax)
-   this.setDrive(defaultDrive(),false)
+   this.setDrive({...defaultDrive(),...(Object.hasOwn(exerciseNames,this.course)?{fan:0}:{})},false)
    pressed('[data-camera]','camera',cfg.camera.kind)
    this.frame=null
    garage(this);this.settings();recordings(this)
@@ -225,7 +233,11 @@ class Studio {
  buttons(){
    if(!this.cfg)return
    const r=!!this.replay,b=this.busy,can=!!this.inspection
-   $('#controller').disabled=$('#course').disabled=b||r
+   $('#controller').disabled=$('#course').disabled=$('#race-setup').disabled=b||r
+   const draw=this.cfg.policy.routeMode==='draw'
+   $('#race-setup').classList.toggle('draw',draw)
+   set('#race-setup',draw?'赛制 · 抽签':'赛制 · 训练')
+   $('#reset').title=draw?'按当前种子复位，重现本轮抽签':'复位'
    const previewOnly=!this.canRun&&!r
    document.body.classList.toggle('preview',previewOnly)
    $('#preview-note').hidden=$('#preview-bar').hidden=!previewOnly
@@ -240,6 +252,8 @@ class Studio {
    $('#reset').disabled=b||!can
    $('#seek').hidden=!r
    $('#manual').hidden=previewOnly||r||this.controller!=='manual'||this.panel==='car'
+   $('#exercise-preset').hidden=$('#manual').hidden||this.running||!Object.hasOwn(exerciseNames,this.course)||!!this.frame?.tick
+   $('#exercise-preset').disabled=b
    $('#state-led').className=this.failed?'bad':this.running?'on':''
    this.label()
  }
@@ -247,7 +261,7 @@ class Studio {
   if(!this.frame)return
   const r=this.frame.race
   const desc=this.replay?(this.running?'回放中':'回放暂停'):!this.canRun?'静态预览':this.failed?'连接已中断':!this.inspection?'请先绑定车轮':
-    r.ended?(r.finish==='complete'?'任务完成':'到达时限'):this.running?(r.blackout?'试跑中 · 停发':this.course==='lane'?'顺序训练中':'试跑中'):this.frame.tick?'已暂停':'准备试跑'
+    r.ended?(r.finish==='complete'?'任务完成':'到达时限'):this.running?(r.blackout?'试跑中 · 停发':this.cfg.policy.routeMode==='draw'?'规则赛中':this.cfg.policy.training?'顺序训练中':'试跑中'):this.frame.tick?'已暂停':'准备试跑'
   set('#raceLabel',desc)
  }
  disconnect(e){
@@ -311,9 +325,9 @@ class Studio {
   await this.exclusive(async()=>{
     const stock=await this.stock(name)
     stock.cfg.map=clone(this.cfg.map)
+    stock.cfg.policy=clone(this.cfg.policy)
+    stock.cfg.physics.driveAxle=this.cfg.physics.driveAxle
     setCompetition(stock.cfg,this.cfg.policy.competition)
-    stock.cfg.policy.legacy=this.cfg.policy.legacy
-    stock.cfg.policy.training=this.cfg.policy.training;stock.cfg.policy.first=this.cfg.policy.first
     await this.install(stock,false,true)
     if(!this.controller.startsWith('local-'))await this.prepare()
     notify((name==='CCD_LINE'?(stock.cfg.camera.shortLine?'128 点线阵':'线阵 CCD'):'模拟 PAL')+' 装配已加载，旧样本已清空')
@@ -322,10 +336,10 @@ class Studio {
  async restore(){
    if(this.custom)throw Error('导入车模请通过车模页换回默认车')
    const cfg=clone(this.presets[this.cfg.camera.kind]);cfg.map=clone(this.cfg.map)
-   cfg.policy.training=this.cfg.policy.training;cfg.policy.first=this.cfg.policy.first
+   cfg.policy=clone(this.cfg.policy)
    this.undo=null
    setCompetition(cfg,this.cfg.policy.competition)
-   await this.apply(cfg,'已恢复出厂配置，保留当前竞赛开关',madeBinding(this.specs[cfg.camera.kind]).mounts)
+   await this.apply(cfg,'已恢复车模配置，保留当前赛制',madeBinding(this.specs[cfg.camera.kind]).mounts)
  }
  saveTemplate(){download(this.cfg.camera.kind+'-synthetic.csv',modelCSV(this.cfg),'text/csv')}
  saveSetup(){saveJson('NeedleMini-settings.json',{schema:'needle.settings.v3',config:this.cfg,mounts:this.model.binding.mounts})}
@@ -342,17 +356,32 @@ class Studio {
 
  async track(course,update=false){
    if(this.replay)return
-   const previous=this.course
+   const previous=this.course,driver=this.controller
    try{
      if(course==='editor'&&!this.draft)throw Error('场地仍在读取，请先打开场地编辑页')
-     const cfg=clone(this.cfg)
-     cfg.map=course==='lane'?clone(this.presets[cfg.camera.kind].map):course==='push'?pushTrack():course==='topple'?toppleTrack():fixCourse(this.draft)
-     cfg.policy.training=course==='lane';cfg.policy.first=course==='lane'?0:-1
+     const cfg=clone(this.cfg),exercise=Object.hasOwn(exerciseNames,course)
+     cfg.map=course==='lane'||course==='r22'?clone(this.presets[cfg.camera.kind].map):
+       course==='push'?pushTrack():course==='topple'?toppleTrack():exercise?fieldPractice(course):fixCourse(this.draft)
+     if(course==='r22')cfg.map.name='抽签练习 · 三门'
+     const draw=course==='r22'||(course==='editor'&&eligible(cfg.map))
+     const keep=update&&previous==='editor'&&course==='editor'&&preserveDraw(this.cfg,cfg.map)
+     if(!keep)setCourseRules(cfg,draw,course==='lane'||exercise)
+     if(draw&&!keep){
+       cfg.policy.seed=freshSeed(cfg.policy.seed)
+       cfg.policy.interruptions=true
+       cfg.policy.beamMm=10
+       setCompetition(cfg,true)
+     }
+     if(course==='lane')setCompetition(cfg,false)
      validateConfig(cfg)
      this.course=course
      if(!update)this.controller=course==='lane'?'demo':'manual'
-     await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':course==='lane'?'三门顺序训练，感知闭环':course==='topple'?'左右两柱分别回正和倒下。按 W 撞击中间细柱，记录页查看倾角。':course==='push'?'按 W 前进，S 倒车，空格制动':'已载入编辑区布局，按种子切换工作门'))
-   }catch(e){this.course=previous;$('#course').value=previous;throw e}
+     const message=course==='editor'?'已载入编辑区布局，'+(keep?'已保留原门 ID、路线设置和种子':draw?'已抽签，点「赛制」配置路线':'自由训练。规则赛需 3–10 扇标准门'):
+       draw?'已抽签。点「赛制」可自排路线，记录页查看结果':course==='lane'?'三门顺序训练，感知闭环':
+       course==='topple'?'左右两柱分别回正和倒下。按 W 撞击中间细柱，记录页查看倾角。':
+       exercise?exerciseNames[course]+' · W 前进，第二门结束，记录页可导出近五轮':'按 W 前进，S 倒车，空格制动'
+     await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':message))
+   }catch(e){this.course=previous;this.controller=driver;$('#course').value=previous;$('#controller').value=driver;throw e}
  }
  async control(chosen){
    const old=this.controller
@@ -431,7 +460,10 @@ class Studio {
   set('#clock',time(f.t));set('#gates',f.race.completed+' / '+f.race.total)
   if(force||prev?.race.penalty!==f.race.penalty)$('#penalty').innerHTML='+'+Number(f.race.penalty)+' <em>s</em>'
   $('#finish').hidden=!f.race.ended
-  if(f.race.ended)set('#finish-time',time(f.t+f.race.penalty))
+  if(f.race.ended){
+   set('#finish-time',f.race.finish==='complete'?time(f.t+f.race.penalty):'未完赛')
+   saveHeat(this)
+  }
   set('#speed',num(c.speed,2))
   set('#angle',num(c.wheels[0].angle/rad,1)+' / '+num(c.wheels[1].angle/rad,1))
   set('#force',num(c.suction,2))
@@ -470,6 +502,9 @@ class Studio {
    }
    await this.exclusive(async()=>{
     if(this.failed)await this.release(false)
+    if(this.frame.race.ended&&this.cfg.policy.routeMode==='draw'){
+     this.cfg.policy.seed=freshSeed(this.cfg.policy.seed);this.settings()
+    }
     if(!this.loaded||this.frame.race.ended||this.recording!==this.wantRecord){this.loaded=false;await this.prepare()}
     if(!this.active)return
     if(!$('#toast').classList.contains('error'))$('#toast').hidden=true
@@ -484,6 +519,9 @@ class Studio {
   if(this.panel==='car')await this.tab('live')
   if(this.replay)return this.seek(this.frame.tick+1)
   await this.exclusive(async()=>{
+    if(this.frame.race.ended&&this.cfg.policy.routeMode==='draw'){
+     this.cfg.policy.seed=freshSeed(this.cfg.policy.seed);this.settings()
+    }
     if(!this.loaded||this.frame.race.ended||this.recording!==this.wantRecord){this.loaded=false;await this.prepare()}
     this.accept(await this.api.player('step',{offset:this.frame.tick-1,input:this.drive,raw:this.cfg.camera.rgb}),true)
   })
@@ -492,7 +530,7 @@ class Studio {
   await this.pause()
   if(this.replay)return this.seek(0)
   await this.exclusive(async()=>{
-   this.setDrive(defaultDrive(),false)
+   this.setDrive({...defaultDrive(),...(Object.hasOwn(exerciseNames,this.course)?{fan:0}:{})},false)
    for(const d of this.cfg.devices)if(d.fault!=='ok'){
       d.fault='ok'
    }
@@ -613,7 +651,7 @@ class Studio {
    window.addEventListener('blur',()=>{if(this.keys.size)brake()})
  }
 }
-let app,draft
+let app,draft,requestTrial=false,ready=false
 window.addEventListener('message',safe(async e=>{
  if(e.source!==parent||e.origin!==location.origin)return
  const data=e.data
@@ -623,12 +661,19 @@ window.addEventListener('message',safe(async e=>{
     if(!app.model){$('#empty').textContent='初始化失败。'+e.message;throw e}
     app.disconnect(e)
   }
+  ready=true
+  if(requestTrial&&app.cfg){requestTrial=false;await app.track('editor')}
  }
  if(data?.type==='needle:draft'){
   draft=data.map
+  requestTrial||=!!data.trial
   if(app){
    const changed=JSON.stringify(draft)!==JSON.stringify(app.draft);app.draft=draft
-   if(changed&&app.course==='editor'&&!app.replay&&app.cfg&&!app.busy)await app.track('editor',true)
+   if(requestTrial&&ready&&app.cfg){
+     requestTrial=false
+     if(app.replay)await app.exitReview()
+     await app.track('editor',app.course==='editor')
+   }else if(ready&&changed&&app.course==='editor'&&!app.replay&&app.cfg&&!app.busy)await app.track('editor',true)
   }
  }
  if(!app)return

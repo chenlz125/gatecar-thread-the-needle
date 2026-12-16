@@ -38,6 +38,7 @@ def assemble(output=None):
           'runtime/compile_controller.py','models/NeedleMini_SW.zip','models/NeedleMini_SDK.zip',
           'models/NeedleMini/CCD_LINE.glb','models/NeedleMini/ANALOG_VIDEO.glb',
           'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','studio/index.html','studio/boot.js','studio/main.js',
+          'studio/heats.js','studio/rules.js','engineering/godot/RouteBook.cs','sdk/规则与验收.md',
           'runtime/godot-win64.zip','runtime/godot-win64.json','runtime/godot_runtime.py',
           'engineering/godot/project.godot','engineering/godot/GodotWorld.cs','engineering/godot/Player.cs',
           'notices/GODOT-LICENSE.txt','notices/GODOT-COPYRIGHT.txt','notices/DOTNET-LICENSE.txt',

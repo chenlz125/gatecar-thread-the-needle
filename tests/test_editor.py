@@ -108,3 +108,32 @@ def test_selected_object_bounds_follow_field_resize(page):
         page.locator('#width').fill(width)
         page.locator('#width').press('Tab')
         assert page.locator('[data-property="x"]').get_attribute('max')==width
+
+
+def test_workshop_small_gate_and_native_medium_are_distinct(page, tmp_path):
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.locator('#new-map').click()
+    layout=exported(page)
+    assert layout['schema']=='needle.field.v1'
+    gate=layout['map']['objects'][1]
+    assert (gate['width'],gate['height'])==(.27,.27)
+    page.locator('#gate-medium').click()
+    native=exported(page)
+    assert native['schema']=='gatecar.scenario.v1'
+    assert native['map']['objects'][1]['width']==.36
+    page.locator('#undo').click()
+    assert exported(page)==layout
+    page.locator('#sample-map').click()
+    page.locator('#gate-small').click()
+    small=exported(page)
+    assert all(a['width']==a['height']==.27 for a in small['map']['objects'] if a['type']=='gate')
+    assert 'Godot' in page.locator('#map-scope').inner_text()
+    gates=[dict(gate,id='door-'+str(i),x=.64+.64*(i%5),y=.92+1.11*(i//5)) for i in range(10)]
+    large={**layout,'map':{**layout['map'],'objects':[layout['map']['objects'][0],*gates],'gate_order':[v['id'] for v in gates]}}
+    imported(page,tmp_path,large)
+    assert exported(page)==large
+    page.locator('#gate-medium').click()
+    assert exported(page)['schema']=='needle.field.v1'
+    assert '10' in page.locator('#map-scope').inner_text()
+    assert not errors

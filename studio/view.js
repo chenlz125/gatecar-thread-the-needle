@@ -72,7 +72,7 @@ function label(text,color='#d7e4ed'){
  })
  return flat(0xffffff,{map:tx,transparent:true,opacity:.88,depthWrite:false})
 }
-function field(group,map){
+function field(group,map,oldGate=false,tone="white"){
  const W=map.width,H=map.height
  const tx=canvasMap(512,512,paintFloor)
  tx.wrapS=tx.wrapT=T.RepeatWrapping
@@ -88,7 +88,7 @@ function field(group,map){
  for(let i=0;i<W;i+=.25)plane(group,i,-.018,.0004,.004,i%1===0?.044:.024,tape)
  for(let i=0;i<H;i+=.25)plane(group,.018,-i,.0004,i%1===0?.044:.024,.004,tape)
  const shadowMat=flat(0xffffff,{map:shadowMap(),transparent:true,opacity:.8,depthWrite:false})
- const feet=mat('#14202b',{metalness:.4}),pvc=mat('#e4e4e4',{roughness:.69,metalness:.01})
+ const feet=mat('#14202b',{metalness:.4}),pvc=mat(({white:'#e4e4e4',gray:'#868e96',sand:'#e9d09c'})[tone]||'#e4e4e4',{roughness:.69,metalness:.01})
  const shoe=mat('#9fbaff'),corner=mat('#ffdb5d'),foil=mat('#b9c6cd',{metalness:.7,roughness:.28})
  const white=mat('#edf0ee',{roughness:.51,metalness:.01})
  const posts=new Map(),gates=new Map()
@@ -111,25 +111,27 @@ function field(group,map){
      const strip=mat('#f6ad54',{emissive:'#4a2413',emissiveIntensity:.42})
      // Nominal opening is measured above the threshold. The observer-only
      // number plate and emissive status strips never enter sensor captures.
-     const shoulder=h+.006
+     const [run,crown,sill,edge,tube,depth]=oldGate?[.07049,.02291,.006,.001,.013,.0243]:[.080,.020,.004,0,.014,.024]
+     const shoulder=h+sill
      const foot=new T.Shape()
-     foot.moveTo(-.07049,0);foot.lineTo(-.07049,.001)
-     foot.lineTo(-.02291,.006);foot.lineTo(.02291,.006)
-     foot.lineTo(.07049,.001);foot.lineTo(.07049,0);foot.closePath()
+     foot.moveTo(-run,0);if(edge)foot.lineTo(-run,edge)
+     foot.lineTo(-crown,sill);foot.lineTo(crown,sill)
+     if(edge)foot.lineTo(run,edge)
+     foot.lineTo(run,0);foot.closePath()
      place(holder,new T.ExtrudeGeometry(foot,{depth:w+.054,bevelEnabled:false,steps:1}),shoe,0,0,-w/2-.027)
      for(const s of [-1,1]){
-      const z=s*(w/2+.0065)
+      const z=s*(w/2+tube/2)
       plane(holder,.016,z+.004,.0004,.142,.105,shadowMat)
-      place(holder,box(.0243,shoulder-.081,.013),pvc,0,(shoulder+.021)*.5,z)
+      place(holder,box(depth,shoulder-.081,tube),pvc,0,(shoulder+.021)*.5,z)
       for(const [dx,lo,hi] of [[.064,0,.012],[.048,.012,.025],[.036,.025,.051]]){
-        place(holder,box(dx,hi-lo,.019),shoe,0,(lo+hi)*.5,z)
+        place(holder,box(dx,hi-lo,.019),shoe,0,(lo+hi)*.5,oldGate?z:s*(w/2+.0095))
       }
-      place(holder,box(.0286,.0454,.0178),corner,0,shoulder-.0073,z)
-      place(holder,box(.0286,.0178,.030),corner,0,shoulder+.0065,s*(w/2-.015))
+      place(holder,box(.0286,oldGate?.0454:.0478,.0178),corner,0,shoulder-(oldGate?.0073:.0061),oldGate?z:s*(w/2+.0089))
+      place(holder,box(.0286,.0178,.030),corner,0,shoulder+(oldGate?.0065:.0089),s*(w/2-.015))
       for(const side of [-1,1])place(holder,box(.00035,.018,.010),strip,side*.01225,h*.70,z)
      }
-     place(holder,box(.0243,.013,w-.060),pvc,0,shoulder+.0065,0)
-     place(holder,box(.025,.0135,.087),strip,0,shoulder+.0065,0)
+     place(holder,box(depth,tube,w-.060),pvc,0,shoulder+tube*.5,0)
+     place(holder,box(.025,.0135,.087),strip,0,shoulder+tube*.5,0)
      const outer=new T.Group();holder.add(outer);outer.rotation.y=Math.PI/2
      const plate=place(outer,box(.081,.042,.009),feet,0,h+.047,0)
      const badge=label(String(gates.size+1).padStart(2,'0'))
@@ -233,10 +235,10 @@ export class Stage {
    this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true
    if(this.model)this.draw()
  }
- load(map,model,cfg){
+ load(map,model,cfg,legacyGates=false){
    clear(this.group)
    this.map=map;this.cfg=cfg
-   const scene=field(this.group,map);this.posts=scene.posts;this.gates=scene.gates
+   const scene=field(this.group,map,legacyGates,cfg.policy.frameTone);this.posts=scene.posts;this.gates=scene.gates
    if(this.model&&this.model!==model)this.model.dispose()
    this.model=model;this.body.add(model.root);this.selector.visible=false
    this.last=null;this.dirty=true

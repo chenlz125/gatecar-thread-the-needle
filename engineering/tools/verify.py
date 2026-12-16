@@ -10,7 +10,8 @@ def check(path):
         required={'runtime/python/python.exe','runtime/python/python314.zip','runtime/toolchain.xz',
                   'runtime/compile_controller.py','runtime/ChooseController.exe','runtime/NeedleSw.exe',
                   'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','LOCAL-SETUP.md'}
-        required.update({'studio/boot.js','studio/main.js','studio/common.js','studio/garage.js','Build-Local.ps1','tools/stage_source.py','tools/package.py',
+        required.update({'studio/rules.js','studio/heats.js','engineering/godot/RouteBook.cs','sdk/规则与验收.md',
+                         'studio/boot.js','studio/main.js','studio/common.js','studio/garage.js','Build-Local.ps1','tools/stage_source.py','tools/package.py',
                          'tools/pack_godot.py','tools/build_godot.py','engineering/tools/verify.py',
                          'engineering/godot/Player.cs','engineering/godot/GodotWorld.cs',
                          'engineering/godot/project.godot','runtime/godot-win64.json',
@@ -60,7 +61,7 @@ def check(path):
                         # Generic examples in third-party libraries are expected. Stop on actual build paths.
                         if ('Documents'+chr(92)+'Codex').encode(encoding).lower() in data.lower():raise ValueError(name)
         cfg=json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))
-        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.2.0')
+        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.3.0')
         for short in ['NeedleMini_SW.zip','NeedleMini_SDK.zip']:
             data=z.read('models/'+short)
             with ZipFile(io.BytesIO(data)) as a:
@@ -69,6 +70,10 @@ def check(path):
             if (path.parent/short).is_file():assert sha((path.parent/short).read_bytes())==sha(data)
         for mode in ['CCD_LINE','ANALOG_VIDEO']:
             a=json.loads(z.read('models/NeedleMini/'+mode+'.json').decode('utf-8-sig'))
+            gates=[g for g in a['map']['objects'] if g['type']=='gate']
+            assert len(gates)==3 and all(g['width']==g['height']==.27 for g in gates)
+            assert a['policy']['routeMode']=='practice' and a['policy']['beamMm']==10
+            assert a['physics']['driveAxle']=='rear'
             assert len(a['devices'])==16 and len({d['kind'] for d in a['devices']})==7
             print(mode,'16 ports / 7 classes',a['car']['mass'],'kg')
         print('PASS',path.name,len(hashes),'indexed files',path.stat().st_size,'bytes',sha(path.read_bytes()))

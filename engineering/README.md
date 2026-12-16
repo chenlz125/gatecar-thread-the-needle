@@ -1,10 +1,11 @@
-# NeedleMini 3.2.0 工程与复验
+# NeedleMini 3.3.0 工程与复验
 
 插件入口在仓库根目录。普通用户按[安装说明](../LOCAL-SETUP.md)直接安装 ZIP。开发者修改运行程序时，使用其中的 PowerShell 命令调用 `Build-Local.ps1`。该脚本在 build 下导出，之后更新插件的运行包和摘要。工程可在 [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) 中打开。物理程序等待宿主传入会话目录和通信参数，单独启动不会显示赛场。
 
 ## 3.2 增量复验
 
-在下文的独立测试目录运行 python -B work/tests/topple.py，python -B work/tests/rolling.py 检查滚阻和柱间碰撞，再运行 node work/tests/pairing.mjs。前者分别加载两种车模，测试静置、回正、失稳、侧躺、推移和正碰，输出 NMR、参考 CSV 与逐帧姿态。后者测试时钟偏移、丢帧、独立验证、重复基准及日志回读。toppleqa.py 与 rigqa.py 在隔离的原版宿主中测试 UI。回放文件仍为 NMR3，按块长度区分旧版 9 个字和新版 20 个字的柱体记录。旧记录没有倾角。
+在下文的独立测试目录运行 python -B work/tests/topple.py，python -B work/tests/rolling.py 检查滚阻和柱间碰撞，再运行 node work/tests/pairing.mjs
+node work/tests/rules.mjs。前者分别加载两种车模，测试静置、回正、失稳、侧躺、推移和正碰，输出 NMR、参考 CSV 与逐帧姿态。后者测试时钟偏移、丢帧、独立验证、重复基准及日志回读。toppleqa.py 与 rigqa.py 在隔离的原版宿主中测试 UI。回放文件仍为 NMR3，按块长度区分旧版 9 个字和新版 20 个字的柱体记录。旧记录没有倾角。
 
 ## 模块
 
@@ -44,10 +45,10 @@ python -X utf8 -B work/tests/clock_lab.py
 python -X utf8 -B work/tests/compiler.py
 ```
 
-- `run-world.ps1` 启动随包的真实 Godot 程序，依次检查行驶与推柱、门框接触、计分、示例控制器、进程通信、回放、地形、采集与车模参数。单独调用 `collect_replay.py --godot` 前须先运行 `ipc.py`。
+- `run-world.ps1` 启动随包的真实 Godot 程序，依次检查行驶与推柱、门框接触、小门计时与预排抽签、七种门区工况（通过 Node 读取浏览器使用的同一份场地参数）、计分、示例控制器、进程通信、回放、地形、采集与车模参数。单独调用 `collect_replay.py --godot` 前须先运行 `ipc.py`。
 - Windows EXE 复验另需 Edge。复制干净的原版程序及配套文件到 `work/host`，把宿主源码放入 `work/deps/gatecar-simulator-1.4.5`，重新设置 `GATECAR_SOURCE` 指向该副本。先将安装 ZIP 复制到 `work/plugin/thread-the-needle.zip`。步骤示例见下方。
 - `stepqa.py` 还需把随包的两份 STEP 解压到 `work/release/SWC`。`garageqa.py` 使用 SW 生成的专门转换测试样本，通过 `NEEDLE_SW_TEST` 指定路径。它检查输出文件的导入行为。直接从 SW 生成新文件需要单独的 SW 环境。
-- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.2.0 的验收见本次交付报告。
+- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.3.0 的验收见本次交付报告。
 
 ```powershell
 $env:GATECAR_SOURCE = (Resolve-Path work/deps/gatecar-simulator-1.4.5).Path
@@ -64,3 +65,14 @@ python -B work/tests/endurance.py --zip $zip --seconds 180 --warmup 20
 升级回退测试的 previous 参数指向未修改的 2.2.0 安装 ZIP。该用例在隔离配置中切换版本，对比自定义场地和模拟 PAL 选择是否保留。
 
 引擎与第三方库的许可、STEP 组件固定版本和对应源码见 [NOTICE](../NOTICE.md)。工程未附带用户配置、激活文件、宿主程序或编辑器缓存。
+
+### 3.3 规则复验
+
+在上文的暂存目录执行 `node work/tests/rules.mjs`，再用 `dotnet work/tests/bin/Suite/Release/net8.0/Suite.dll --rules` 检查双车判定。完整 `--long` 包含这些检查。`run-world.ps1` 中的 `rulesworld` 用真实 Godot 归档复核计时、重复、停发、提前换门、十门抽签及超时，`exercises` 只做低速底盘对照。使用已安装的原版 EXE 副本执行以下测试。
+
+```powershell
+python -X utf8 -B work/tests/rulesqa.py --zip $zip
+python -X utf8 -B work/tests/upgrade.py --previous $previousZip --zip $zip
+```
+
+其中 `$previousZip` 是旧版 3.2.0 或 2.2.0 安装包。复验用临时工作区，不接触用户已安装插件。运行 `node work/tests/heat-replay.mjs` 可逐事件复核抽签回放，后面可追加 3.2 或更早的 .nmr 文件路径。通过标准见 [规则与验收](../sdk/规则与验收.md)。

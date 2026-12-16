@@ -12,13 +12,15 @@ header{border-bottom:1px solid var(--line);background:white}header>div,main{max-
 aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10px}label{display:grid;gap:3px;color:var(--muted);font-size:.86rem}input:not([type=file]){padding:5px 7px;border:1px solid var(--line);border-radius:4px;color:var(--ink);width:100%;min-width:0;background:white}.pair,#fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}#fields{margin-bottom:10px}ol{padding:0;margin:0;list-style:none;display:grid;gap:5px}li{display:grid;grid-template-columns:1fr auto auto;gap:3px}li button{text-align:left;padding:5px 8px}li button.current{background:#dbeff4}small{display:block;color:var(--muted)}#placement{margin:8px 0;color:#155a74}.guide-toggle{display:flex;gap:7px;align-items:center;background:#eaf5f7;padding:6px 9px;border-radius:4px}.guide-toggle input{width:auto!important}.plot .invalid{stroke:#ffae93!important}.rules{font-size:.82rem;color:var(--muted)}.rules a{display:inline-block;margin-top:6px}.legend span{display:inline-block;margin-right:14px}.legend .route{color:#08745d}
 @media(max-width:920px){.workspace{grid-template-columns:minmax(0,1fr) 255px}}
 @media(max-width:720px){.workspace{display:block}aside{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.plot svg{height:430px}}
+#gate-small[aria-pressed=true],#gate-medium[aria-pressed=true]{color:#074e4e;background:#dcf7ef;border-color:#489884}
+#map-scope{margin-top:7px;line-height:1.65}
 </style>
 </head>
 <body>
-<header><div><div><h1>穿针引线场地编辑器</h1><p>第 22 届 · 深色开放场地 / 随机电磁门</p></div><nav class="actions" aria-label="地图文件">
+<header><div><div><h1>穿针引线场地编辑器</h1><p>第 22 届 · 深色开放场地 / 预排路线抽签</p></div><nav class="actions" aria-label="地图文件">
 <button id="new-map">新建场地</button><button id="sample-map">打开样例</button>
 <button id="import">打开 JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
-<button id="apply-map" hidden>应用到仿真</button><button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
+<button id="trial-map" hidden class="primary">Godot 试车</button><button id="apply-map" hidden>应用到原版</button><button id="undo" disabled>撤销</button><button id="export" class="primary">导出插件清单</button>
 </nav></div></header>
 <main class="workspace">
 <section class="card" aria-label="地图工作区">
@@ -33,12 +35,16 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <output id="status" aria-live="polite">拖动元素移动。选中后，圆手柄转向，方手柄调整尺寸。</output>
 </section>
 <aside>
+<section class="card"><h2>门洞净空</h2><div class="pair"><button id="gate-small" aria-pressed="false">小门 270 mm</button><button id="gate-medium" aria-pressed="false">中门 360 mm</button></div><small id="map-scope" aria-live="polite"></small></section>
 <section class="card"><h2>插件信息</h2><label>插件 ID<input id="plugin-id" maxlength="48"></label><label>插件名称<input id="plugin-name" maxlength="60"></label><small>不同 ID 可在本体中保存为不同场地插件。</small></section>
 <section class="card"><h2>场地尺寸</h2><label>名称<input id="map-name" maxlength="60"></label><div class="pair"><label>长（m）<input id="width" type="number" min="2" max="4" step="0.01"></label><label>宽（m）<input id="height" type="number" min="2" max="4" step="0.01"></label></div></section>
 <section class="card"><h2 id="selection">元素属性</h2><small id="hint">点击场地上的元素，或点击下方的门。</small><small id="placement" hidden></small><div id="fields"></div><button id="remove" hidden>删除选中元素</button></section>
-<section class="card"><h2>布局演示门序</h2><ol id="order"></ol><small>此顺序仅用于布局演示。用户代码任务按种子随机激励电磁门。</small></section>
-<section class="card rules"><h2>场地检查</h2><p>边长 2–4 m。门体外缘到场边至少 50 cm。圆柱全体位于门中心 50 cm 以外。矮丘直径 25 cm、高 1.5 cm，栅格孔径 4–10 mm。白色圆柱统一为直径 20 cm、高 20 cm。</p><p>门洞默认 36 × 36 cm，参考逐飞公开方案。门体和圆柱互不重叠是地图的摆放检查，正式细则没有规定额外的门间距。</p>
-<p>新手防错默认开启。位置按 1 cm 吸附，朝向按 5° 吸附；超界和冲突会退回原位。高级编辑可暂存画布上的无效摆放，导出和导入仍需通过检查。</p><p>规则依据：卓晴《穿针引线比赛任务细则》与《穿针引线提问与回答》，核对日期 2026-12-10。只参考规则与尺寸，未复制原文图片或程序。</p><p>任务采用随机单门激励，包含 0.5–2.5 s 全关闭、提前切换和穿门后保持。未激励门连续穿越会记录罚时。</p><p>仿真范围：沿用宿主车辆；当前车模不代表 15 × 15 cm 参赛车。圆柱和门框接触仍按宿主碰撞停止，未模拟圆柱推挤、网格负压损失、轮胎打滑及 TOF。矮丘仅提供几何高度与姿态预览。</p></section>
+<section class="card"><h2>门的编号</h2><ol id="order"></ol><small>修改 G 编号后，试车页将按新编号解析路线。实际穿门次序由抽签决定。</small></section>
+<section class="card rules"><h2>场地检查</h2><p>边长 2–4 m。门体外缘到场边至少 50 cm。圆柱全体位于门中心 50 cm 以外。矮丘直径 25 cm、高 1.5 cm，栅格孔径 4–10 mm。白色圆柱统一为直径 20 cm、高 20 cm。</p><p>组别问答指定小门，净空 270 × 270 mm。中门 360 × 360 mm 供兼容练习。Godot 按底座进深 160 mm、最高 4 mm 的缓坡检查摆放和通行。门间不额外限距，要求门体不重叠。</p>
+<p>规则赛使用 3–10 扇门。起跑时从预排路线抽签，同一扇门可多次出现。首次激励起表，末次有效穿门熄灯停表。连续误穿从第二次起每次加 30 s。</p>
+<p>新手防错开启时，位置吸附 1 cm，朝向吸附 5°。高级编辑可暂存冲突，导出前仍需修正。场地文件只保存布局，路线及车模请在试车页保存整套配置。</p>
+<p>原版宿主仅接受 1–8 扇门、净宽至少 350 mm，沿用宿主的车辆与判定。小门、9–10 门请直接点「Godot 试车」，或导出专用场地文件再导入此编辑器。</p>
+<p>依据第 22 届专项细则、组别问答与电磁门技术资料。计时判定和仿真假设见插件内《规则与验收》。</p></section>
 </aside></main>
 <script>
 'use strict';
@@ -53,7 +59,7 @@ const properties = {x:['X（m）',0,4],y:['Y（m）',0,4],angle:['朝向（°）
 let layout = structuredClone(sample), points = sampleRoute, selected = null, tool = '', drag = null;
 let pluginIdentity = {id:'thread-the-needle-map',name:null};
 const undoStack=[];
-const rules={start:{angle:[-360,360]},gate:{angle:[-360,360],width:[.35,1.5],height:[.2,1]},grid:{angle:[-360,360],width:[.1,3],length:[.1,3],pitch:[.004,.010]},bump:{radius:[.125,.125],height:[.015,.015]},cylinder:{radius:[.10,.10],height:[.20,.20]}};
+const rules={start:{angle:[-360,360]},gate:{angle:[-360,360],width:[.27,1.5],height:[.2,1]},grid:{angle:[-360,360],width:[.1,3],length:[.1,3],pitch:[.004,.010]},bump:{radius:[.125,.125],height:[.015,.015]},cylinder:{radius:[.10,.10],height:[.20,.20]}};
 const msg=(text,...ids)=>({text,ids});
 const cm=value=>(value*100).toFixed(1)+' cm';
 const guide=()=>$('guided').checked;
@@ -64,20 +70,20 @@ function basis(o){
   const a=(o.angle||0)*Math.PI/180;
   return [Math.cos(a),Math.sin(a)];
 }
-function footprint(o){
+function footprint(o,native=false){
   const [c,s]=basis(o);
-  if(o.type==='gate')return {c,s,along:.025,across:o.width/2+.050};
+  if(o.type==='gate')return {c,s,along:native?.025:.080,across:o.width/2+(native?.050:.027)};
   if(o.type==='grid')return {c,s,along:o.length/2,across:o.width/2};
   return null;
 }
-function edgeGap(o){
-  const f=footprint(o);
+function edgeGap(o,native=false){
+  const f=footprint(o,native);
   const dx=f?Math.abs(f.c)*f.along+Math.abs(f.s)*f.across:(o.radius??.13);
   const dy=f?Math.abs(f.s)*f.along+Math.abs(f.c)*f.across:(o.radius??.13);
   return Math.min(o.x-dx,o.y-dy,layout.width-o.x-dx,layout.height-o.y-dy);
 }
-function gateOverlap(a,b){
-  const A=footprint(a),B=footprint(b);
+function gateOverlap(a,b,native=false){
+  const A=footprint(a,native),B=footprint(b,native);
   const reach=(f,nx,ny)=>f.along*Math.abs(f.c*nx+f.s*ny)+f.across*Math.abs(f.c*ny-f.s*nx);
   return [[A.c,A.s],[-A.s,A.c],[B.c,B.s],[-B.s,B.c]].every(([nx,ny])=>
     Math.abs((a.x-b.x)*nx+(a.y-b.y)*ny) <= reach(A,nx,ny)+reach(B,nx,ny)+eps);
@@ -173,7 +179,28 @@ function feedback(message, error=false) {
 }
 function element(id) { return layout.objects.find(item => item.id === id); }
 function gateNumber(id) { return layout.gate_order.indexOf(id)+1; }
+function nativeLayout(){
+  const gates=layout.objects.filter(o=>o.type==='gate');
+  return gates.length>=1&&gates.length<=8&&gates.every((g,i)=>g.width>=.35&&edgeGap(g,true)>=.5-eps&&!gates.slice(i+1).some(b=>gateOverlap(g,b,true)));
+}
+function gateControls(){
+  const gates=layout.objects.filter(o=>o.type==='gate'),native=nativeLayout();
+  for(const [id,w] of [['gate-small',.27],['gate-medium',.36]]){
+    $(id).setAttribute('aria-pressed',String(gates.length>0&&gates.every(g=>g.width===w&&g.height===w)));
+  }
+  const standard=gates.length>=3&&gates.every(g=>g.width===g.height&&[.27,.36].includes(g.width));
+  $('map-scope').textContent=gates.length+' 扇 · Godot '+(standard?(gates.some(g=>g.width===.36)?'含中门抽签练习':'规则赛'):'训练')+(native?' · 兼容原版':' · 专用场地文件');
+  $('apply-map').disabled=!native;
+  $('apply-map').title=native?'传给原版宿主':'原版需 1–8 扇门，净宽至少 350 mm 并符合原版边距。可直接用 Godot 试车。';
+  $('export').textContent=native?'导出插件清单':'导出场地文件';
+}
+for(const [id,w] of [['gate-small',.27],['gate-medium',.36]])$(id).addEventListener('click',()=>{
+  const old=snapshot();
+  for(const o of layout.objects)if(o.type==='gate')o.width=o.height=w;
+  if(commit(old))select(selected);
+});
 function redraw() {
+  gateControls();
   const w=layout.width*S, h=layout.height*S;
   svg.setAttribute('viewBox', `-48 -20 ${w+96} ${h+53}`);
   const path = points.map(([x,y],i) => `${i?'L':'M'}${x*S},${(layout.height-y)*S}`).join(' ');
@@ -201,8 +228,8 @@ function graphic(o,invalid) {
   if(type==='start') {
     mark='<rect x="-3.75" y="-11.25" width="22.5" height="22.5" fill="#255977" stroke="#d0efff" stroke-dasharray="3 2"/><path d="M-7 0H12M6 -5l6 5-6 5" fill="none" stroke="#b0f6ff" stroke-width="2"/>';
   } else if(type==='gate') {
-    ry=o.width*S/2+5;
-    mark=`<rect x="-9" y="${-ry}" width="18" height="${ry*2}" fill="transparent"/><path d="M0,${-ry}V${ry}" stroke="#eaf2ff" stroke-width="4"/><path d="M0 0H13M8 -5l5 5-5 5" fill="none" stroke="#94ffd7" stroke-width="2"/>`;
+    rx=.08*S;ry=(o.width/2+.027)*S;
+    mark=`<rect x="-12" y="${-ry}" width="24" height="${ry*2}" fill="#9fbaff" fill-opacity=".18" stroke="#9fbaff" stroke-width=".8"/><path d="M0,${-ry}V${ry}" stroke="#eaf2ff" stroke-width="4"/><path d="M0 0H13M8 -5l5 5-5 5" fill="none" stroke="#94ffd7" stroke-width="2"/>`;
     handles='<rect class="handle" data-handle="width" x="-4" y="'+(ry-9)+'" width="8" height="8" fill="#ffdb85"/>';
   } else if(type==='grid') {
     rx=o.length*S/2;ry=o.width*S/2;
@@ -265,7 +292,7 @@ function select(id) { selected=id;redraw();form();list(); }
 function changed() {
   points=[];
   const issue=placements()[0];
-  feedback(issue?.text||'摆放距离校验通过。可导出插件清单，在本体载入并规划。',Boolean(issue));
+  gateControls();feedback(issue?.text||'摆放距离校验通过。可导出或直接试车。',Boolean(issue));
 }
 function setTool(kind) {
   tool=kind;
@@ -281,12 +308,14 @@ svg.addEventListener('pointerdown',event=>{
   const [x,y]=world(event);
   if(tool) {
     if(x<0||x>layout.width||y<0||y>layout.height)return;
-    if(layout.objects.length>=32||(tool==='gate'&&layout.gate_order.length>=8)){feedback('已达到元素数量上限。',true);return;}
+    if(layout.objects.length>=32||(tool==='gate'&&layout.gate_order.length>=10)){feedback('已达到元素数量上限。',true);return;}
       let serial=1;
     while(element(tool+'-'+serial))serial++;
     const id=tool+'-'+serial;
     const old=snapshot();
     layout.objects.push({id,type:tool,x:guide()?snap(x,.01):round(x),y:guide()?snap(y,.01):round(y),...presets[tool]});
+    if(tool==='gate'&&(!layout.gate_order.length||element(layout.gate_order[0]).width===.27))
+      Object.assign(layout.objects.at(-1),{width:.27,height:.27});
     if(tool==='gate')layout.gate_order.push(id);
     if(commit(old)){setTool('');select(id);}
     return;
@@ -310,7 +339,7 @@ svg.addEventListener('pointermove',event=>{
   } else {
     const a=(o.angle||0)*Math.PI/180,dx=x-o.x,dy=y-o.y;
     {
-      o.width=round(bounded(2*Math.abs(-Math.sin(a)*dx+Math.cos(a)*dy),o.type==='gate'?.35:.10,o.type==='gate'?1.5:3));
+      o.width=round(bounded(2*Math.abs(-Math.sin(a)*dx+Math.cos(a)*dy),o.type==='gate'?.27:.10,o.type==='gate'?1.5:3));
     if(drag.handle==='size')o.length=round(bounded(2*Math.abs(Math.cos(a)*dx+Math.sin(a)*dy),.10,3));
     }
   }
@@ -355,6 +384,7 @@ $('plugin-name').addEventListener('change',()=>{
 $('new-map').addEventListener('click',()=>{
   const old=snapshot();
   layout={...structuredClone(sample),name:'新建场地',objects:structuredClone(sample.objects.slice(0,2)),gate_order:['gate-1']};
+  layout.objects[1].width=layout.objects[1].height=.27;
   pluginIdentity={id:'field-'+Date.now().toString(36),name:null};
   points=[];commit(old,{check:false});populate();
   feedback('已新建场地。可修改尺寸，添加元素并设置门序。');
@@ -369,7 +399,7 @@ for(const key of ['width','height'])$(key).addEventListener('change',()=>{
   $(key).value=layout[key];
 });
 function importedMap(raw) {
-  if(raw?.schema==='gatecar.scenario.v1')raw=raw.map;
+  if(['gatecar.scenario.v1','needle.field.v1'].includes(raw?.schema))raw=raw.map;
   if(raw?.version!==1||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>60||!['width','height'].every(k=>Number.isFinite(raw[k])&&raw[k]>=2&&raw[k]<=4)||!Array.isArray(raw.objects)||raw.objects.length<1||raw.objects.length>32||!Array.isArray(raw.gate_order))throw Error('请选择此编辑器导出的版本 1 场地图。');
   const objects=raw.objects.map(o=>{
     if(!o||!validId(o.id)||!Object.hasOwn(types,o.type))throw Error('地图含无效元素。');
@@ -379,7 +409,7 @@ function importedMap(raw) {
     return {id:o.id,type:o.type,...Object.fromEntries(keys.map(key=>[key,o[key]]))};
   });
   const gates=objects.filter(o=>o.type==='gate').map(o=>o.id);
-  if(new Set(objects.map(o=>o.id)).size!==objects.length||objects.filter(o=>o.type==='start').length!==1||gates.length>8||raw.gate_order.length!==gates.length||new Set(raw.gate_order).size!==gates.length||!raw.gate_order.every(id=>gates.includes(id)))throw Error('请检查发车点、元素编号及门序。');
+  if(new Set(objects.map(o=>o.id)).size!==objects.length||objects.filter(o=>o.type==='start').length!==1||gates.length>10||raw.gate_order.length!==gates.length||new Set(raw.gate_order).size!==gates.length||!raw.gate_order.every(id=>gates.includes(id)))throw Error('请检查发车点、元素编号及门序。');
   return {version:1,environment:'open_field',name:raw.name,width:raw.width,height:raw.height,objects,gate_order:raw.gate_order.slice()};
 }
 $('import').addEventListener('click',()=>$('file').click());
@@ -391,7 +421,7 @@ $('file').addEventListener('change',async()=>{
     const raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
     const nextLayout=importedMap(raw);
     let nextIdentity={id:'thread-the-needle-map',name:null};
-    if(raw.schema==='gatecar.scenario.v1'){
+    if(['gatecar.scenario.v1','needle.field.v1'].includes(raw.schema)){
       if(typeof raw.id!=='string'||!(/^[a-z][a-z0-9-]{2,47}$/).test(raw.id))
         throw Error('插件 ID 须为 3–48 位小写字母、数字或短横线，并以字母开头。');
       if(typeof raw.name!=='string'||!raw.name.trim()||raw.name.trim().length>60)
@@ -409,9 +439,9 @@ $('export').addEventListener('click',()=>{
   const issue=placements()[0];
   if(issue){feedback(issue.text+' 修好后才能导出。',true);return;}
   if(!layout.gate_order.length){feedback('请至少放置一扇电磁门。',true);return;}
-  const plugin={schema:'gatecar.scenario.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout};
+  const plugin={schema:nativeLayout()?'gatecar.scenario.v1':'needle.field.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout};
   const url=URL.createObjectURL(new Blob([JSON.stringify(plugin,null,2)+'\n'],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='gatecar-plugin.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  const a=document.createElement('a');a.href=url;a.download=nativeLayout()?'gatecar-plugin.json':'NeedleMini-field.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
 populate();
 if(window.parent!==window){
@@ -439,15 +469,21 @@ if(window.parent!==window){
     layout=importedMap(scene);pluginIdentity={id:scene.id,name:scene.name};points=[];populate();
     regions.forEach(node=>node.inert=false);
     window.parent.postMessage({type:'needle:ready'},'*');
-    $('apply-map').hidden=false;feedback('已连接 APP，可创建、编辑、应用或导出场地。');
+    $('trial-map').hidden=false;$('apply-map').hidden=false;feedback('已连接 APP，可创建、编辑、应用或导出场地。');
   }).catch(error=>{feedback(error.message,true);window.parent.postMessage({type:'needle:failed'},'*');});
+  $('trial-map').addEventListener('click',()=>{
+    const issue=placements()[0];
+    if(issue){feedback(issue.text,true);return;}
+    window.parent.postMessage({type:'needle:trial'},'*');
+  });
   $('apply-map').addEventListener('click',async()=>{
+    if(!nativeLayout())return;
     const issue=placements()[0];
     if(issue||!layout.gate_order.length){feedback(issue?.text||'请至少放置一扇电磁门。',true);return;}
     $('apply-map').disabled=true;
     try{await request('apply',{schema:'gatecar.scenario.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout});feedback('场地已应用并复位。关闭工作室即可运行仿真。');}
     catch(error){feedback('应用失败：'+error.message,true);}
-    finally{$('apply-map').disabled=false;}
+    finally{gateControls();}
   });
 }
 </script>

@@ -14,7 +14,7 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.2.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
+ public string error="",reason="",version="3.3.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;

@@ -2,7 +2,8 @@
 // ESM retains each dependency by URL, so main.js can reuse the loaded modules.
 async function boot(){
   const batches=[
-    ['common','geometry'],
+    ['common','rules'],
+    ['geometry'],
     ['vendor/three.core','rig-data'],
     ['vendor/three.module','validation'],
     ['vendor/BufferGeometryUtils','vendor/OrbitControls'],
@@ -10,7 +11,7 @@ async function boot(){
     ['vehicle','view'],
     ['allowance','rig'],
     ['bench','telemetry'],
-    ['pairing'],
+    ['pairing','heats'],
     ['garage','sensors'],
     ['playback','record'],
     ['main']

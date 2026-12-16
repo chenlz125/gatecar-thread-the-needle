@@ -1,10 +1,10 @@
-param([string]$Tag='C',[string[]]$Cases=@('driving','contact_sweep','race','control_world','ipc','collect_replay','terrain','acquisition','instance','world'))
+param([string]$Tag='C',[string[]]$Cases=@('driving','contact_sweep','rulesworld','exercises','race','control_world','ipc','collect_replay','terrain','acquisition','instance','world'))
 $ErrorActionPreference='Stop'
 $env:PYTHONUTF8='1';$env:OPENBLAS_NUM_THREADS='1'
 $report=Join-Path (Split-Path -Parent $PSScriptRoot) 'reports'
 $errorsSeen=@()
 foreach($name in $Cases){
- if($name -notmatch '^(driving|contact_sweep|race|control_world|ipc|collect_replay|terrain|acquisition|instance|world)$'){throw "test $name"}
+ if($name -notmatch '^(driving|contact_sweep|rulesworld|exercises|race|control_world|ipc|collect_replay|terrain|acquisition|instance|world)$'){throw "test $name"}
  $extra=@()
  if($name -eq 'driving'){$extra=@('--all')}
  if($name -eq 'collect_replay'){$extra=@('--godot')}

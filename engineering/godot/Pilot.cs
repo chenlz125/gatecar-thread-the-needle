@@ -87,9 +87,10 @@ public sealed class Run:IDisposable {
  public Run(Config config,IWorld engine){
    cfg=config;cfg.Check();world=engine;
    field=new Field(cfg.map);
-   foreach(var gate in field.gates)gate.ampTurns=cfg.physics.ampTurns;
+   foreach(var gate in field.gates){gate.ampTurns=cfg.physics.ampTurns;gate.Finish(cfg.policy.frameTone);}
    judge=new Referee(cfg,field);
    bank=new Bank(cfg,field);drive=new Drive(cfg,field,world);
+   judge.Prime(drive.car);
    bank.scene.Remember(drive.car);
    pilot=new Pilot();seen=new int[bank.latest.Length];freshness=new bool[seen.Length];
  }

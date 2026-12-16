@@ -164,6 +164,7 @@
   ]
  },
  "physics": {
+  "driveAxle": "rear",
   "ampTurns": 5,
   "zeroDeg": 0,
   "leftGain": 1,
@@ -835,6 +836,12 @@
   }
  ],
  "policy": {
+  "routeMode": "practice",
+  "frameTone": "white",
+  "visits": 0,
+  "routes": [],
+  "beamMm": 10,
+  "interruptions": true,
   "legacy": false,
   "training": true,
   "competition": false,
@@ -869,8 +876,8 @@
     "id": "gate-1",
     "x": 1.24,
     "y": 1.6,
-    "width": 0.36,
-    "height": 0.36,
+    "width": 0.27,
+    "height": 0.27,
     "angle": 0
    },
    {
@@ -878,8 +885,8 @@
     "id": "gate-2",
     "x": 2.25,
     "y": 1.6,
-    "width": 0.36,
-    "height": 0.36,
+    "width": 0.27,
+    "height": 0.27,
     "angle": 0
    },
    {
@@ -887,8 +894,8 @@
     "id": "gate-3",
     "x": 3.26,
     "y": 1.6,
-    "width": 0.36,
-    "height": 0.36,
+    "width": 0.27,
+    "height": 0.27,
     "angle": 0
    },
    {
@@ -904,7 +911,7 @@
     "type": "cylinder",
     "id": "cylinder-2",
     "x": 2.61,
-    "y": 1.16,
+    "y": 1.05,
     "radius": 0.1,
     "height": 0.2,
     "angle": 0

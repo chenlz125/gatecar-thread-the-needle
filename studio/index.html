@@ -11,8 +11,10 @@
 <div id="app">
  <header id="tools">
   <label class="picker"><i data-icon="map"></i><select id="course" aria-label="试跑场地">
-   <option value="lane">三门直线训练</option><option value="editor">编辑中的场地</option><option value="push">推柱与倒车</option><option value="topple">圆柱倾倒与滚动</option>
+   <option value="lane">三门直线训练</option><option value="r22">规则赛抽签练习</option><option value="editor">编辑中的场地</option><option value="push">推柱与倒车</option><option value="topple">圆柱倾倒与滚动</option>
+   <optgroup label="门区试验"><option value="flat">平地基线</option><option value="frontHill">门前矮丘</option><option value="rearHill">门后矮丘</option><option value="frontGrid">门前栅格</option><option value="rearGrid">门后栅格</option><option value="both">前丘后栅格</option><option value="reverse">反向穿门</option></optgroup>
   </select></label>
+  <button id="race-setup" title="赛制与电磁门" disabled>赛制 · 训练</button>
   <span class="split"></span>
   <label class="picker"><i data-icon="game"></i><select id="controller" aria-label="驾驶方式">
    <option value="demo">感知闭环</option><option value="manual">手动驾驶</option>
@@ -30,7 +32,7 @@
    <section id="arena" aria-label="场地视图">
     <div id="results">
      <div><small>行驶时间</small><strong id="clock">00:00.000</strong></div>
-     <div><small>通过</small><strong id="gates">0 / 3</strong></div>
+     <div><small>通过次数</small><strong id="gates">0 / 3</strong></div>
      <div><small>罚时</small><strong id="penalty">+0 <em>s</em></strong></div>
     </div>
     <div id="views" class="seg glass">
@@ -39,6 +41,7 @@
     </div>
     <div id="garage-mode" hidden><i data-icon="cube"></i><span id="garage-title"></span></div>
     <div class="lower">
+     <button id="exercise-preset" hidden>低速直行 · 风机关</button>
      <div id="raceState"><b id="state-led"></b><span id="raceLabel">准备试跑</span></div>
      <div id="finish" hidden><span>成绩</span><strong id="finish-time"></strong></div>
      <div id="contact" hidden></div>

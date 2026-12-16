@@ -52,7 +52,7 @@ def install(endpoint,path):
     r('/api/plugin-assistant/v1/confirm',{'confirmation':review['confirmation']})
     r('/api/plugins/host/v1/enable',{'id':'thread-the-needle'})
     return r
-def start(runtime,endpoint,out,report,width=1480,height=930,*,fast=False,video=None,observe=None):
+def start(runtime,endpoint,out,report,width=1480,height=930,*,fast=False,video=None,observe=None,trial=False):
     flags=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']
     if fast:
         browser=runtime.chromium.launch(channel=os.environ.get('NEEDLE_CHANNEL','msedge'),args=flags+['--enable-gpu','--use-angle=d3d11','--disable-background-networking','--no-first-run','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
@@ -70,7 +70,12 @@ def start(runtime,endpoint,out,report,width=1480,height=930,*,fast=False,video=N
     page.on('response',lambda r:print('http',r.status,r.url,flush=True) if r.status>=400 else None)
     page.goto(endpoint)
     page.get_by_role('button',name='场地工作室',exact=True).click(timeout=14000)
-    page.get_by_role('button',name='物理试跑',exact=True).click()
+    if trial:
+        editor=page.frame_locator('iframe[title="场地编辑器"]')
+        editor.locator('#gate-small').click()
+        expect(editor.locator('#apply-map')).to_be_disabled()
+        editor.locator('#trial-map').click()
+    else:page.get_by_role('button',name='物理试跑',exact=True).click()
     page.locator('iframe[title="物理试跑"]').wait_for(state='visible')
     for _ in range(250):
         f=next((fr for fr in page.frames if fr.url.endswith('studio/index.html')),None)
@@ -78,6 +83,11 @@ def start(runtime,endpoint,out,report,width=1480,height=930,*,fast=False,video=N
         page.wait_for_timeout(100)
     assert f,'studio not loaded'
     try:
+        if trial:
+            expect(f.locator('#course')).to_have_value('editor',timeout=55000)
+            expect(f.locator('#race-setup')).to_contain_text('抽签')
+            expect(f.locator('#go')).to_be_enabled(timeout=26000)
+            report['coldTrial']=True
         expect(f.locator('#dot')).to_have_class('ready',timeout=18000 if fixture else 55000)
     except Exception:
         print(f.locator('body').inner_text()[:900])

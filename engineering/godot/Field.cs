@@ -2,9 +2,9 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 namespace Needle {
-// Projected course dimensions remain nominal. The measured reference uses a
-// 24.3 x 13 mm rectangular channel. Static shoes are fitted by three tiers.
-// The low bridge under the car belongs to the wheel-height field.
+// R22. The clear square is measured above the crown. All shoes and elbows
+// stay outside it. The 160 mm sill is part of the wheel and ray height fields.
+// Crown width and the three shoe tiers are modelling choices, not event tolerances.
 public struct GateBlock {
  public double depth,side,wide,z0,z1;
  public int color;
@@ -13,12 +13,12 @@ public struct GateBlock {
  }
 }
 public sealed class Gate {
- public const double Sill=.006,Edge=.001,Flat=.02291,Run=.07049,Half=.0065;
+ public const double Sill=.004,Edge=0,Flat=.020,Run=.080,Side=.027,Half=.007;
  public const int PVC=0xe4e4e4,Shoe=0x9fbaff,Corner=0xffdb5d;
  public GateBlock[] blocks;
  public double Rise(V2 p){
    double x=Math.Abs((p-pos).Dot(normal));
-   if(x>Run||Math.Abs((p-pos).Dot(axis))>w*.5+.027)return 0;
+   if(x>Run||Math.Abs((p-pos).Dot(axis))>w*.5+Side)return 0;
    return x<=Flat?Sill:Edge+(Sill-Edge)*(Run-x)/(Run-Flat);
  }
  public double top {get{return h+Sill;}}
@@ -26,26 +26,32 @@ public sealed class Gate {
  public V2 pos,normal,axis;
  public double w,h;
  public int approach;
- public bool entering,passed,valid;
+ public bool entering,passed,valid,beamArmed;
  public V2[] uprights;
  public V3[] corners;
  public double ampTurns=5;
+ public int finishColor=PVC;
+ public double reflectance=.84;
+ public void Finish(string tone){
+   finishColor=tone=="gray"?0x868e96:tone=="sand"?0xe9d09c:PVC;
+   reflectance=tone=="gray"?.34:tone=="sand"?.69:.84;
+ }
  public Gate(Element elm) {
   id=elm.id;pos=elm.Pos;normal=elm.F;axis=normal.P;w=elm.width;h=elm.height;
   uprights=new[]{pos+axis*(w*.5+Half),pos-axis*(w*.5+Half)};
   V2 a=uprights[0],b=uprights[1];
-  corners=new[]{new V3(a.x,a.y,.003),new V3(a.x,a.y,top+Half),new V3(b.x,b.y,top+Half),new V3(b.x,b.y,.003)};
+  corners=new[]{new V3(a.x,a.y,Sill*.5),new V3(a.x,a.y,top+Half),new V3(b.x,b.y,top+Half),new V3(b.x,b.y,Sill*.5)};
   var parts=new List<GateBlock>();
   for(int i=-1;i<=1;i+=2){
-    double u=(w*.5+Half)*i;
-    parts.Add(new GateBlock(.0243,u,.013,.051,top-.030,PVC));
-    parts.Add(new GateBlock(.064,u,.019,0,.012,Shoe));
-    parts.Add(new GateBlock(.048,u,.019,.012,.025,Shoe));
-    parts.Add(new GateBlock(.036,u,.019,.025,.051,Shoe));
-    parts.Add(new GateBlock(.0286,u,.0178,top-.030,top+.0154,Corner));
-    parts.Add(new GateBlock(.0286,(w*.5-.015)*i,.030,top-.0024,top+.0154,Corner));
+    double u=(w*.5+Half)*i,foot=(w*.5+.0095)*i;
+    parts.Add(new GateBlock(.024,u,.014,.051,top-.030,PVC));
+    parts.Add(new GateBlock(.064,foot,.019,0,.012,Shoe));
+    parts.Add(new GateBlock(.048,foot,.019,.012,.025,Shoe));
+    parts.Add(new GateBlock(.036,foot,.019,.025,.051,Shoe));
+    parts.Add(new GateBlock(.0286,(w*.5+.0089)*i,.0178,top-.030,top+.0178,Corner));
+    parts.Add(new GateBlock(.0286,(w*.5-.015)*i,.030,top,top+.0178,Corner));
   }
-  parts.Add(new GateBlock(.0243,0,w-.060,top,top+.013,PVC));
+  parts.Add(new GateBlock(.024,0,w-.060,top,top+.014,PVC));
   blocks=parts.ToArray();
  }
  // Exact straight-wire Biot-Savart integral, scaled by ampere turns in the receiver model.
@@ -99,7 +105,7 @@ public sealed class Field {
  }
  public bool NearRamp(V2 center,BodySpec b){
   double reach=Num.Hyp(Math.Max(Math.Abs(b.xmin-b.cg),Math.Abs(b.xmax-b.cg)),.5*b.width+Math.Abs(b.cgy))+.013;
-  foreach(var g in gates)if(Math.Abs((center-g.pos).Dot(g.normal))<reach+Gate.Run&&Math.Abs((center-g.pos).Dot(g.axis))<reach+g.w*.5+.027)return true;
+  foreach(var g in gates)if(Math.Abs((center-g.pos).Dot(g.normal))<reach+Gate.Run&&Math.Abs((center-g.pos).Dot(g.axis))<reach+g.w*.5+Gate.Side)return true;
   return false;
  }
  const double intakeRadius=.0131;
@@ -143,17 +149,56 @@ public sealed class Referee {
  readonly Steering linkage;
  readonly Envelope[] envelopes;
  readonly Rand rng;
+ readonly int[] scheduled;
+ readonly int[] original;
+ readonly List<string> visits=new List<string>();
  public Race state=new Race();
  public List<Signal> history=new List<Signal>();
  public int target;
  public int due;
  int wake=-1;
- bool previousContact=false;
+ int previousContact;
+ // Diagnostic only. A 500 mm grid behind the 80 mm sill ends at +580 mm.
+ // Measure the centre after the rear wheels clear it, separately from the last trigger.
+ Gate exitProbe;
+ int exitDirection;
+ double lastDepth,lastLateral;
+ void Passage(Car car,Gate gate,int direction){
+    var d=car.Pos-gate.pos;
+    state.exitOffsetMm=d.Dot(gate.axis)*1000;
+    if(state.completed!=0||direction==0)return;
+    exitProbe=gate;exitDirection=direction;
+    lastDepth=direction*d.Dot(gate.normal);lastLateral=d.Dot(gate.axis);
+ }
+ void ProbeExit(int tick,Car car){
+    if(exitProbe==null)return;
+    var d=car.Pos-exitProbe.pos;
+    double depth=exitDirection*d.Dot(exitProbe.normal),lateral=d.Dot(exitProbe.axis);
+    const double sample=.650;
+    if(lastDepth<sample&&depth>=sample){
+      state.firstExitOffsetMm=1000*(lastLateral+(lateral-lastLateral)*(sample-lastDepth)/(depth-lastDepth));
+      state.firstExitTick=tick;state.firstExitId=exitProbe.id;exitProbe=null;
+    }
+    lastDepth=depth;lastLateral=lateral;
+ }
  public Referee(Config cfg,Field field){
   f=field;policy=cfg.policy;body=cfg.car;rng=new Rand(policy.seed);
   linkage=new Steering(body);envelopes=new Envelope[Math.Max(1,body.pads.Length)+4];
-  state.total=field.gates.Length;
-  target=policy.first>=0&&policy.first<state.total?policy.first:rng.Get(state.total);
+  state.routeMode=policy.routeMode;
+  if(policy.Draw){
+    var book=RouteBook.Prepare(field,policy);
+    state.poolSize=book.Length;
+    int pick=new Random(policy.seed).Next(book.Length);
+    state.routeNumber=pick+1;
+    original=book[pick];scheduled=(int[])original.Clone();
+    var lengths=book.Select(path=>RouteBook.Length(f,path)).ToArray();
+    state.plannedM=lengths[pick];state.shortestM=lengths.Min();state.longestM=lengths.Max();
+    state.total=scheduled.Length;target=scheduled[0];
+  }else{
+    state.total=field.gates.Length;
+    target=policy.first>=0&&policy.first<state.total?policy.first:rng.Get(state.total);
+  }
+  state.startTick=0;
   Switch(0,target,"start"); Sync();
  }
  public Gate Live {get{return state.blackout||state.ended?null:f.gates[target];}}
@@ -184,12 +229,30 @@ public sealed class Referee {
  public void TickPower(int tick){
   if(state.ended)return;
   if(state.blackout){ if(tick>=wake)Switch(tick,target,"restore");return; }
-  if(policy.training||tick<due)return;
-  if(rng.Unit()<policy.blackout)Cut(tick,policy.downMin+rng.Unit()*(policy.downMax-policy.downMin));
-  else Switch(tick,Choose(),"switch");
+  if((policy.Draw?!policy.interruptions:policy.training)||tick<due)return;
+  if(rng.Unit()<policy.blackout){
+    Cut(tick,policy.downMin+rng.Unit()*(policy.downMax-policy.downMin));
+  }else if(policy.Draw){
+    // The rules describe switching before the pass, not how to reschedule
+    // the unmet visit. Keep its credit outstanding at the end of our queue.
+    int k=state.completed,next=k;
+    while(next<scheduled.Length&&scheduled[next]==target)next++;
+    if(next==scheduled.Length){Next(tick);return;}
+    int count=next-k;
+    Array.Copy(scheduled,next,scheduled,k,scheduled.Length-next);
+    for(int i=scheduled.Length-count;i<scheduled.Length;i++)scheduled[i]=target;
+    Switch(tick,scheduled[k],"early");
+  }else Switch(tick,Choose(),"switch");
  }
- public void End(int tick,string reason){state.ended=true;state.finish=reason;Sync();Log(tick,reason,"");}
+ public void End(int tick,string reason){
+  if(state.ended)return;
+  state.ended=true;state.finish=reason;state.stopTick=tick;
+  state.blackout=false;wake=-1;
+  if(policy.Draw)state.planned=original.Select(i=>f.gates[i].id).ToArray();
+  Sync();Log(tick,reason,"");
+ }
  public void Cross(int tick,int id){
+  if(state.ended)return;
   Gate g=f.gates[id];
   if(id!=target) {
     state.streak++;
@@ -198,6 +261,16 @@ public sealed class Referee {
   }
   state.streak=0;
   Log(tick,g.passed?"repeat":"pass",g.id,state.blackout?"allowed during interruption":"");
+  if(policy.Draw){
+    visits.Add(g.id);state.passed=visits.ToArray();state.completed=visits.Count;
+    g.passed=true;
+    if(state.completed==state.total){End(tick,"complete");return;}
+    int next=scheduled[state.completed];
+    if(state.blackout){
+      target=next;Sync();Log(tick,"pending",state.target);
+    }else Switch(tick,next,next==target?"hold":"switch");
+    return;
+  }
   if(!g.passed){
    g.passed=true;state.completed++;
    state.passed=f.gates.Where(t=>t.passed).Select(t=>t.id).ToArray();
@@ -208,12 +281,29 @@ public sealed class Referee {
  }
  struct Envelope {
   public V2 p,f,l,u;
+  readonly V3 centre,xEdge,yEdge,zEdge;
   public double top;
   public Envelope(V3 center,Basis tilt,V2 q,double z,double angle,double length,double width,double height){
    V3 axis=tilt.ToWorld(new V3(q.x,q.y,z))+center;
    double co=Math.Cos(angle),si=Math.Sin(angle);
    V3 x=(tilt.x*co+tilt.y*si)*(.5*length),y=(tilt.y*co-tilt.x*si)*(.5*width),up=tilt.z*(.5*height);
+   centre=axis;xEdge=x;yEdge=y;zEdge=up;
    p=axis.XY;f=x.XY;l=y.XY;u=up.XY;top=axis.z+Math.Abs(x.z)+Math.Abs(y.z)+Math.Abs(up.z);
+  }
+  // Intersect a finite horizontal receiver segment with this oriented solid.
+  // The three edge vectors are half-extents, including roll, pitch and steering.
+  static bool Clip(V3 edge,V3 from,V3 dir,ref double lo,ref double hi){
+   double bound=edge.Dot(edge),u=from.Dot(edge),v=dir.Dot(edge);
+   if(Math.Abs(v)<1e-13)return Math.Abs(u)<=bound+1e-13;
+   double mid=-u/v,range=bound/Math.Abs(v);
+   lo=Math.Max(lo,mid-range);hi=Math.Min(hi,mid+range);
+   return lo<=hi;
+  }
+  public bool Blocks(Gate gate,double height){
+   V3 from=new V3(gate.pos.x,gate.pos.y,height)-centre;
+   V3 dir=new V3(gate.axis.x,gate.axis.y,0);
+   double lo=-gate.w*.5,hi=-lo;
+   return Clip(xEdge,from,dir,ref lo,ref hi)&&Clip(yEdge,from,dir,ref lo,ref hi)&&Clip(zEdge,from,dir,ref lo,ref hi);
   }
   public double Radius(V2 axis){return Math.Abs(f.Dot(axis))+Math.Abs(l.Dot(axis))+Math.Abs(u.Dot(axis));}
  }
@@ -227,7 +317,36 @@ public sealed class Referee {
    }
    for(int j=0;j<4;j++)envelopes[j]=new Envelope(z,tilt,linkage.WheelCenter(j,car),body.r-body.cgz,car.wheels[j].angle,2*body.r,body.tread,2*body.r);
  }
+ void Measure(int tick,Car car){
+  // Measure along the car's heading, not the field axes. Turning on the
+  // spot does not enlarge a vehicle. Steering, roll and pitch still matter.
+  var forward=car.F;var left=forward.P;
+  double a=double.MaxValue,b=double.MinValue,c=double.MaxValue,d=double.MinValue;
+  foreach(var shape in envelopes){
+    V2 q=shape.p-car.Pos;double x=q.Dot(forward),y=q.Dot(left);
+    double rx=shape.Radius(forward),ry=shape.Radius(left);
+    a=Math.Min(a,x-rx);b=Math.Max(b,x+rx);c=Math.Min(c,y-ry);d=Math.Max(d,y+ry);
+  }
+  state.peakLengthMm=Math.Max(state.peakLengthMm,(b-a)*1000);
+  state.peakWidthMm=Math.Max(state.peakWidthMm,(d-c)*1000);
+  if(!state.sizeWarning&&Math.Max(state.peakLengthMm,state.peakWidthMm)>150.000001){
+    state.sizeWarning=true;
+    Log(tick,"size","",FormattableString.Invariant($"{(b-a)*1000:F2} × {(d-c)*1000:F2} mm"));
+  }
+  state.peakScrapeMm=Math.Max(state.peakScrapeMm,car.skid*1000);
+  state.peakMesh=Math.Max(state.peakMesh,car.mesh);
+  if(Math.Abs(car.speed)>=.05)foreach(var wheel in car.wheels)
+    state.peakSlip=Math.Max(state.peakSlip,Math.Abs(wheel.slip));
+ }
+ public void Prime(Car car){
+  UpdateBounds(car);Measure(0,car);
+  if(!policy.Draw)return;
+  foreach(var g in f.gates){
+    g.beamArmed=!envelopes.Any(h=>h.Blocks(g,Gate.Sill+policy.beamMm*.001));
+  }
+ }
  public void Judge(int tick,Car car){
+  if(state.ended)return;
   foreach(var p in f.posts){
     // A training event never changes the contest score. Hysteresis rejects rocking.
     if(!p.fallen && p.tilt>=70){p.fallen=true;Log(tick,"tipped",p.id,"70°",0);}
@@ -237,9 +356,10 @@ public sealed class Referee {
      p.charged=true;Log(tick,"pushed",p.id,"0.100 m",policy.legacy?30:0);
     }
   }
-  if(car.contact!=0&&!previousContact)Log(tick,"contact",car.contact==1?"frame":"cylinder");
-  previousContact=car.contact!=0;
-  UpdateBounds(car);
+  if((car.contact&1)!=0&&(previousContact&1)==0){Log(tick,"contact","frame");state.gateContacts++;}
+  if((car.contact&2)!=0&&(previousContact&2)==0)Log(tick,"contact","cylinder");
+  previousContact=car.contact;
+  UpdateBounds(car);Measure(tick,car);ProbeExit(tick,car);
   for(int j=0;j<f.gates.Length;j++){
    var gate=f.gates[j];
    double low=double.MaxValue,high=-double.MaxValue;
@@ -251,8 +371,23 @@ public sealed class Referee {
      if(Math.Abs(d.Dot(gate.axis))+hull.Radius(gate.axis)>gate.w*.5+1e-6||hull.top>gate.top+1e-6)fits=false;
    }
    int side=low>0?1:high<0?-1:0;
+   if(policy.Draw){
+    // Re-arm only after the complete vehicle has left the plane, so an axle
+    // gap or a held transmitter cannot create a second visit on this crossing.
+    if(side!=0){gate.beamArmed=true;gate.approach=side;}
+    else if(gate.beamArmed)foreach(var hull in envelopes){
+      if(!hull.Blocks(gate,Gate.Sill+policy.beamMm*.001))continue;
+      if(j==target)Passage(car,gate,gate.approach!=0?-gate.approach:Math.Sign(car.vx*gate.normal.x+car.vy*gate.normal.y));
+      gate.beamArmed=false;Cross(tick,j);break;
+    }
+    if(state.ended)break;
+    continue;
+   }
    if(side!=0){
-    if(gate.entering&&gate.valid&&gate.approach!=0&&side!=gate.approach&&fits)Cross(tick,j);
+    if(gate.entering&&gate.valid&&gate.approach!=0&&side!=gate.approach&&fits){
+      if(j==target)Passage(car,gate,side);
+      Cross(tick,j);
+    }
     gate.approach=side;gate.entering=false;gate.valid=false;
    } else if(!gate.entering){gate.entering=true;gate.valid=fits;}
    else if(!fits)gate.valid=false;

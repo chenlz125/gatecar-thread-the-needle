@@ -52,7 +52,7 @@ public sealed class Drive {
  readonly Field field;
  readonly IWorld world;
  readonly double[] heights=new double[4];
- readonly double[] axleDrive=new double[2];
+ readonly double[] wheelTorque=new double[4];
  double prevVZ=0,lpAx=0,lpAy=0;
  public Drive(Config cfg,Field f,IWorld engine){
   b=cfg.car;p=cfg.physics;linkage=new Steering(b);field=f;world=engine;
@@ -145,13 +145,15 @@ public sealed class Drive {
     double alpha=Math.Atan2(wvel.y,Math.Max(.28,Math.Abs(wvel.x)));
     double fy=-wheel.load*p.corner*alpha;
     double fx=0,drive=0,slip=0;
-    if(i>=2){
-      // Independent rear axle torque loops. Tire speed can depart from ground speed.
-      double demand=target*(1-curvature*(q.y+b.cgy));
+    bool powered=i>=2||p.driveAxle=="all";
+    if(powered){
+      // Velocity at each hub from the rear-axle reference, projected onto
+      // that wheel's own steered direction. The torque limit is per motor.
+      double demand=target*((1-curvature*(q.y+b.cgy))*fw.x+curvature*(q.x+b.cg)*fw.y);
       double torqueCap=p.torque*(Math.Sign(demand)*wheel.v>0?Math.Max(.12,1-.72*Math.Abs(wheel.v)/p.vmax):1);
       double tau=Num.Clip((demand-wheel.v)*b.mass*.57*rollingRadius/p.motorTau,-torqueCap,torqueCap);
-      axleDrive[i-2]=Num.Smooth(axleDrive[i-2],tau,.012);
-      drive=axleDrive[i-2]/rollingRadius;
+      wheelTorque[i]=Num.Smooth(wheelTorque[i],tau,.012);
+      drive=wheelTorque[i]/rollingRadius;
       slip=wheel.v-wvel.x;
       fx=slip*4.2;
     }else{
@@ -160,7 +162,7 @@ public sealed class Drive {
     fx-=p.rolling*wheel.load*Math.Tanh(wvel.x*23);
     double norm=Num.Hyp(fx,fy); double k=norm>maxF?maxF/norm:1;
     wheel.fx=fx*k;wheel.fy=fy*k;
-    if(i>=2){
+    if(powered){
       double tireForce=slip*4.2*k;
       wheel.v=Num.Clip(wheel.v+(drive-tireForce-wheel.v*.004)*Num.DT/.023,-p.vmax*1.6,p.vmax*1.6);
     }

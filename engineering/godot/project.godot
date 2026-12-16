@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="NeedleMini"
-config/version="3.2.0"
+config/version="3.3.0"
 run/main_scene="res://Player.tscn"
 config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
 run/disable_stdout=false
@@ -24,7 +24,7 @@ common/max_physics_steps_per_frame=8
 jolt_physics_3d/simulation/position_steps=8
 jolt_physics_3d/simulation/velocity_steps=14
 jolt_physics_3d/simulation/penetration_slop=0.0005
-jolt_physics_3d/simulation/speculative_contact_distance=0.003
+jolt_physics_3d/simulation/speculative_contact_distance=0.035
 jolt_physics_3d/simulation/bounce_velocity_threshold=1.1
 
 [threading]

@@ -134,10 +134,10 @@ export function settings(app){
  '<div class="actions"><button id="undo-fit" '+(app.undo?'':'disabled')+'>回滚上次标定</button><button id="prior">恢复默认</button></div>'+
  '<p>拟合与验证需分轮采集。导入结果仅用于当前配置，实测精度需独立验证。</p></div>'+
  '<form id="tuning"><div class="section"><div class="heading"><h2>规则与场景</h2></div>'+
- '<div id="policy" class="form">'+choice('legacy','判罚版本',{'false':'当前细则 · 训练判定','true':'旧版 · 推柱超 10 cm 加时'},pol.legacy,true)+
- toggle('competition','竞赛预设',pol.competition)+toggle('stopOnContact','接触时调试暂停',pol.stopOnContact)+
- f(pol,[['seed','随机种子',1,1],['minSwitch','最短切换 s'],['maxSwitch','最长切换 s'],['blackout','停发概率 %',100],['hold','保持概率 %',100],['downMin','最短停发 s'],['downMax','最长停发 s']])+'</div>'+
- '<p>'+(pol.training?'当前为顺序训练，暂停随机切换及停发。选择编辑场地可测试随机发射。':'工作门按种子切换。停发期间仍按原任务门判定。')+'</p>'+
+ '<div id="policy" class="form">'+choice('legacy','判罚版本',{'false':pol.routeMode==='draw'?'规则赛 · 连续误穿罚时':'训练 · 连续误穿罚时','true':'旧版 · 推柱超 10 cm 加时'},pol.legacy,true)+
+ toggle('competition','保守预设 · 无编码器',pol.competition)+toggle('stopOnContact','接触时调试暂停',pol.stopOnContact)+
+ f(pol,[['seed','随机种子',1,1],['minSwitch','最短切换 s'],['maxSwitch','最长切换 s'],['blackout','停发概率 %',100],['hold',pol.routeMode==='draw'?'自动路线保持比例 %':'保持概率 %',100],['downMin','最短停发 s'],['downMax','最长停发 s']])+'</div>'+
+ '<p>'+(pol.routeMode==='draw'?(pol.interruptions?'预排路线抽签。停发期原门有效，提前换门不送分。':'预排路线抽签。停发及提前换门已关闭。'):pol.training?'顺序训练不切换、不停发。':'自由训练只累计不同的门。')+'</p>'+
  '<div id="ambient" class="form" style="margin-top:10px">'+f(cfg,[['maxSeconds','时限 s',1,1],['light','相对照度']])+'</div>'+
  '<div class="actions"><button type="button" id="lamp">仅更新照度</button></div></div>'+
  '<div class="section"><div class="heading"><h2>采集与动力学</h2></div>'+
@@ -148,14 +148,14 @@ export function settings(app){
  '<p>车端采集上限 30 MHz。<span id="line-note"></span></p><p role="status" id="budget"></p></details>'+
  '<div id="physics"><details><summary>附着、负压和圆柱</summary><div class="form">'+
  f(p,[['ampTurns','门激励 · 安匝'],['mu','平地摩擦系数'],['meshMu','网格附着倍率'],['meshLeak','网格泄漏 %',100],['fanN','满档下压力 N'],['fanTau','风机响应 ms',1000],['postKg','圆柱质量 g',1000],['postMu','柱底摩擦系数'],['bounce','恢复系数'],['postDamp','柱平移阻尼 1/s'],['postRoll','倒柱滚阻系数']])+'</div></details>'+
- '<details><summary>电机、转向与轮胎</summary><div class="form">'+f(p,[['zeroDeg','零位偏移 °'],['leftGain','左转比例'],['rightGain','右转比例'],['rollRadius','滚动半径 mm · 0 随几何',1000],['servoRate','舵速 °/s'],['servoTau','转向响应 ms',1000],['deadDeg','死区 °'],['motorTau','电机响应 ms',1000],['vmax','最高车速 m/s'],['torque','转矩 mN·m',1000],['rolling','滚阻系数'],['corner','侧偏参数']])+'</div></details></div>'+
+ '<details><summary>电机、转向与轮胎</summary><p>前轮机械阿克曼。四驱模拟四个独立轮端，沿用当前车模质量与几何，实车须重新标定。</p><div class="form">'+choice('driveAxle','驱动方式',{rear:'后轮驱动',all:'四轮驱动'},p.driveAxle,true)+f(p,[['zeroDeg','零位偏移 °'],['leftGain','左转比例'],['rightGain','右转比例'],['rollRadius','滚动半径 mm · 0 随几何',1000],['servoRate','舵速 °/s'],['servoTau','转向响应 ms',1000],['deadDeg','死区 °'],['motorTau','电机响应 ms',1000],['vmax','最高车速 m/s'],['torque','单轮转矩 mN·m',1000],['rolling','滚阻系数'],['corner','侧偏参数']])+'</div></details></div>'+
  (cylinders.length?'<details id="cylinder-tests"><summary>圆柱初姿与尺寸 · 试验</summary><p>仅影响这次试跑。竞赛尺寸为半径 100 mm、高 200 mm、初倾 0°。修改后请确认柱体与车、门及其他柱体不重叠。</p>'+cylinders.map((c,i)=>'<h3>'+esc(c.id)+'</h3><div id="cylinder-'+i+'" class="form">'+f({angle:0,leanDeg:0,...c},[['leanDeg','初倾 0–90°'],['angle','倾倒方位 °'],['radius','半径 mm',1000],['height','高度 mm',1000]])+'</div>').join('')+'</details>':'')+
  '<details><summary>车体与惯性</summary><div id="rig" class="form">'+f(b,[['mass','质量 g',1000],['cg','质心 X mm',1000],['cgy','质心 Y mm',1000],['cgz','质心 Z mm',1000],['ix','Ixx kg·m²'],['iy','Iyy kg·m²'],['iz','Izz kg·m²'],...(b.revision==='C'?[]:[['clearance','吸口间隙 mm',1000]]),['r','轮胎几何半径 mm',1000],['limit','内轮极限 °']])+'</div></details>'+
  '<div class="actions"><button class="strong" type="submit">应用参数并复位</button></div></div></form>'+
  '<div class="section"><div class="heading"><h2>项目设置</h2></div><div class="actions"><button id="save-setup">导出 JSON</button><button id="load-setup">导入 JSON</button></div><p>包含设备、场地和动力学。自定义几何请使用车模包单独保存。</p></div>'
  const preset=$('[name="competition"]',el),legacy=$('[name="legacy"]',el)
  preset.onchange=()=>{
-   legacy.disabled=preset.checked
+   legacy.disabled=preset.checked||pol.routeMode==='draw'
    if(preset.checked)legacy.value='false'
  }
  preset.onchange()

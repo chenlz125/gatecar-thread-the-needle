@@ -97,6 +97,31 @@ partial class Suite {
    }
    Note("4 orientations x 2 sides x 4 depths, shallow upper contacts only");
  }
+ static void StandardGates(){
+   var preset=Preset();var f=new Field(preset.map);
+   foreach(var door in f.gates){
+     Near(door.w,.27,1e-9,"Q37 small width");Near(door.h,.27,1e-9,"Q37 small height");
+   }
+   var o=Empty(preset);o.ground=true;
+   foreach(double size in new[]{.27,.36})foreach(int heading in new[]{0,45,92,-170}){
+     var g=new Gate(new Element{x=1.8,y=1.5,width=size,height=size,angle=heading});
+     o.field.gates=new[]{g};
+     foreach(var side in new[]{-1,1}){
+       foreach(var sample in new[]{(0.0,.004),(.020,.004),(.050,.002),(.080,.0),(.081,.0)}){
+         V2 p=g.pos+g.normal*(side*sample.Item1);
+         Near(o.field.Height(p),sample.Item2,1e-8,"R22 160 mm sill under tyre");
+         Near(.18-o.Cast(new V3(p.x,p.y,.18),new V3(0,0,-1),.30).t,sample.Item2,1e-8,"R22 ramp ray");
+       }
+       V2 p0=g.pos-g.normal*.20+g.axis*((size*.5-.0005)*side);
+       var d=new V3(g.normal.x,g.normal.y,0);
+       foreach(double z in new[]{.009,.019,.041,.060,size-.004,size+.0035})
+          Require(!o.Cast(new V3(p0.x,p0.y,z),d,.40).Any,"clear square opening even at foot and corner");
+       p0+=g.axis*(.002*side);
+       Near(o.Cast(new V3(p0.x,p0.y,.09),d,.40).t,.188,1e-8,"24 mm channel");
+     }
+   }
+   Note("270 and 360 mm clear opening, 160 mm approach, 4 mm maximum, four headings");
+ }
  static void Doorway(){
    var c=Flat();var f=new Field(c.map);var e=new Optics(f);
    var g=new Gate(new Element{x=1.55,y=1.35,width=.36,height=.36,angle=37});
@@ -104,7 +129,7 @@ partial class Suite {
    foreach(int s in new[]{-1,1}){
      for(int j=0;j<5;j++){
        double h=new double[]{.010,.016,.035,.145,.355}[j];
-       double x=new double[]{.032,.024,.018,.01215,.0143}[j];
+       double x=new double[]{.032,.024,.018,.012,.0143}[j];
        var pt=g.uprights[0]-g.normal*(.46*s);
        var ray=new V3(g.normal.x*s,g.normal.y*s,0);
        var hit=e.Cast(new V3(pt.x,pt.y,h),ray,1);
@@ -116,7 +141,7 @@ partial class Suite {
        var p=g.pos+g.normal*(dx*s)+g.axis*.091;
        var ray=new V3(0,0,-1);
        var hit=e.Cast(new V3(p.x,p.y,.115),ray,.25);
-       double height=dx>.07049?0:dx<=.02291?.006:.001+.005*(.07049-dx)/(.07049-.02291);
+       double height=dx>.080?0:dx<=.020?.004:.004*(.080-dx)/.060;
        Near(.115-hit.t,height,1e-9,"sill occlusion");Near(f.Height(p),height,1e-9,"wheel height");
        Trace("threshold","along_m,terrain_m,range_m,expected_m",dx*s,f.Height(p),.115-hit.t,height);
      }
@@ -125,7 +150,7 @@ partial class Suite {
      var over=e.Cast(new V3(origin.x,origin.y,.369),along,1);
      var through=e.Cast(new V3(origin.x,origin.y,.09),along,1);
      Require(!through.Any&&over.color==Gate.PVC,"free opening and white header");
-     Near(over.t,.48785,1e-8,"header");
+     Near(over.t,.488,1e-8,"header");
    }
    var flatGate=new Gate(new Element{x=1,y=1.5,width=.36,height=.36,angle=0});
    f.gates=new[]{flatGate};
@@ -697,12 +722,13 @@ partial class Suite {
    System.Threading.Thread.CurrentThread.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
    foreach(string v in new[]{"CCD_LINE","ANALOG_VIDEO"}){
     mode=v;BeginLog();
+    if(args.Contains("--rules")){Test("R22-01",StandardGates);Test("R22-02",RepeatedRoute);Test("R22-03",RouteDraw);Test("R22-04",TimedRoute);Test("R22-05",GateBeams);Test("R22-06",FieldRules);Test("R22-07",RollingEnvelope);Test("R22-08",DriveAxles);Test("R22-09",FrameFinish);Test("R22-10",ExitProbe);EndLog();continue;}
     Test("P1-02",Legacy);
     Test("P1-03 P1-04",RefereeTest);
     Test("M-03",Linkage);
     Test("P3-01 P3-02",Terrain);
     Test("V-01",Clocks);
-    Test("P1-01 ledges",Ledges);Test("M-06 P1-01 S-02 doorway",Doorway); Test("S-01",Magnetic); Test("S-01 DFT",DFT);
+    Test("R22-01",StandardGates);Test("R22-02",RepeatedRoute);Test("R22-03",RouteDraw);Test("R22-04",TimedRoute);Test("R22-05",GateBeams);Test("R22-06",FieldRules);Test("R22-07",RollingEnvelope);Test("R22-08",DriveAxles);Test("R22-09",FrameFinish);Test("R22-10",ExitProbe);Test("P1-01 ledges",Ledges);Test("M-06 P1-01 S-02 doorway",Doorway); Test("S-01",Magnetic); Test("S-01 DFT",DFT);
     Test("S-09 faults",Faults);
     Test("S-09 V-06 control",Ablation);
     if(args.Contains("--long"))Test("S-08 V-04",Samples);

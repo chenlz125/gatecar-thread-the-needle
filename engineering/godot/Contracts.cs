@@ -125,6 +125,7 @@ public class Rand {
  }
 }
 [Serializable] public class PhysicsSpec {
+ public string driveAxle="rear";
  public double ampTurns=5;
  public double zeroDeg=0,leftGain=1,rightGain=1,rollRadius=0;
  public double mu=1.05,meshMu=.63,meshLeak=.84,fanN=1.35,fanTau=.11,servoRate=420,servoTau=.052,deadDeg=.45;
@@ -134,6 +135,7 @@ public class Rand {
   Num.Finite(fanTau,.005,2,"fan tau");Num.Finite(servoRate,10,1500,"servo");Num.Finite(servoTau,.005,1,"lag");
   Num.Finite(ampTurns,0,100,"gate excitation");
   Num.Finite(zeroDeg,-6,6,"center");Num.Finite(leftGain,.5,1.5,"left gain");Num.Finite(rightGain,.5,1.5,"right gain");
+  Num.Require(driveAxle=="rear"||driveAxle=="all","Front steering with rear or all-wheel drive");
   if(rollRadius!=0)Num.Finite(rollRadius,.006,.065,"rolling radius");
   Num.Finite(deadDeg,0,6,"dead");Num.Finite(motorTau,.005,2,"motor tau");Num.Finite(vmax,.2,4,"speed");
   Num.Finite(torque,.001,.12,"motor torque");Num.Finite(rolling,0,.4,"rolling");Num.Finite(corner,.2,20,"cornering");
@@ -212,8 +214,18 @@ public class Rand {
 [Serializable] public class Policy {
  public bool legacy=false,training=false,competition=false,stopOnContact=false;
  public int seed=11,first=-1;
+ // Old projects without a schedule keep their single-pass practice mode.
+ public string routeMode="practice",frameTone="white";
+ public string[][] routes=Array.Empty<string[]>();
+ public bool interruptions=true;
+ public int visits;
+ public double beamMm=10;
+ public bool Draw {get{return routeMode=="draw";}}
  public double minSwitch=3,maxSwitch=7,blackout=.25,hold=.25,downMin=.5,downMax=2.5;
  public void Check(){
+  Num.Require(frameTone=="white"||frameTone=="gray"||frameTone=="sand","Frame tone");
+  Num.Require(routeMode=="draw"||routeMode=="practice","Unknown route mode");
+  Num.Require(!(legacy&&Draw),"R22 heats use the current penalty rules");
   Num.Require(!(legacy&&competition),"Legacy penalties cannot be used with the competition preset");
   Num.Finite(minSwitch,.5,60,"switch");Num.Finite(maxSwitch,minSwitch,120,"switch");
   Num.Finite(hold,0,1,"hold");Num.Finite(blackout,0,1,"blackout");
@@ -227,6 +239,7 @@ public class Rand {
  public string mode="manual"; public int maxSeconds=180;
  public void Check(){
   map.Check();car.Check();physics.Check();camera.Check();policy.Check();
+  if(policy.Draw)RouteBook.Check(map,policy);
   Num.Require(mode=="manual"||mode=="demo"||mode=="external","Control mode");
   Num.Finite(maxSeconds,1,3600,"run length");Num.Finite(light,.05,4,"ambient");
   Num.Require(devices!=null&&devices.Length<=32,"device count");
@@ -299,6 +312,15 @@ public class Rand {
  public string target="",active="";
  public bool blackout,ended;
  public int total,completed,penalty,streak;
+ public string routeMode="practice";
+ public int poolSize,routeNumber,startTick,stopTick=-1;
+ public double shortestM,longestM,plannedM;
+ public double peakLengthMm,peakWidthMm,peakScrapeMm,peakSlip,peakMesh,exitOffsetMm;
+ public bool sizeWarning;
+ public int gateContacts,firstExitTick=-1;
+ public double firstExitOffsetMm;
+ public string firstExitId="";
+ public string[] planned=Array.Empty<string>();
  public string finish="";
  public string[] passed=new string[0];
 }

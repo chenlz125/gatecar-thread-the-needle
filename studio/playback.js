@@ -104,8 +104,12 @@ export class Replay {
   const len=h.getUint32(4,true),nmc=h.getUint32(8,true)
   expect(len<64000000&&nmc<181000000&&file.size>=12+len+nmc)
   const meta=JSON.parse(await file.slice(12,len+12).text())
+  // Early NMR3 files omit recording.version. Detect their geometry before
+  // validation supplies compatibility defaults for the newer policy fields.
+  const old=!Object.hasOwn(meta.config?.policy||{},'routeMode')||/^(?:2\.|3\.[012]\.)/.test(meta.config?.recording?.version||'')
   validateConfig(meta.config)
   const r=new Replay()
+  r.legacyGates=old
   r.config=meta.config;r.file=file;r.cache=new Map()
   expect(Array.isArray(meta.blocks)&&meta.blocks.length>0&&Array.isArray(meta.events))
   let size=12+len,end=-1
@@ -156,8 +160,8 @@ export class Replay {
    if(!group)return {...f,events:[]}
    const race={...f.race}
    for(const e of group.list){
-     if(e.type==='switch'||e.type==='restore'||e.type==='blackout'){
-       race.target=e.id;race.blackout=e.type==='blackout'
+     if(['start','switch','early','hold','restore','pending','blackout'].includes(e.type)){
+       race.target=e.id;race.blackout=e.type==='blackout'||e.type==='pending'
        race.active=(race.blackout||race.ended)?'':e.id
      }
    }

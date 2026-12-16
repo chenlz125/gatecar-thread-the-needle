@@ -1,4 +1,4 @@
-"""Run the existing 2.2.0 ZIP, 3.2.0, then 2.2.0 again in a disposable GateCar profile."""
+"""Upgrade 2.2.0 or 3.2.0 to 3.3.0, then roll back in a disposable GateCar profile."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,9 @@ def verify(old, new):
     out.mkdir(exist_ok=True,parents=True)
     result={'previous':sha(old),'candidate':sha(new),'stages':[]}
     expected=None
+    with zipfile.ZipFile(old) as prev:
+        previous=json.loads(prev.read('gatecar-plugin.json').decode('utf-8-sig'))['version']
+    assert previous in ('2.2.0','3.2.0')
     with tempfile.TemporaryDirectory(prefix='upgrade-',dir=work/'testout',ignore_cleanup_errors=True) as scratch:
         with host(Path(scratch),result) as (endpoint,target),sync_playwright() as pw:
             browser=pw.chromium.launch(channel='msedge',args=['--disable-background-networking',
@@ -21,8 +24,8 @@ def verify(old, new):
                 for stage,path in [('previous',old),('godot',new),('rollback',old)]:
                     with zipfile.ZipFile(path) as package:
                         manifest=json.loads(package.read('gatecar-plugin.json').decode('utf-8-sig'))
-                    godot=stage=='godot'
-                    assert manifest['version']==('3.2.0' if godot else '2.2.0')
+                    godot=stage=='godot' or previous=='3.2.0'
+                    assert manifest['version']==('3.3.0' if stage=='godot' else previous)
                     assert manifest['id']=='thread-the-needle'
                     print(stage,manifest['version'],flush=True)
                     api=install(target,path)
@@ -71,7 +74,7 @@ def verify(old, new):
             finally:browser.close()
     assert not result['host']['file_diff']
     (out/'summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
-    print('PASS 2.2.0 -> 3.2.0 -> 2.2.0')
+    print('PASS',previous,'-> 3.3.0 ->',previous)
 
 
 if __name__=='__main__':
