@@ -9,6 +9,29 @@ from integrations.plugin_courses import scene_data
 
 ROOT = Path(__file__).resolve().parent
 
+def transfer_status():
+    """Read only the header and length of GateCar's in-flight Needle archive."""
+    import os, tempfile, time
+    now=time.time()
+    for folder in Path(tempfile.gettempdir()).glob('gatecar-download-????????'):
+        try:
+            if folder.is_symlink() or getattr(folder,'is_junction',lambda:False)():
+                continue
+            path=folder/'plugin.zip'
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open('rb',buffering=0) as stream:
+                info=os.fstat(stream.fileno())
+                header=stream.read(64)
+            if not header.startswith(b'PK\x03\x04') or not header[30:].startswith(b'gatecar-thread-the-needle-'):
+                continue
+            age=now-getattr(info,'st_birthtime',info.st_ctime)
+            if 0<=age<7200:
+                return dict(active=True,bytes=info.st_size,seconds=int(age))
+        except OSError:
+            continue
+    return dict(active=False)
+
 def setup(ctx):
     http = ctx.require('transport.http')
     session = ctx.require('simulation.session')
@@ -62,6 +85,10 @@ def setup(ctx):
     ctx.cleanup(closed.set)
     for method, path, callback in [('GET','/api/needle/scene',current),('POST','/api/needle/apply',apply)]:
         ctx.cleanup(http.routes.register(method,path,callback))
+    def transfer(data):
+        studio._verify(data)
+        return transfer_status()
+    ctx.cleanup(http.routes.register('POST','/api/needle/transfer',transfer))
     def preferences(data):
         studio._verify(data)
         name=ctx.id+'-vehicle-settings-v3'

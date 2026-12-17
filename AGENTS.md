@@ -4,6 +4,7 @@ Use an unmodified GateCar host, configured with `GATECAR_SOURCE`.
 
 | Rule | Enforcement |
 | --- | --- |
+| The studio occupies the area below the main navigation. Test tab switching, transfer visibility, pause and draft preservation. | `tests/verify_in_app.py` and `engineering/tests/inlineqa.py` |
 | Applying a scene must update an already-open native viewport, preserving the current vehicle model. | `tests/verify_in_app.py` checks both models, the visible map title and the 3D renderer's source SHA/polygon count. |
 | Exported maps preserve editable layout and plugin identity. | `python -m pytest tests -q` |
 | Keep the 200 mm diameter and height, check only posts for the 500 mm setback, preserve seeded cuts, and deliver selected PAL raster sizes. | `tests/test_editor.py`, Suite R22-06, R22-11 and PAL-OUT, `engineering/tests/rulesqa.py` and `engineering/tests/rulesworld.py` |

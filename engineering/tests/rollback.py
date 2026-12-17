@@ -174,9 +174,10 @@ def test(endpoint,target,plugins,scratch,out,report,new):
                 assert export(stage+'-roundtrip')==baseline
                 for model in ('differential','front_steer'):
                     r('/api/reset',{'drive_model':model})
+                    if stage=='upgrade':edit()
                     rec[model]=apply(stage+'-'+model)
                     assert rec[model]['drive']==model
-                close()
+                if stage=='rollback':close()
                 assert program()==token
                 assert check_replay(addr)==snap
                 print(stage,'PRESERVED',rec['program'],rec['replay'])
@@ -210,4 +211,4 @@ if __name__=='__main__':
         report['fixture_diff']=changed
         (out/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf8')
         assert saved==after,changed
-    print('PASS 2.1.0 -> 3.3.1 -> 2.1.0, profile unchanged')
+    print('PASS 2.1.0 -> 3.3.2 -> 2.1.0, profile unchanged')

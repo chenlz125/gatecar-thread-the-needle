@@ -81,10 +81,14 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         assert shown['view']['roadPolygons']==len(track['road']['polygons'])
         assert not browser_resets,'Scene refresh must not recompile/reset the controller a second time'
     page.get_by_role('button',name='场地工作室',exact=True).click()
+    expect(page.locator('dialog[open]')).to_have_count(0)
+    expect(page.locator('.primary-nav [aria-current=page]')).to_have_text('场地工作室')
+    expect(page.locator('[data-secondary-nav]')).to_be_hidden()
+    expect(page.locator('iframe[data-workbench-page="simulation"]')).to_be_hidden()
     editor=page.frame_locator('iframe[title="场地编辑器"]')
     expect(editor.locator('#status')).to_contain_text('temporary failure')
     assert editor.locator('header').evaluate('(node)=>node.inert')
-    page.get_by_role('dialog',name='穿针引线场地工作室').get_by_role('button',name='关闭',exact=True).click()
+    page.get_by_role('button',name='仿真',exact=True).click()
     page.get_by_role('button',name='场地工作室',exact=True).click()
     expect(editor.locator('#apply-map')).to_be_visible()
     editor.locator('#apply-map').click()
@@ -102,12 +106,15 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         visible_geometry(track)
     sample=json.loads((source/'scene.json').read_text(encoding='utf-8'))
     geometry(request('/api/track'),sample)
+    expect(page.locator('iframe[data-workbench-page="simulation"]')).to_be_visible()
+    page.get_by_role('button',name='场地工作室',exact=True).click()
     for model in ('differential','front_steer'):
         request('/api/reset',{'drive_model':model})
         editor.locator('#sample-map').click()
         editor.locator('#apply-map').click()
         expect(editor.locator('#status')).to_contain_text('场地已应用并复位')
         geometry(request('/api/track'),sample)
+        page.get_by_role('button',name='场地工作室',exact=True).click()
         editor.locator('#new-map').click()
         expect(editor.locator('#apply-map')).to_be_disabled()
         editor.locator('#gate-medium').click()
@@ -122,6 +129,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
         assert request('/api/step',{'ticks':4})['state']['time_s']==.02
         request('/api/reset',{})
         assert request('/api/track')['title']=='自定义训练插件'
+        page.get_by_role('button',name='场地工作室',exact=True).click()
         with page.expect_download() as download:editor.locator('#export').click()
         last_manifest=json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
         normalize_import(last_manifest)
@@ -130,7 +138,10 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     assert not opened and len(browser.contexts[0].pages)==1
     box=page.locator('iframe[title="场地编辑器"]').bounding_box()
     assert box['width']>1200 and box['height']>800,box
-    expect(page.get_by_role('dialog',name='穿针引线场地工作室').get_by_role('button',name='关闭',exact=True)).to_be_in_viewport()
+    expect(page.get_by_role('button',name='场地编辑',exact=True)).to_be_in_viewport()
+    expect(page.locator('dialog[open]')).to_have_count(0)
+    assert abs(box['y']-page.locator('.navigation').evaluate('n=>n.getBoundingClientRect().bottom'))<1
+    assert box['x']==0 and box['width']==1600 and abs(box['y']+box['height']-1000)<1,box
     evidence=Path(os.environ.get('GATECAR_EVIDENCE_DIR',str(scratch)))
     evidence.mkdir(parents=True,exist_ok=True)
     page.screenshot(path=str(evidence/'needle-merged-in-app.png'))
@@ -211,7 +222,8 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     page.get_by_role('button',name='场地编辑',exact=True).click()
     request('/api/plugins/host/v1/disable',{'id':'thread-the-needle'})
     expect(page.get_by_role('button',name='场地工作室',exact=True)).to_have_count(0,timeout=15000)
-    assert not page.locator('dialog[aria-label="穿针引线场地工作室"]').count()
+    assert not page.locator('[aria-label="穿针引线场地工作室"]').count()
+    expect(page.locator('iframe[data-workbench-page="simulation"]')).to_be_visible()
     from urllib.request import urlopen
     from urllib.error import HTTPError
     try:urlopen(app.kernel.root.get('transport.http').endpoint+'/api/needle/scene');raise AssertionError('route survived')
@@ -221,7 +233,7 @@ with patch("webbrowser.open",side_effect=lambda url: opened.append(url) or True)
     expect(page.frame_locator('iframe[title="场地编辑器"]').locator('#apply-map')).to_be_visible()
     with page.expect_download() as restored:page.frame_locator('iframe[title="场地编辑器"]').locator('#export').click()
     assert json.loads(Path(restored.value.path()).read_text(encoding='utf-8'))==last_manifest
-    page.get_by_role('dialog',name='穿针引线场地工作室').get_by_role('button',name='关闭',exact=True).click()
+    page.get_by_role('button',name='仿真',exact=True).click()
     assert not errors,errors
     report['embedded_only']=True
     report['unload_cleanup']=True

@@ -37,7 +37,7 @@ def test(scratch,path,endpoint,out,report,pw):
         expect(market.locator('#installDialog')).to_be_visible(timeout=65000)
         report['inspect_s']=round(time.monotonic()-t,3)
         expect(market.locator('#installDetails')).to_contain_text('穿针引线插件')
-        with zipfile.ZipFile(path) as z:assert json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))['version']=='3.3.1'
+        with zipfile.ZipFile(path) as z:assert json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))['version']=='3.3.2'
         shot('02-confirm')
         market.locator('#installDialog button[value=install]').click()
         m=p.frame_locator('iframe[title="插件管理"]')
@@ -90,7 +90,6 @@ def test(scratch,path,endpoint,out,report,pw):
         expect(loc('#toast')).to_contain_text('便携车模',timeout=24000)
         shot('08-portable')
         run('ANALOG_VIDEO','09-portable-drive')
-        p.locator('.needle-standalone [data-close]').click()
         p.locator('button[data-route="plugins"]').click()
         row.get_by_role('button',name='停用',exact=True).click(timeout=10000)
         expect(row.get_by_role('button',name='启用',exact=True)).to_be_visible(timeout=15000)

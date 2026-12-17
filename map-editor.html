@@ -513,7 +513,7 @@ if(window.parent!==window){
   });
   function request(action,data){return new Promise((resolve,reject)=>{
     const id=++serial;
-    const timer=setTimeout(()=>{pending.delete(id);reject(Error('APP 连接超时，请关闭后重新打开工作室'));},15000);
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error('APP 连接超时，请切回仿真后重新进入工作室'));},15000);
     pending.set(id,{resolve,reject,timer});
     window.parent.postMessage({type:'needle:request',id,action,data},'*');
   });}
@@ -539,7 +539,7 @@ if(window.parent!==window){
     const issue=placements()[0];
     if(issue||!layout.gate_order.length){feedback(issue?.text||'请至少放置一扇电磁门。',true);return;}
     $('apply-map').disabled=true;
-    try{await request('apply',{schema:'gatecar.scenario.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout});feedback('场地已应用并复位。关闭工作室即可运行仿真。');}
+    try{await request('apply',{schema:'gatecar.scenario.v1',id:pluginIdentity.id,name:pluginIdentity.name??layout.name,map:layout});feedback('场地已应用并复位。已切回原版仿真。');}
     catch(error){feedback('应用失败：'+error.message,true);}
     finally{gateControls();}
   });

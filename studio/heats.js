@@ -27,7 +27,7 @@ export function setupHeat(app){
   '<div class="redraw"><button type="button" id="redraw">换一个种子</button></div>'+
   '<label class="wide">预排路线 · 每行一条，可重复穿同一扇门<textarea id="route-lines" rows="3" maxlength="42000" spellcheck="false" placeholder="留空生成练习路线，或输入 G1 G2 G2 G3">'+esc(p.routes.map(r=>r.map(id=>table.get(id)).join(' ')).join('\n'))+'</textarea></label></div>'+
   '<p id="route-preview"></p><div class="heat-flags">'+toggle('r-interrupt','允许停发和提前换门',p.interruptions)+toggle('r-preset','保守传感器预设 · 关闭编码器',p.competition||mode!=='draw')+'</div>'+
-  '<p>首门发射起表，末次有效遮光熄灯停表。连续误穿从第二次起每次加 30 秒。停发期间原门有效。整车离开门框平面后才可再次触发。</p>'+
+  '<p>首门发射起表，末次有效遮光熄灯停表。连续误穿从第二次起每次加 30 秒。白柱推移、倾倒均不加时。停发期间原门有效。整车离开门框平面后才可再次触发。</p>'+
   '<p>抽签使用当前种子。复位重现本轮，完赛后重新试跑会换种子。调校页可改切换间隔、停发与保持。默认参数用于训练。</p></section>'+
   '<p id="practice-info"></p>'+hardware+
   '<div id="heat-error" role="alert" hidden></div><div class="toolbar"><button id="cancel-heat" type="button">取消</button><button type="submit" id="apply-heat" class="strong">应用并复位</button></div></form>',true)
