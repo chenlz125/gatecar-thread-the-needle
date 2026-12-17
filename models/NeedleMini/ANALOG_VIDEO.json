@@ -191,6 +191,7 @@
  },
  "camera": {
   "kind": "ANALOG_VIDEO",
+  "palWidth": 320,
   "shortLine": false,
   "clockHz": 27000000,
   "driveHz": 27000000,
@@ -921,8 +922,8 @@
     "id": "grid-1",
     "x": 1.75,
     "y": 1.6,
-    "length": 0.44,
-    "width": 0.35,
+    "length": 0.5,
+    "width": 0.33,
     "pitch": 0.008,
     "angle": 0
    },

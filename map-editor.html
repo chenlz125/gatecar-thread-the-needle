@@ -10,6 +10,10 @@
 header{border-bottom:1px solid var(--line);background:white}header>div,main{max-width:1480px;margin:auto;padding:20px clamp(14px,3vw,40px)}header>div{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header p{color:var(--muted);margin-top:5px}.actions,.tools{display:flex;gap:8px;flex-wrap:wrap}.primary{color:#fff;background:var(--accent);border-color:var(--accent)}.primary:hover:not(:disabled){background:#10495e}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tools{padding:12px;border-bottom:1px solid var(--line)}.tools button[aria-pressed=true]{background:#dbeff4;border-color:#408396}.plot{background:#0f2340;padding:6px}.plot svg{width:100%;height:clamp(330px,64vh,760px);display:block;touch-action:none;user-select:none;cursor:crosshair}.plot [data-id]{cursor:grab}.plot .handle{cursor:move}.plot.dragging svg,.plot.dragging [data-id]{cursor:grabbing}.plot text{pointer-events:none;font:15px Consolas,monospace;fill:#d6e8ff}.plot .obj-name{font-family:"Microsoft YaHei",sans-serif}.foot{padding:10px 13px;color:var(--muted)}output{display:block;padding:11px 13px;min-height:44px;background:#eff8fa;border-top:1px solid var(--line);color:#104a60}output.error{background:#fff1ed;color:#8d2e1d}
 aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10px}label{display:grid;gap:3px;color:var(--muted);font-size:.86rem}input:not([type=file]){padding:5px 7px;border:1px solid var(--line);border-radius:4px;color:var(--ink);width:100%;min-width:0;background:white}.pair,#fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}#fields{margin-bottom:10px}ol{padding:0;margin:0;list-style:none;display:grid;gap:5px}li{display:grid;grid-template-columns:1fr auto auto;gap:3px}li button{text-align:left;padding:5px 8px}li button.current{background:#dbeff4}small{display:block;color:var(--muted)}#placement{margin:8px 0;color:#155a74}.guide-toggle{display:flex;gap:7px;align-items:center;background:#eaf5f7;padding:6px 9px;border-radius:4px}.guide-toggle input{width:auto!important}.plot .invalid{stroke:#ffae93!important}.rules{font-size:.82rem;color:var(--muted)}.rules a{display:inline-block;margin-top:6px}.legend span{display:inline-block;margin-right:14px}.legend .route{color:#08745d}
+#grid-panel .pair{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+#grid-panel button{width:100%;margin:10px 0 6px}
+#grid-panel label{min-width:0}
+#grid-result{color:var(--accent);margin-top:4px}
 @media(max-width:920px){.workspace{grid-template-columns:minmax(0,1fr) 255px}}
 @media(max-width:720px){.workspace{display:block}aside{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.plot svg{height:430px}}
 #gate-small[aria-pressed=true],#gate-medium[aria-pressed=true]{color:#074e4e;background:#dcf7ef;border-color:#489884}
@@ -31,16 +35,29 @@ aside{display:grid;gap:12px}aside section{padding:13px}aside h2{margin-bottom:10
 <button data-tool="cylinder" aria-pressed="false">＋ 白色圆柱</button><button data-tool="gate" aria-pressed="false">＋ 电磁门</button>
 </div>
 <div class="plot"><svg id="board" role="group" aria-label="米制场地俯视编辑区"></svg></div>
-<p class="foot legend"><span>深色开放地面 · 无白道与引导线</span><span>白条 · 门体</span><span>虚圈 · 圆柱限制区</span><span>虚框 · 发车检查区</span></p>
+<p class="foot legend"><span>深色开放地面 · 无白道与引导线</span><span>白条 · 门体</span><span>网纹 · 网格地</span><span>虚圈 · 白柱外缘限制区</span><span>虚框 · 发车检查区</span></p>
 <output id="status" aria-live="polite">拖动元素移动。选中后，圆手柄转向，方手柄调整尺寸。</output>
 </section>
 <aside>
 <section class="card"><h2>门洞净空</h2><div class="pair"><button id="gate-small" aria-pressed="false">小门 270 mm</button><button id="gate-medium" aria-pressed="false">中门 360 mm</button></div><small id="map-scope" aria-live="polite"></small></section>
+<section class="card" id="grid-panel">
+<h2>网格地</h2>
+<small>原板 50 × 33 cm，孔径约 4–10 mm。点「＋ 栅格地」放整板，选中后可改长宽和孔径。</small>
+<div class="pair">
+<label>块数<input id="grid-count" type="number" min="1" max="31" step="1" value="4"></label>
+<label>铺设种子<input id="grid-seed" type="number" min="0" max="2147483647" step="1" placeholder="留空随机"></label>
+</div>
+<button id="scatter-grid" class="primary">随机裁剪并铺设</button>
+<small>仅替换网格，可撤销。输入相同种子和块数可复现布局。</small>
+<small id="grid-result" role="status"></small>
+</section>
+<section class="card"><h2 id="selection">元素属性</h2><small id="hint">点击场地上的元素，或点击下方的门。</small><small id="placement" hidden></small><div id="fields"></div><button id="remove" hidden>删除选中元素</button></section>
 <section class="card"><h2>插件信息</h2><label>插件 ID<input id="plugin-id" maxlength="48"></label><label>插件名称<input id="plugin-name" maxlength="60"></label><small>不同 ID 可在本体中保存为不同场地插件。</small></section>
 <section class="card"><h2>场地尺寸</h2><label>名称<input id="map-name" maxlength="60"></label><div class="pair"><label>长（m）<input id="width" type="number" min="2" max="4" step="0.01"></label><label>宽（m）<input id="height" type="number" min="2" max="4" step="0.01"></label></div></section>
-<section class="card"><h2 id="selection">元素属性</h2><small id="hint">点击场地上的元素，或点击下方的门。</small><small id="placement" hidden></small><div id="fields"></div><button id="remove" hidden>删除选中元素</button></section>
 <section class="card"><h2>门的编号</h2><ol id="order"></ol><small>修改 G 编号后，试车页将按新编号解析路线。实际穿门次序由抽签决定。</small></section>
-<section class="card rules"><h2>场地检查</h2><p>边长 2–4 m。门体外缘到场边至少 50 cm。圆柱全体位于门中心 50 cm 以外。矮丘直径 25 cm、高 1.5 cm，栅格孔径 4–10 mm。白色圆柱统一为直径 20 cm、高 20 cm。</p><p>组别问答指定小门，净空 270 × 270 mm。中门 360 × 360 mm 供兼容练习。Godot 按底座进深 160 mm、最高 4 mm 的缓坡检查摆放和通行。门间不额外限距，要求门体不重叠。</p>
+<section class="card rules"><h2>场地检查</h2><p>边长 2–4 m。门体外缘到场边至少 50 cm。细则图 1.2.4 标明白色圆柱直径 20 cm、高 20 cm。插件保守判定为柱外缘距各门中心至少 50 cm，即柱心距门中心至少 60 cm。</p>
+<p>矮丘直径 25 cm、高 1.5 cm。网格地可裁剪或拼铺，细则未规定板厚、网格区的固定大小，也未要求矮丘和网格与门保持白柱的退距。</p>
+<p>组别问答指定小门，净空 270 × 270 mm。中门 360 × 360 mm 供兼容练习。Godot 按底座进深 160 mm、最高 4 mm 的缓坡检查摆放和通行。门间不额外限距，要求门体不重叠。</p>
 <p>规则赛使用 3–10 扇门。起跑时从预排路线抽签，同一扇门可多次出现。首次激励起表，末次有效穿门熄灯停表。连续误穿从第二次起每次加 30 s。</p>
 <p>新手防错开启时，位置吸附 1 cm，朝向吸附 5°。高级编辑可暂存冲突，导出前仍需修正。场地文件只保存布局，路线及车模请在试车页保存整套配置。</p>
 <p>原版宿主仅接受 1–8 扇门、净宽至少 350 mm，沿用宿主的车辆与判定。小门、9–10 门请直接点「Godot 试车」，或导出专用场地文件再导入此编辑器。</p>
@@ -129,6 +146,9 @@ function showClearance(){
   const o=element(selected),p=$('placement');
   p.hidden=!o;if(!o)return;
   const message=['最近场边 '+cm(edgeGap(o))];
+  if(o.type==='cylinder')message.unshift('直径 20 cm，高 20 cm。保守判定按外缘量距');
+  if(o.type==='grid')message.unshift(cm(o.length)+' × '+cm(o.width)+'，孔径 '+round(o.pitch*1000)+' mm');
+  if(o.type==='grid'||o.type==='bump')message.push('无白柱的 50 cm 退距要求');
   const candidates=layout.objects.filter(item=>item.type==='gate'&&item.id!==o.id);
   if(candidates.length&&(o.type==='gate'||o.type==='cylinder')){
     const nearest=candidates.map(item=>[Math.hypot(item.x-o.x,item.y-o.y)-(o.type==='cylinder'?o.radius:0),item]).sort((a,b)=>a[0]-b[0])[0];
@@ -138,6 +158,7 @@ function showClearance(){
 }
 function snapshot(){return {layout:structuredClone(layout),pluginIdentity:{...pluginIdentity},points,selected,issues:new Set(placements().map(i=>i.text))};}
 function restore(old){
+  $('grid-result').textContent='';
   layout=old.layout;pluginIdentity=old.pluginIdentity;points=old.points;selected=old.selected;
   $('map-name').value=layout.name;$('width').value=layout.width;$('height').value=layout.height;
   $('plugin-id').value=pluginIdentity.id;$('plugin-name').value=pluginIdentity.name??layout.name;
@@ -247,7 +268,10 @@ function graphic(o,invalid) {
   const focus=checked?`<rect x="${-rx-5}" y="${-ry-5}" width="${2*rx+10}" height="${2*ry+10}" rx="4" fill="none" stroke="#ffdb85" stroke-dasharray="3 3" pointer-events="none"/>${handles}${rotation}`:'';
   const warning=invalid?`<ellipse class="invalid" rx="${rx+8}" ry="${ry+8}" fill="none" stroke-width="2" pointer-events="none"/>`:'';
   const label=type==='gate'?'G'+gateNumber(id):types[type];
-  return `<g data-id="${id}" transform="translate(${o.x*S} ${(layout.height-o.y)*S})"><g transform="rotate(${-angle})">${mark}${warning}${focus}</g><text class="obj-name" x="0" y="${-Math.max(rx,ry)-9}" text-anchor="middle">${label}</text></g>`;
+  const caption=type==='grid'&&layout.objects.some(t=>t.type==='grid'&&t.id!==id)
+    ? `<title>${label} · ${cm(o.length)} × ${cm(o.width)} · ${round(o.pitch*1000)} mm</title>`
+    : `<text class="obj-name" x="0" y="${-Math.max(rx,ry)-9}" text-anchor="middle">${label}</text>`;
+  return `<g data-id="${id}" transform="translate(${o.x*S} ${(layout.height-o.y)*S})"><g transform="rotate(${-angle})">${mark}${warning}${focus}</g>${caption}</g>`;
 }
 function form() {
   const o=element(selected);
@@ -290,10 +314,43 @@ function list() {
 }
 function select(id) { selected=id;redraw();form();list(); }
 function changed() {
+  $('grid-result').textContent='';
   points=[];
   const issue=placements()[0];
   gateControls();feedback(issue?.text||'摆放距离校验通过。可导出或直接试车。',Boolean(issue));
 }
+$('scatter-grid').addEventListener('click',()=>{
+  const fixed=layout.objects.filter(o=>o.type!=='grid'),limit=32-fixed.length;
+  const count=$('grid-count').valueAsNumber,seedInput=$('grid-seed');
+  const report=message=>{$('grid-result').textContent=message;feedback(message,true);};
+  if(!limit)return report('场地已满，请先删除一个元素。');
+  if(!Number.isInteger(count)||count<1||count>limit)return report('请输入正整数，当前场地最多可铺 '+limit+' 块。');
+  if(!seedInput.validity.valid)return report('铺设种子须为 0–2147483647 的整数，也可留空。');
+  const seed=seedInput.value===''?crypto.getRandomValues(new Uint32Array(1))[0]>>>1:seedInput.valueAsNumber;
+  let state=seed;
+  const pick=(lo,hi)=>{
+    state=(Math.imul(1664525,state)+1013904223)>>>0;
+    return lo+Math.floor((hi-lo+1)*state/4294967296);
+  };
+  const ids=new Set(fixed.map(o=>o.id)),cuts=[];
+  // Keep the generator's pieces distinct. Manual placement can cross a gate.
+  const occupied=fixed.map(o=>footprint(o)?o:{...o,type:'grid',angle:0,length:2*(o.radius??.13),width:2*(o.radius??.13)});
+  let id=1;
+  for(let attempt=0;cuts.length<count&&attempt<count*250;attempt++){
+    const tile={type:'grid',x:pick(0,Math.floor(layout.width*100))/100,y:pick(0,Math.floor(layout.height*100))/100,
+      angle:pick(0,179),length:pick(10,50)/100,width:pick(10,33)/100,pitch:pick(4,10)/1000};
+    if(edgeGap(tile)<-eps||occupied.some(o=>gateOverlap(o,tile)))continue;
+    while(ids.has('grid-'+id))id++;
+    tile.id='grid-'+id++;cuts.push(tile);occupied.push(tile);
+  }
+  if(cuts.length<count)return report('剩余空间放不下这些裁片。请减少块数或换种子，原布局已保留。');
+  const old=snapshot();
+  layout.objects=[...fixed,...cuts];
+  if(commit(old)){
+    setTool('');select(cuts[0].id);
+    $('grid-result').textContent='已铺 '+count+' 块，种子 '+seed+'。';
+  }
+});
 function setTool(kind) {
   tool=kind;
   document.querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tool===kind)));
@@ -403,7 +460,8 @@ function importedMap(raw) {
   if(raw?.version!==1||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>60||!['width','height'].every(k=>Number.isFinite(raw[k])&&raw[k]>=2&&raw[k]<=4)||!Array.isArray(raw.objects)||raw.objects.length<1||raw.objects.length>32||!Array.isArray(raw.gate_order))throw Error('请选择此编辑器导出的版本 1 场地图。');
   const objects=raw.objects.map(o=>{
     if(!o||!validId(o.id)||!Object.hasOwn(types,o.type))throw Error('地图含无效元素。');
-    if(o.type==='cylinder')o={...o,...presets.cylinder};
+    if(o.type==='cylinder'&&(o.radius!==presets.cylinder.radius||o.height!==presets.cylinder.height))
+      throw Error('白色圆柱须为直径 20 cm、高 20 cm。非标柱请在物理试跑的训练模式中调校。原场地已保留。');
     const keys=['x','y',...Object.keys(o.type==='start'?{angle:0}:presets[o.type])];
     if(!keys.every(key=>Number.isFinite(o[key])&&Math.abs(o[key])<=360))throw Error('地图含无效数值。');
     return {id:o.id,type:o.type,...Object.fromEntries(keys.map(key=>[key,o[key]]))};

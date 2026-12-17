@@ -61,7 +61,7 @@ def check(path):
                         # Generic examples in third-party libraries are expected. Stop on actual build paths.
                         if ('Documents'+chr(92)+'Codex').encode(encoding).lower() in data.lower():raise ValueError(name)
         cfg=json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))
-        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.3.0')
+        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.3.1')
         for short in ['NeedleMini_SW.zip','NeedleMini_SDK.zip']:
             data=z.read('models/'+short)
             with ZipFile(io.BytesIO(data)) as a:
@@ -73,6 +73,14 @@ def check(path):
             gates=[g for g in a['map']['objects'] if g['type']=='gate']
             assert len(gates)==3 and all(g['width']==g['height']==.27 for g in gates)
             assert a['policy']['routeMode']=='practice' and a['policy']['beamMm']==10
+            raw=z.read('models/NeedleMini/'+mode+'.nmc')
+            end=8+int.from_bytes(raw[4:8],'little')
+            header=json.loads(raw[8:end])
+            assert header['cfg']==a and header['hash']==sha(raw[end:])
+            if mode=='ANALOG_VIDEO':assert a['camera']['palWidth']==320
+            objects=a['map']['objects']
+            assert [(o['length'],o['width'],o['pitch']) for o in objects if o['type']=='grid']==[(.50,.33,.008)]
+            assert [(o['radius'],o['height']) for o in objects if o['type']=='cylinder']==[(.10,.20)]*2
             assert a['physics']['driveAxle']=='rear'
             assert len(a['devices'])==16 and len({d['kind'] for d in a['devices']})==7
             print(mode,'16 ports / 7 classes',a['car']['mass'],'kg')

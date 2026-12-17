@@ -1,5 +1,5 @@
 import {$,$$,set,num,states,kinds,quality,esc,dialog,kv,download,csv,choice} from './common.js'
-import {clamp} from './geometry.js'
+import {clamp,palSize} from './geometry.js'
 
 function coilChart(z){
  const cv=$('#coil-wave'),btn=$('#coil-save')
@@ -103,7 +103,7 @@ export class Telemetry {
   set('#eye-name',this.line?(this.short?'TSL1401 线阵':'线阵 CCD'):'模拟视频 · PAL')
   set('#cam-clock',num(cfg.camera.clockHz*1e-6,4).replace(/\.?0+$/,'')+' MHz')
   set('[data-camera="CCD_LINE"]',this.short?'128 点线阵':'线阵 CCD')
-  set('#eye-shape',this.line?(this.short?'128':'1,500')+' 像元 · 200 行/s':'320 × 240 · 25 帧/s')
+  set('#eye-shape',this.line?(this.short?'128':'1,500')+' 像元 · 200 行/s':palSize(cfg.camera.palWidth??320)+' · 25 帧/s')
   $('#scope-box').classList.toggle('pal',!this.line)
   $('#coils').innerHTML=this.magIDs.map(id=>'<div class="meter"><span>'+esc(id)+'</span><div class="bar"><i></i></div><b>—</b></div>').join('')||'<small>未设置电磁通道</small>'
   this.coils=$$('.meter',$('#coils')).map(x=>[$('i',x),$('b',x)])
@@ -167,9 +167,10 @@ export class Telemetry {
       ctx.fillStyle='#8be1c8';ctx.fillRect(0,h-3,w,3)
      }
    }else if(this.pixels){
-     const scale=Math.min(w/320,h/240)
+     const scale=Math.min(w/this.pic.width,h/this.pic.height)
+     const pw=this.pic.width*scale,ph=this.pic.height*scale
      ctx.imageSmoothingEnabled=false
-     ctx.drawImage(this.pic,(w-320*scale)/2,(h-240*scale)/2,320*scale,240*scale)
+     ctx.drawImage(this.pic,(w-pw)/2,(h-ph)/2,pw,ph)
    }
  }
  redraw(){
@@ -203,12 +204,14 @@ export class Telemetry {
         c.drawImage(this.row,0,-1);c.putImageData(a,0,95);this.rows++
        }
       }else{
-       const small=bytes.length===4800,w=small?80:320,h=small?60:240
+       // Indexed replay frames keep the legacy thumbnail, regardless of capture size.
+       const w=bytes.length===4800?80:bytes.length===19200?160:320,h=w*3/4
+       set('#eye-shape',o.image?palSize(w)+' · 25 帧/s':'回放缩略图 · 80 × 60')
        if(this.pic.width!==w)this.pic=chart(w,h)
        const c=this.pic.getContext('2d'),img=c.createImageData(w,h),rgb=read(o.rgb)
        for(let j=0;j<bytes.length;j++){
         const p=j*4
-        if(rgb){img.data[p]=rgb[3*j];img.data[p+1]=rgb[3*j+1];img.data[p+2]=rgb[3*j+2]}
+        if(rgb?.length===bytes.length*3){img.data[p]=rgb[3*j];img.data[p+1]=rgb[3*j+1];img.data[p+2]=rgb[3*j+2]}
         else img.data[p]=img.data[p+1]=img.data[p+2]=bytes[j]
         img.data[p+3]=255
        }
@@ -264,8 +267,8 @@ export class Telemetry {
  enlarge(){
    const d=this.cfg.camera,L=this.line
    const body=dialog(L?(this.short?'TSL1401CL 读出':'CCD 线阵读出'):'PAL 模拟采集',choice('probe','视觉通道',Object.fromEntries(this.cameraIDs.map(id=>[id,id])),this.eyeID)+'<div id="large-scope"><canvas id="large-eye" width="1500" height="690"></canvas></div><div id="signal-box"><canvas id="signal" width="1600" height="242"></canvas></div><p id="wave-caption"></p>'+
-     '<p>'+(this.short?'上方为 128 点阵列及最近 96 次刷新，下方为 128 个有效采样。第 129 拍输出转为高阻，不作为像元。':L?'上方为 1,500 点灰度和最近 96 次屏幕刷新的行堆叠。下方为 32 个前导、1,500 个有效和 14 个尾随采样。屏幕会抽行，全量样本保存在记录中。':'上方为场配对后的图像，下方为第 120 行的亮度与同步波形。彩色选项提供单独的 RGB 数据。模型不解调真实色副载波。')+'</p><hr>'+
-     kv({'车端采样时钟':d.clockHz/1e6+' MHz','正公差上界':num(Math.max(d.driveHz,d.clockHz)*(1+d.ppm*1e-6)/1e6,6)+' MHz','数据格式':this.short?'TSL_Y8 / 128 × 1':L?'CCD_Y8 / 1500 × 1':'PAL_Y8 / 320 × 240 · 80 × 60','积分取样窗口':num((this.short?5-18000/d.clockHz:d.exposure)*d.blur,3)+' ms','单次读出':L?num((this.short?129:1546)/d.clockHz*1000,3)+' ms':'625 行 · 50 场/s'})+
+     '<p>'+(this.short?'上方为 128 点阵列及最近 96 次刷新，下方为 128 个有效采样。第 129 拍输出转为高阻，不作为像元。':L?'上方为 1,500 点灰度和最近 96 次屏幕刷新的行堆叠。下方为 32 个前导、1,500 个有效和 14 个尾随采样。屏幕会抽行，全量样本保存在记录中。':'上方显示两场配对后的输出。下方为降采样前第 120 行的亮度与同步波形。彩色选项提供单独的 RGB 数据。模型不解调真实色副载波。')+'</p><hr>'+
+     kv({'车端采样时钟':d.clockHz/1e6+' MHz','正公差上界':num(Math.max(d.driveHz,d.clockHz)*(1+d.ppm*1e-6)/1e6,6)+' MHz','数据格式':this.short?'TSL_Y8 / 128 × 1':L?'CCD_Y8 / 1500 × 1':'PAL_Y8 / '+palSize(d.palWidth??320)+' · 兼容输出 80 × 60','积分取样窗口':num((this.short?5-18000/d.clockHz:d.exposure)*d.blur,3)+' ms','单次读出':L?num((this.short?129:1546)/d.clockHz*1000,3)+' ms':'625 行 · 50 场/s'})+
      '<div class="actions"><button id="save-sample">保存当前波形 CSV</button></div>',true)
    $('select',body).onchange=e=>{this.eyeID=e.target.value;this.rows=0;this.seq=0;this.pixels=null;this.wave=null;this.row.getContext('2d').clearRect(0,0,1500,96);if(this.frame)this.update(this.frame,true)}
    $('#save-sample').onclick=()=>download(this.eyeID+'-wave.csv',csv([['clock_index','time_us','level_u8'],...Array.from(this.wave,(x,i)=>[i,i*1e6/d.clockHz,x])]),'text/csv')

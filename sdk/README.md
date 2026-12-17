@@ -9,7 +9,7 @@ Windows x64 完整包内置 Godot、Python 和 C/C++ 编译器。在「场地工
 |kind|默认 ID 或功能|读数|
 |---|---|---|
 |mag|coilL、coilR 等|data 首项为 ADC。开启同步检波时 aux 前 8 项为载频、采样频率、起点、直流、I、Q、相位与饱和标志，其后为原始 64 点|
-|camera|eye|image 为逐行灰度字节。CCD 为 1500×1，实验线阵为 128×1。PAL 为 320×240，tiny 为 80×60，rgb 是测试图，wave 为采样波形|
+|camera|eye|image 为逐行灰度字节。CCD 为 1500×1，实验线阵为 128×1。PAL 可选 80×60、160×120、320×240，tiny 固定 80×60，rgb 为可选同尺寸三通道测试图，wave 为采样波形|
 |photo|反射阵列|ADC、滞回逻辑量、环境基线|
 |tof|tof|data 按行存 mm，quality 按区标记。开启双回波时第二平面紧随第一平面，空值不可当作零距离|
 |imu|imu|陀螺 °/s 三轴，随后加速度 g 三轴。九轴追加磁场 µT。仅加速度配置以 aux 首项 2 标识|

@@ -4,7 +4,10 @@ export const rad=Math.PI/180
 export const clamp=(a,l,h)=>Math.min(h,Math.max(l,a))
 export const finite=(a,l,h,label)=>{if(!Number.isFinite(a)||a<l||a>h)throw new Error(label+' 应在 '+l+' 到 '+h+' 之间');return a}
 export function clockOK(hz,ppm=0){return Number.isFinite(hz)&&Number.isFinite(ppm)&&hz>0&&ppm>=0&&hz*(1+ppm*1e-6)<=30000000}
+export const palWidths=[80,160,320]
+export const palSize=width=>width+' × '+(width*3/4)
 export function validateCamera(c){
+  if(c.kind==='ANALOG_VIDEO'&&c.palWidth!==undefined&&!palWidths.includes(c.palWidth))throw Error('PAL 输出请选择 80 × 60、160 × 120 或 320 × 240')
   finite(c.ppm,0,10000,'时钟公差')
   if(!clockOK(c.clockHz,c.ppm)||!clockOK(c.driveHz,c.ppm))throw new Error('计入正公差后，车端采集时钟不得超过 30 MHz')
   if(c.shortLine!=null&&typeof c.shortLine!=='boolean')throw Error('线阵接口开关格式错误')
@@ -33,6 +36,7 @@ export function setCompetition(c,on){
 export function validateConfig(c){
  if(!c||!c.camera||!c.policy||!c.map||!c.car||!c.physics||!Array.isArray(c.devices))throw new Error('车模数据不完整')
  c.camera.shortLine??=false
+ if(c.camera.kind==='ANALOG_VIDEO'&&c.camera.palWidth===undefined)c.camera.palWidth=320
  validateCamera(c.camera)
  for(const k of ['competition','legacy','training','stopOnContact'])if(typeof c.policy[k]!=='boolean')throw Error('规则开关格式错误 '+k)
  if(c.policy.competition&&c.policy.legacy)throw Error('竞赛预设不能同时启用旧版判罚')
@@ -198,7 +202,7 @@ export function pushTrack(){
   {id:'start',type:'start',x:.52,y:1.5,angle:0},
   {id:'gate-1',type:'gate',x:2.93,y:1.5,angle:0,width:.27,height:.27},
   {id:'cylinder-1',type:'cylinder',x:1.12,y:1.5,radius:.1,height:.2,angle:0},
-  {id:'grid-1',type:'grid',x:1.95,y:1.5,length:.5,width:.36,pitch:.008,angle:0},
+  {id:'grid-1',type:'grid',x:1.95,y:1.5,length:.5,width:.33,pitch:.008,angle:0},
   {id:'bump-1',type:'bump',x:2.38,y:.84,radius:.125,height:.015,angle:0}
  ]}
 }

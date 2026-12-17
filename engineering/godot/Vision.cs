@@ -39,12 +39,18 @@ public sealed class Vision {
   }
  }
  public void Reset(){hasFirst=false;first=-1;image=null;rgb=null;}
- public static byte[] Preview(byte[] luma){
-  byte[] t=new byte[4800];
-  for(int y=0;y<60;y++)for(int x=0;x<80;x++){
-   int sum=0,i=y*1280+x*4;
-   for(int j=0;j<4;j++,i+=320)sum+=luma[i]+luma[i+1]+luma[i+2]+luma[i+3];
-   t[y*80+x]=(byte)((sum+8)/16);
+ // Decimate the paired fields, so field timing, field of view, waveform and
+ // the legacy thumbnail remain independent of the controller's output size.
+ static byte[] Raster(byte[] input,int width,int channels){
+  if(input==null||width==320)return input;
+  int factor=320/width,area=factor*factor,height=240/factor;
+  byte[] t=new byte[width*height*channels];
+  int dest=0;
+  for(int y=0;y<height;y++)for(int x=0;x<width;x++)for(int c=0;c<channels;c++){
+   int sum=0,start=(y*320+x)*factor*channels+c;
+   for(int j=0;j<factor;j++,start+=320*channels)
+     for(int i=0;i<factor;i++)sum+=input[start+i*channels];
+   t[dest++]=(byte)((sum+area/2)/area);
   }
   return t;
  }
@@ -157,9 +163,12 @@ public sealed class Vision {
     Array.Copy(image,0,raw,spec.shortLine?0:Lead,w); // dark reference and dummy clocks are outside the effective line
    }else raw=PalWave(120);
    completed++;
-   var z=new Observation{width=w,height=h,pixels=image,colors=rgb,raw=raw,preview=line?null:Preview(image),
+   int width=line?w:spec.palWidth,height=line?h:width*3/4;
+   byte[] tiny=line?null:Raster(image,80,1);
+   var z=new Observation{width=width,height=height,pixels=line?image:width==80?tiny:Raster(image,width,1),
+    colors=line?null:Raster(rgb,width,3),raw=raw,preview=tiny,
     encoding=line?(spec.shortLine?"TSL_Y8":"CCD_Y8"):"PAL_Y8",valid=true,status="ok",
-    data=new double[]{w,h,saturation,completed,fields},
+    data=new double[]{width,height,saturation,completed,fields},
     aux=line?new double[]{spec.clockHz,spec.driveHz,now-spec.Integration,now,now+spec.ReadClocks/spec.clockHz,spec.shortLine?0:Lead,w,spec.shortLine?0:Trail,spec.shortLine?2.0:1.0,Shutter,Taps}:
       new double[]{spec.clockHz,spec.driveHz,first-.02,first,now,625,50,25,PalLength,PalStart,PalVideo,0,1,Shutter,Taps},
     quality=new[]{saturation>0?1:0}};

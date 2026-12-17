@@ -1,7 +1,7 @@
 import {setCourseRules,eligible,preserveDraw,freshSeed,fieldPractice,exerciseNames} from './rules.js'
 import {setupHeat,saveHeat} from './heats.js'
 import {$,$$,esc,icons,icon,str,set,num,time,download,saveJson,dialog,notify,local,Local,safe,error,closeDialog} from './common.js'
-import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack} from './geometry.js'
+import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack,palWidths,palSize} from './geometry.js'
 import {Vehicle,packModel} from './vehicle.js'
 import {Stage} from './view.js'
 import {Telemetry} from './telemetry.js'
@@ -56,6 +56,13 @@ class Studio {
    this.stage.onPick=key=>this.selectPart(key)
    for(const b of $$('[data-view]'))b.onclick=()=>this.stage.viewpoint(b.dataset.view)
    for(const b of $$('[data-camera]'))b.onclick=safe(()=>this.camera(b.dataset.camera))
+   $('#pal-res').oninput=()=>this.palControls()
+   $('#apply-pal').onclick=safe(async()=>{
+     if(this.replay||this.cfg.camera.kind!=='ANALOG_VIDEO')return
+     const next=clone(this.cfg)
+     next.camera.palWidth=palWidths[$('#pal-res').valueAsNumber]
+     await this.apply(next,'PAL 已切换为 '+palSize(next.camera.palWidth)+'，试跑已复位')
+   })
    for(const b of $$('[data-tab]'))b.onclick=safe(()=>this.tab(b.dataset.tab))
    $('#steer-scan').oninput=$('#explosion').oninput=()=>steer(this)
    $('#home-view').onclick=()=>{$('#steer-scan').value=0;$('#explosion').value=0;this.stage.resetView();steer(this)}
@@ -166,6 +173,9 @@ class Studio {
    this.model.fitRig(cfg.car)
    this.stage.load(cfg.map,this.model,cfg,this.replay?.legacyGates===true)
    this.monitor.clear(cfg)
+   $('#pal-output').hidden=cfg.camera.kind!=='ANALOG_VIDEO'
+   $('#pal-res').value=palWidths.indexOf(cfg.camera.palWidth??320)
+   this.palControls()
    if(this.course==='project'&&!$('#course option[value="project"]'))$('#course').add(new Option('导入的场地','project'))
    if(this.course!=='project')$('#course option[value="project"]')?.remove()
    $('#course').value=this.course;$('#controller').value=this.controller
@@ -230,8 +240,18 @@ class Studio {
    set('#engine',msg)
    $('#connect').title=this.loaded?(this.reply?.runner+' · 点击可重启引擎'):'点击连接物理引擎'
  }
+ palControls(){
+   if($('#pal-output').hidden)return
+   const slider=$('#pal-res'),width=palWidths[slider.valueAsNumber],label=palSize(width)
+   set('#pal-size',label)
+   slider.setAttribute('aria-valuetext',label)
+   slider.disabled=this.busy||!!this.replay
+   $('#apply-pal').disabled=slider.disabled||width===(this.cfg.camera.palWidth??320)
+   $$('.pal-stops span').forEach((span,i)=>span.classList.toggle('active',i===slider.valueAsNumber))
+ }
  buttons(){
    if(!this.cfg)return
+   this.palControls()
    const r=!!this.replay,b=this.busy,can=!!this.inspection
    $('#controller').disabled=$('#course').disabled=$('#race-setup').disabled=b||r
    const draw=this.cfg.policy.routeMode==='draw'
@@ -637,6 +657,7 @@ class Studio {
     if(e.target.closest('select,textarea,input:not([type="range"])'))return
     const key=keyset[e.code]
     if(!key)return
+    if(e.target.id==='pal-res'&&e.code.startsWith('Arrow')&&(down||!this.keys.has(key)))return
     e.preventDefault()
     if(e.repeat)return
     if(down)this.keys.add(key);else this.keys.delete(key)

@@ -25,7 +25,8 @@ public static class RouteBook {
    for(int j=0;j<posts.Length;j++)for(int i=0;i<j;i++)
      Num.Require((posts[i].Pos-posts[j].Pos).Len>=posts[i].radius+posts[j].radius-Eps,"Overlapping cylinders");
    foreach(var item in field.objects){
-     if(item.type=="grid")Num.Finite(item.pitch,.004,.010,"Mesh pitch");
+     if(item.type=="cylinder")Num.Require(Math.Abs(item.radius-.10)<Eps&&Math.Abs(item.height-.20)<Eps&&Math.Abs(item.leanDeg)<Eps,"Use an upright 200 mm diameter, 200 mm high cylinder: "+item.id);
+     if(item.type=="grid")Num.Finite(item.pitch,.004,.010,"Mesh opening");
      if(item.type=="bump")Num.Require(Math.Abs(item.radius-.125)<Eps&&Math.Abs(item.height-.015)<Eps,"Use the nominal 250 x 15 mm practice hill");
      if(item.type=="bump"||item.type=="cylinder"||item.type=="grid"){
        double dx=item.radius,dy=dx;

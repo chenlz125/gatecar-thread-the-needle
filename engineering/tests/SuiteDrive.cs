@@ -112,8 +112,46 @@ partial class Suite {
    test=Course(3);test.map.objects[2].x=.59;Refused(test,"overlap");
    test=FixedHeat();test.map.objects.First(x=>x.type=="cylinder").y=1.60;Refused(test,"pillar clearance");
    test=FixedHeat();test.map.objects.First(x=>x.type=="grid").pitch=.011;Refused(test,"11 mm mesh");
+   test=FixedHeat();test.map.objects.First(x=>x.type=="cylinder").radius=.099;Refused(test,"198 mm cylinder diameter");
+   test=FixedHeat();test.map.objects.First(x=>x.type=="cylinder").height=.201;Refused(test,"201 mm cylinder height");
+   test=FixedHeat();
+   var first=test.map.objects.First(x=>x.type=="gate");
+   var hill=test.map.objects.First(x=>x.type=="bump");
+   var grid=test.map.objects.First(x=>x.type=="grid");
+   hill.x=first.x-.27;hill.y=first.y;
+   grid.x=first.x+.24;grid.y=first.y;grid.angle=27;grid.length=.23;grid.width=.16;
+   foreach(double opening in new[]{.004,.010}){grid.pitch=opening;test.Check();}
+   grid.width=.43;grid.length=.78;test.Check();
+   grid.pitch=.003;Refused(test,"3 mm mesh");
+   grid.pitch=.008;
+   var post=test.map.objects.First(x=>x.type=="cylinder");
+   post.x=first.x;post.y=first.y+.6;test.Check();
+   post.y-=.001;Refused(test,"499 mm to outer edge");
+   post.y+=.001;post.leanDeg=15;Refused(test,"draw starts upright");
    test=FixedHeat();test.policy.beamMm=8;Refused(test,"low beam");
-   Note("3 to 10 gates, exact 500 mm boundary, rotated outline and cylinder exclusion");
+   Note("3 to 10 gates, 200 mm diameter and height, 500/499 mm outer clearance, near-gate hills and cut or joined grids");
+ }
+ static void MeshOpenings(){
+   foreach(double opening in new[]{.004,.008,.010}){
+     var cfg=FixedHeat();
+     var panel=cfg.map.objects.First(x=>x.type=="grid");
+     panel.pitch=opening;panel.angle=31;
+     var scene=new Optics(new Field(cfg.map));
+     foreach(var axis in new[]{panel.F,panel.F.P}){
+       foreach(int sign in new[]{-1,1}){
+         var centre=panel.Pos;
+         double Light(double offset){
+           var p=centre+axis*(sign*offset);
+           var hit=scene.Cast(new V3(p.x,p.y,.08),new V3(0,0,-1),.12);
+           Near(hit.t,.08,1e-9,"no artificial mesh step");
+           return hit.rho;
+         }
+         double half=opening/2;
+         Require(Light(half-.00001)==Light(0)&&Light(0)<Light(half+.00001),"clear mesh width on each side of the centre");
+       }
+     }
+   }
+   Note("rotated mesh, 4/8/10 mm clear opening, no added step");
  }
  static void RollingEnvelope(){
    var c=FixedHeat();var car=Still(c);car.x=.31;car.y=.3;

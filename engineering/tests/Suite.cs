@@ -613,6 +613,29 @@ partial class Suite {
    Near(snap.camera.axes.x.x,-Math.Cos(.01),1e-8,"historical orientation");
    Note("1 ms integration, {0} samples, {1} mixed edge pixels, max luma deviation {2}, static unchanged, relative motion and stop match",steps,mixed,worst);
  }
+ static void PalOutput(){
+   var c=Flat();var d=D(c,"eye");var e=Empty(c);
+   e.panels=new[]{Plate(d,c,1,1,0xe24d25,.217,.196,.14,-.06)};
+   var baseline=Observe(c,d,e);
+   foreach(int width in new[]{80,160,320}){
+     c.camera.palWidth=width;
+     c.Check();
+     var o=Observe(c,d,e);
+     int h=width*3/4,block=320/width;
+     Require(o.width==width&&o.height==h&&o.data[0]==width&&o.data[1]==h,"selected PAL output dimensions");
+     Require(o.pixels.Length==width*h&&o.colors.Length==width*h*3,"gray and RGB payloads");
+     Require(o.preview.SequenceEqual(baseline.preview)&&o.raw.SequenceEqual(baseline.raw)&&o.aux.SequenceEqual(baseline.aux),"legacy image, line waveform and timing");
+     if(width==80)Require(o.pixels.SequenceEqual(o.preview),"80 output equals compatible thumbnail");
+     for(int y=0;y<h;y++)for(int x=0;x<width;x++){
+       int sum=0;
+       for(int j=y*block;j<(y+1)*block;j++)for(int i=x*block;i<(x+1)*block;i++)sum+=baseline.pixels[j*320+i];
+       Require(o.pixels[y*width+x]==Math.Round(sum/(double)(block*block),MidpointRounding.AwayFromZero),"full-view area average");
+     }
+   }
+   c.camera.palWidth=120;
+   try{c.Check();}catch(ArgumentException){Note("80/160/320 PAL outputs, unchanged 27 MHz waveform, 80 x 60 compatibility");return;}
+   throw new Exception("unexpected PAL width accepted");
+ }
  static void Camera(){
    var c=Flat();var e=Empty(c);var d=D(c,"eye");bool line=c.camera.Line;
    var m=Place(d,c);var pose=Still(c);var clock=c.camera;
@@ -722,6 +745,8 @@ partial class Suite {
    System.Threading.Thread.CurrentThread.CurrentCulture=System.Globalization.CultureInfo.InvariantCulture;
    foreach(string v in new[]{"CCD_LINE","ANALOG_VIDEO"}){
     mode=v;BeginLog();
+    Test("R22-11",MeshOpenings);
+    if(v=="ANALOG_VIDEO")Test("PAL-OUT",PalOutput);
     if(args.Contains("--rules")){Test("R22-01",StandardGates);Test("R22-02",RepeatedRoute);Test("R22-03",RouteDraw);Test("R22-04",TimedRoute);Test("R22-05",GateBeams);Test("R22-06",FieldRules);Test("R22-07",RollingEnvelope);Test("R22-08",DriveAxles);Test("R22-09",FrameFinish);Test("R22-10",ExitProbe);EndLog();continue;}
     Test("P1-02",Legacy);
     Test("P1-03 P1-04",RefereeTest);

@@ -40,6 +40,7 @@ function checkField(map){
   if(g&&(!near(item.height,item.width)||![.27,.36].some(w=>near(w,item.width))))throw Error(id+' 请用 270 或 360 mm 方形净空')
   if(g&&gap<.5-1e-8)throw Error(id+' 门体外缘离场边不足 50 cm')
   if(gap< -1e-8)throw Error(id+' 超出场地')
+  if(type==='cylinder'&&(!near(item.radius,.10)||!near(item.height,.20)||!near(item.leanDeg??0,0)))throw Error(id+' 规则赛请直立放置直径 20 cm、高 20 cm 的白色圆柱。调整初倾或尺寸请切换到训练。')
   if(type==='bump'&&(!near(item.radius,.125)||!near(item.height,.015)))throw Error(id+' 请用标称直径 250 mm、高 15 mm 的矮丘')
   if(type==='grid'&&!(item.pitch>=.004&&item.pitch<=.01))throw Error(id+' 栅格孔径应为 4–10 mm')
  }
@@ -108,6 +109,6 @@ export function fieldPractice(kind){
  const objects=[{type:'start',id:'start',x:x(.40),y:1.5,angle:flip?180:0},
  ...[1.55,3.18].map((v,i)=>({type:'gate',id:'gate-'+(i+1),x:x(v),y:1.5,angle:0,width:.27,height:.27}))]
  if(['frontHill','rearHill','both'].includes(kind))objects.push({id:'hill',type:'bump',x:kind==='rearHill'?1.755:1.345,y:1.5,angle:0,radius:.125,height:.015})
- if(['frontGrid','rearGrid','both'].includes(kind))objects.push({id:'grid',type:'grid',x:kind==='frontGrid'?1.22:1.88,y:1.5,angle:0,length:.5,width:.35,pitch:.008})
+ if(['frontGrid','rearGrid','both'].includes(kind))objects.push({id:'grid',type:'grid',x:kind==='frontGrid'?1.22:1.88,y:1.5,angle:0,length:.5,width:.33,pitch:.008})
  return {environment:'open_field',width:4,height:3,name:'门区试验 · '+exerciseNames[kind],objects}
 }

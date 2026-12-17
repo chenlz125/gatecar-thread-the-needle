@@ -93,6 +93,26 @@ def qa(pw,endpoint,target,scratch,out,report):
         switched,_=click('[data-camera=ANALOG_VIDEO]')
         assert switched['policy']==cfg['policy'] and switched['physics']['driveAxle']=='all'
         expect(loc('#eye-name')).to_contain_text('PAL')
+        slider=loc('#pal-res')
+        expect(slider).to_have_value('2')
+        report['palWidths']=[]
+        for key,width in [('ArrowLeft',160),('End',320),('drag',80)]:
+            if key=='drag':
+                slider.scroll_into_view_if_needed()
+                box=slider.bounding_box()
+                y=box['y']+box['height']/2
+                page.mouse.move(box['x']+box['width']-8,y)
+                page.mouse.down()
+                page.mouse.move(box['x']+6,y,steps=18)
+                page.mouse.up()
+            else:slider.press(key)
+            expect(loc('#pal-size')).to_have_text(f'{width} × {width*3//4}')
+            actual('#pal-output')
+            changed,_=click('#apply-pal')
+            assert changed['camera']['palWidth']==width and changed['camera']['clockHz']==27000000
+            expect(loc('#eye-shape')).to_contain_text(f'{width} × {width*3//4}')
+            report['palWidths'].append(width)
+        shot('pal-80')
         loc('#gas').fill('0.7')
         assert await_click(page,f,'#go','run')['ok']
         expect(loc('#gates')).to_have_text('1 / 3',timeout=12000)
@@ -116,6 +136,8 @@ def qa(pw,endpoint,target,scratch,out,report):
         trace=fetch(page,loc,'#export-replay',out/'heat.nmr')
         loc('#import-replay').set_input_files(str(trace))
         expect(loc('#seek')).to_be_visible(timeout=20000)
+        expect(slider).to_be_disabled()
+        expect(slider).to_have_value('0')
         loc('#timeline').fill(str(heat['race']['stopTick']))
         expect(loc('#finish')).to_be_visible()
         expect(loc('#heat-report')).to_contain_text('G1 → G2 → G3')
@@ -154,10 +176,23 @@ def qa(pw,endpoint,target,scratch,out,report):
         editor.locator('#gate-small').click()
         expect(editor.locator('#apply-map')).to_be_disabled()
         expect(editor.locator('#map-scope')).to_contain_text('规则赛')
+        editor.locator('#grid-seed').fill('124')
+        editor.locator('#grid-count').fill('7')
+        editor.locator('#scatter-grid').click()
+        expect(editor.locator('#grid-result')).to_contain_text('已铺 7 块')
         shot('editor')
         cfg,r=load(lambda:editor.locator('#trial-map').click())
         assert all(g['width']==.27 for g in cfg['map']['objects'] if g['type']=='gate')
         assert cfg['policy']['routeMode']=='draw'
+        grids=[o for o in cfg['map']['objects'] if o['type']=='grid']
+        assert len(grids)==7 and all(o['width']<=.33 and o['length']<=.50 and .004<=o['pitch']<=.010 for o in grids)
+        loc('[data-tab=tune]').click()
+        loc('#cylinder-tests summary').click()
+        expect(loc('#cylinder-0 [name=radius]')).to_be_disabled()
+        expect(loc('#cylinder-0 [name=height]')).to_be_disabled()
+        expect(loc('#cylinder-0 [name=leanDeg]')).to_be_disabled()
+        shot('post-draw')
+        loc('[data-tab=live]').click()
         loc('#race-setup').click()
         loc('#route-lines').fill('G1 G3 G2 G1')
         cfg,r=click('#apply-heat')

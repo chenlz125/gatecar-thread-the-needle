@@ -225,7 +225,11 @@ public sealed class Optics {
         for(int j=0;j<field.grids.Length;j++){
           var m=field.grids[j];V2 uv=(new V2(x,y)-m.center).Local(m.axis);
           if(Math.Abs(uv.x)>m.length*.5||Math.Abs(uv.y)>m.width*.5)continue;
-          bool hole=(Math.Abs(uv.x)%m.pitch>m.pitch*.19)&&(Math.Abs(uv.y)%m.pitch>m.pitch*.19);
+          // The legacy pitch field stores clear opening width. The 13/64 rib
+          // fraction matches the view texture and is an optical approximation.
+          double period=m.pitch*(64.0/51.0),half=m.pitch*.5;
+          bool hole=Math.Abs(uv.x-Math.Round(uv.x/period)*period)<half
+                 && Math.Abs(uv.y-Math.Round(uv.y/period)*period)<half;
           h.surface=Surface.Mesh;h.rho=hole?.045:.28;h.color=hole?0x12161b:0x727c81;break;
         }
       }

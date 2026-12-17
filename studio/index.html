@@ -96,6 +96,14 @@
       </div>
       <div id="scope-box"><canvas id="scope" width="720" height="328"></canvas><span id="eye-empty">等待采样</span></div>
       <div class="caption"><span id="eye-shape">1500 像元</span><span id="eye-age">200 行/s</span></div>
+      <div id="pal-output" hidden>
+       <div class="pal-control">
+        <label for="pal-res">输出分辨率 <output id="pal-size" for="pal-res"></output></label>
+        <button id="apply-pal" type="button" class="plain">应用并复位</button>
+       </div>
+       <input type="range" id="pal-res" min="0" max="2" step="1" value="2" aria-label="PAL 输出分辨率">
+       <div class="pal-stops" aria-hidden="true"><span>80 × 60</span><span>160 × 120</span><span>320 × 240</span></div>
+      </div>
      </div>
      <div class="section">
       <div class="heading"><h2>周边测距</h2><span id="zones" class="tag">8 × 8</span><span class="unit">mm</span></div>

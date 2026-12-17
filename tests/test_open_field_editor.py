@@ -48,4 +48,12 @@ def test_labels_fit_and_measurement_detects_known_bad_labels(size):
             wide=page.evaluate(MEASURE)
             assert wide['count']==result['count']
             assert not wide['outside'] and not wide['overlap'],wide
+            page.locator('#grid-count').fill('7')
+            for seed in (0,124,125):
+                page.locator('#grid-seed').fill(str(seed))
+                page.locator('#scatter-grid').click()
+                assert '已铺 7 块' in page.locator('#grid-result').inner_text()
+                check=page.evaluate(MEASURE)
+                assert not check['outside'] and not check['overlap'],check
+                assert page.locator('#grid-panel').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         finally:browser.close()

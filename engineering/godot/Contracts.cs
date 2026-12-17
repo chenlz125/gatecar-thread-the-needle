@@ -146,6 +146,7 @@ public class Rand {
  public string kind="CCD_LINE";
  public double clockHz=1000000,driveHz=2000000,ppm=50,exposure=1,contrast=1,blur=1,distort=-.045,fov=82;
  public bool rgb=false,shortLine=false;
+ public int palWidth=320;
  public int ReadClocks {get{return shortLine?129:1546;}}
  public double Integration {get{return shortLine?.005-18/clockHz:.001*exposure;}}
  public bool Line {get{return kind=="CCD_LINE";}}
@@ -164,6 +165,7 @@ public class Rand {
     Num.Require(1600/(clockHz*(1-ppm*1e-6))<=.005,"Readout, including dummy pixels, exceeds 5 ms");
   }else{
     Num.Finite(ppm,0,50,"PAL reference ppm");
+    Num.Require(palWidth==80||palWidth==160||palWidth==320,"PAL output width must be 80, 160 or 320");
     Num.Require(clockHz==27e6&&driveHz==27e6,"PAL sample clock must be 27 MHz for this profile");
   }
   Num.Finite(exposure,.1,5,"exposure");Num.Finite(contrast,.15,4,"contrast");Num.Finite(distort,-.35,.35,"distortion");

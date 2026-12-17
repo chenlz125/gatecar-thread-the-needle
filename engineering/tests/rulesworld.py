@@ -30,6 +30,38 @@ def run(w):
         finish(end,[1,2,3])
         assert end['car']['x']<3.26,'beam must stop before the vehicle centre reaches the last gate'
         snapshot(out/(kind+'-heat'),w,cfg,end)
+        cfg=draw(kind,slow=True)
+        objects={item['type']:item for item in reversed(cfg['map']['objects'])}
+        gate,post=objects['gate'],objects['cylinder']
+        post.update(x=gate['x'],y=gate['y']+.6)
+        objects['bump'].update(x=gate['x']-.27,y=gate['y'])
+        objects['grid'].update(x=gate['x']+.24,y=gate['y'],length=.23,width=.16,angle=27)
+        for opening in (.004,.010):
+            objects['grid']['pitch']=opening
+            assert w.load(cfg)['race']['routeMode']=='draw'
+        for key,value,error in [('radius',.099,'200 mm diameter'),('height',.201,'200 mm high'),
+                                ('leanDeg',15,'upright'),('y',gate['y']+.599,'Cylinder <500 mm')]:
+            original=post.get(key,0)
+            post[key]=value
+            try:w.load(cfg)
+            except ValueError as e:assert error in str(e),e
+            else:raise AssertionError('Invalid post accepted: '+key)
+            post[key]=original
+        print(kind,'PASS upright 200 mm cylinder, 499/500 mm clearance and near-gate grid/hill')
+    cfg=draw('ANALOG_VIDEO')
+    for width in (80,160,320):
+        cfg['camera'].update(palWidth=width,rgb=True)
+        w.load(cfg,True)
+        w.ticks(40,raw=True)
+        eye=[p['ports']['eye'] for p in w.samples() if p['ports'].get('eye',{}).get('fresh')]
+        assert len(eye)>=4
+        for sample in eye:
+            assert (sample['width'],sample['height'])==(width,width*3//4)
+            assert len(sample['rgb'])==3*len(sample['image'])==3*width*width*3//4
+            assert len(sample['tiny'])==4800 and len(sample['wave'])==1728
+            if width==80:assert sample['image']==sample['tiny']
+        w.archive(out/f'pal-{width}.nmr')
+        print('PAL',width,len(eye),'frames, Y8',len(eye[-1]['image']),'RGB',len(eye[-1]['rgb']))
     cfg=draw('CCD_LINE',[(1,1,1,2,3)],slow=True)
     cfg['physics']['driveAxle']='all'
     w.load(cfg,True)

@@ -154,12 +154,15 @@ function field(group,map,oldGate=false,tone="white"){
     posts.set(item.id,{holder,shadow,h,r})
    }
    if(item.type==='grid'){
-    const g=canvasMap(64,64,(ctx,w,h)=>{
-      ctx.fillStyle='#101b21';ctx.fillRect(0,0,w,h)
-      ctx.fillStyle='#687c85';ctx.fillRect(0,0,13,h);ctx.fillRect(0,0,w,13)
-      ctx.fillStyle='#92a6aa';ctx.fillRect(0,0,4,h);ctx.fillRect(0,0,w,4)
+    // Centre a clear opening on the patch origin, matching Optics.Cast.
+    const period=item.pitch*64/51
+    const g=canvasMap(128,128,(ctx,w,h)=>{
+      ctx.fillStyle='#687c85';ctx.fillRect(0,0,w,h)
+      ctx.fillStyle='#92a6aa';ctx.fillRect(9,9,w-18,h-18)
+      ctx.fillStyle='#101b21';ctx.fillRect(13,13,w-26,h-26)
     })
-    g.wrapS=g.wrapT=T.RepeatWrapping;g.repeat.set(item.length/item.pitch,w/item.pitch)
+    g.wrapS=g.wrapT=T.RepeatWrapping;g.repeat.set(item.length/period,w/period)
+    g.offset.set((1-g.repeat.x)/2,(1-g.repeat.y)/2)
     plane(holder,0,0,.00045,item.length,w,mat(0xffffff,{map:g,metalness:.22}))
     for(const s of [-1,1]){
      plane(holder,0,s*w/2,.0006,item.length,.005,tape)

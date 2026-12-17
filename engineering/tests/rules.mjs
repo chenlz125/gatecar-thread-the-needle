@@ -5,6 +5,15 @@ import {setCourseRules,parseRoutes,heatData,fieldPractice,preserveDraw} from '..
 for(const kind of ['CCD_LINE','ANALOG_VIDEO']){
  const cfg=JSON.parse(readFileSync('work/plugin/models/NeedleMini/'+kind+'.json','utf8'))
  const map=cfg.map
+ if(kind==='ANALOG_VIDEO'){
+  delete cfg.camera.palWidth
+  validateConfig(cfg);assert.equal(cfg.camera.palWidth,320)
+  for(const w of [80,160,320]){cfg.camera.palWidth=w;validateConfig(cfg)}
+  for(const w of [0,120,240,640,'80']){
+   cfg.camera.palWidth=w;assert.throws(()=>validateConfig(cfg),/PAL/)
+  }
+  cfg.camera.palWidth=320
+ }
  map.gate_order=['gate-2','gate-1','gate-3']
  cfg.map=fixCourse(map)
  assert.deepEqual(cfg.map.objects.filter(t=>t.type==='gate').map(t=>t.id),map.gate_order)
@@ -12,6 +21,25 @@ for(const kind of ['CCD_LINE','ANALOG_VIDEO']){
  validateConfig(cfg)
  assert.equal(cfg.policy.training,false)
  assert.equal(cfg.policy.routeMode,'draw')
+ const field=structuredClone(cfg)
+ const of=kind=>field.map.objects.find(o=>o.type===kind)
+ const gate=of('gate'),post=of('cylinder'),mesh=of('grid'),hill=of('bump')
+ for(const [k,v] of [['radius',.099],['height',.201],['leanDeg',15]]){
+  const nominal=post[k];post[k]=v
+  assert.throws(()=>validateConfig(field),/圆柱/)
+  assert.equal(preserveDraw(cfg,field.map),false)
+  const training=structuredClone(field);setCourseRules(training,false);validateConfig(training)
+  post[k]=nominal
+ }
+ Object.assign(hill,{x:gate.x-.27,y:gate.y})
+ Object.assign(mesh,{x:gate.x+.24,y:gate.y,length:.23,width:.16,angle:27})
+ for(const pitch of [.004,.010]){mesh.pitch=pitch;validateConfig(field)}
+ for(const pitch of [.003,.011]){mesh.pitch=pitch;assert.throws(()=>validateConfig(field),/孔径/)}
+ Object.assign(mesh,{pitch:.008,length:.78,width:.43})
+ Object.assign(post,{x:gate.x,y:gate.y+.6})
+ validateConfig(field)
+ post.y-=.001
+ assert.throws(()=>validateConfig(field),/外缘/)
  const routes=parseRoutes('G1 G1 G3 2\n gate-3，G2，1，3',cfg.map)
  assert.deepEqual(routes,[['gate-2','gate-2','gate-3','gate-1'],['gate-3','gate-1','gate-2','gate-3']])
  cfg.policy.routes=routes

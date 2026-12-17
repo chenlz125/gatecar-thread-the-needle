@@ -31,6 +31,63 @@ def imported(page, tmp_path, data):
     page.wait_for_function("document.getElementById('file').value === ''")
 
 
+def test_white_post_clearance_and_near_gate_terrain(page, tmp_path):
+    scene = exported(page)
+    items = {v["id"]:v for v in scene["map"]["objects"]}
+    gate, post = items["gate-1"], items["cylinder-1"]
+    post.update(x=gate["x"], y=gate["y"]+.6)
+    items["bump-1"].update(x=gate["x"]-.27, y=gate["y"])
+    items["grid-1"].update(x=gate["x"]+.24, y=gate["y"], length=.23, width=.16, pitch=.004)
+    imported(page, tmp_path, scene)
+    assert exported(page) == scene
+    page.locator('[data-id="cylinder-1"] circle').first.click()
+    assert "直径 20 cm" in page.locator("#placement").inner_text()
+    assert "保守" in page.locator("#placement").inner_text()
+    assert page.locator('[data-property=radius]').is_disabled()
+    y = page.locator('[data-property=y]')
+    y.fill(str(post["y"]-.001))
+    y.press("Tab")
+    assert "49.9 cm" in page.locator("#status").inner_text()
+    assert exported(page) == scene
+    post["radius"] = .04
+    imported(page, tmp_path, scene)
+    assert "直径 20 cm" in page.locator("#status").inner_text()
+    assert next(o for o in exported(page)["map"]["objects"] if o["id"] == post["id"])["radius"] == .1
+
+
+def test_cut_grid_seed_undo_and_exchange(page, tmp_path):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    original = exported(page)
+    assert page.locator("#scatter-grid").count() == 1
+    def scatter(seed):
+        page.locator("#grid-seed").fill(str(seed))
+        page.locator("#grid-count").fill("7")
+        page.locator("#scatter-grid").click()
+        return exported(page)
+    scene = scatter(124)
+    fixed = lambda s: [o for o in s["map"]["objects"] if o["type"] != "grid"]
+    assert fixed(scene) == fixed(original)
+    assert original["map"]["gate_order"] == scene["map"]["gate_order"]
+    grids = [o for o in scene["map"]["objects"] if o["type"] == "grid"]
+    assert len(grids) == 7 and len({(o["length"],o["width"]) for o in grids}) > 1
+    for o in grids:
+        assert .1 <= o["length"] <= .50 and .1 <= o["width"] <= .33
+        assert .004 <= o["pitch"] <= .010 and "height" not in o
+    page.locator("#undo").click()
+    assert exported(page) == original
+    assert scatter(124) == scene
+    assert scatter(125) != scene
+    imported(page, tmp_path, scene)
+    assert exported(page) == scene
+    page.locator("#grid-count").fill("31")
+    page.locator("#scatter-grid").click()
+    assert "最多" in page.locator("#status").inner_text()
+    assert exported(page) == scene
+    assert not errors, errors
+
+
 def test_new_scene_settings_and_undo(page):
     original = exported(page)
     page.locator("#new-map").click()
