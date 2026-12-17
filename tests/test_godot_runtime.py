@@ -24,7 +24,19 @@ def test_shipped_godot_project_and_payload_agree():
         assert not any(entry.filename.lower().endswith(('.pdb','.log')) for entry in files)
     project=(ROOT/'engineering/godot/project.godot').read_text('utf8')
     version=json.loads((ROOT/'gatecar-plugin.json').read_bytes())['version']
-    assert f'config/version="{version}"' in project
+    # The UI-only 3.3.2 release reuses the published 3.3.1 worker. Pin both the
+    # exported binary and all build inputs to that independently verified release.
+    worker_version=version
+    if version=='3.3.2':
+        worker_version='3.3.1'
+        assert meta['sha256']=='3e4ea9868ad56b3f50ad1b407b7bda86d1811cbbd65fe658547503d9116a5174'
+        sources=hashlib.sha256()
+        for path in sorted((ROOT/'engineering/godot').iterdir(),key=lambda p:p.name):
+            if path.is_file() and not path.name.startswith('.'):
+                sources.update(path.relative_to(ROOT).as_posix().encode()+bytes(1)+hashlib.sha256(path.read_bytes()).digest())
+        assert sources.hexdigest()=='db8fc6a1f8c5ccc5ab0006cb2feaf68220853dbec07101461f6fcb55fc54c33c'
+    assert f'config/version="{worker_version}"' in project
+    assert f'<Version>{worker_version}</Version>' in (ROOT/'engineering/godot/NeedleMini.csproj').read_text('utf8')
     assert '3d/physics_engine="Jolt Physics"' in project
     assert f'common/physics_ticks_per_second={meta["physicsHz"]}' in project
     assert meta['physicsHz']==5*meta['sampleHz']
