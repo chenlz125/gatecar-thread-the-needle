@@ -255,7 +255,7 @@ class Studio:
         self._verify(d)
         self.touch=time.monotonic()
         op=d.get('op')
-        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','stop'):
+        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','pal','stop'):
             raise ValueError('未知的试跑指令')
         with self.lock:
             self._verify(d)
@@ -313,7 +313,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.3.2',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.3.3',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         path.write_text(json.dumps(model,separators=(',',':'),ensure_ascii=False,allow_nan=False),encoding='utf-8')

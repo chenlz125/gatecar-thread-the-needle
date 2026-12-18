@@ -24,7 +24,7 @@ def test_shipped_godot_project_and_payload_agree():
         assert not any(entry.filename.lower().endswith(('.pdb','.log')) for entry in files)
     project=(ROOT/'engineering/godot/project.godot').read_text('utf8')
     version=json.loads((ROOT/'gatecar-plugin.json').read_bytes())['version']
-    # The UI-only 3.3.2 release reuses the published 3.3.1 worker. Pin both the
+    # The historical UI-only 3.3.2 release reuses the published 3.3.1 worker. Pin both the
     # exported binary and all build inputs to that independently verified release.
     worker_version=version
     if version=='3.3.2':

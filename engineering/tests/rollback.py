@@ -211,4 +211,4 @@ if __name__=='__main__':
         report['fixture_diff']=changed
         (out/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf8')
         assert saved==after,changed
-    print('PASS 2.1.0 -> 3.3.2 -> 2.1.0, profile unchanged')
+    print('PASS 2.1.0 -> 3.3.3 -> 2.1.0, profile unchanged')

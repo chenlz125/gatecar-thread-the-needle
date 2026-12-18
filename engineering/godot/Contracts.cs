@@ -272,6 +272,7 @@ public class Rand {
 [Serializable] public class Observation {
  public string id,kind,status="waiting",encoding="",image="",tiny="",rgb="",wave="";
  [NonSerialized] public byte[] pixels,preview,colors,raw;
+ [NonSerialized] internal byte[] palSource,palColorSource;
  public int seq,age,width,height;
  public double time,delivered;
  public bool valid,fresh;

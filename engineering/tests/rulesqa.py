@@ -108,8 +108,8 @@ def qa(pw,endpoint,target,scratch,out,report):
             else:slider.press(key)
             expect(loc('#pal-size')).to_have_text(f'{width} × {width*3//4}')
             actual('#pal-output')
-            changed,_=click('#apply-pal')
-            assert changed['camera']['palWidth']==width and changed['camera']['clockHz']==27000000
+            expect(loc('#pal-status')).to_have_text('实时切换')
+            expect(loc('#cam-clock')).to_have_text('27 MHz')
             expect(loc('#eye-shape')).to_contain_text(f'{width} × {width*3//4}')
             report['palWidths'].append(width)
         shot('pal-80')

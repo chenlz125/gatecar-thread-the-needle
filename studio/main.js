@@ -56,13 +56,9 @@ class Studio {
    this.stage.onPick=key=>this.selectPart(key)
    for(const b of $$('[data-view]'))b.onclick=()=>this.stage.viewpoint(b.dataset.view)
    for(const b of $$('[data-camera]'))b.onclick=safe(()=>this.camera(b.dataset.camera))
-   $('#pal-res').oninput=()=>this.palControls()
-   $('#apply-pal').onclick=safe(async()=>{
-     if(this.replay||this.cfg.camera.kind!=='ANALOG_VIDEO')return
-     const next=clone(this.cfg)
-     next.camera.palWidth=palWidths[$('#pal-res').valueAsNumber]
-     await this.apply(next,'PAL 已切换为 '+palSize(next.camera.palWidth)+'，试跑已复位')
-   })
+   const slider=$('#pal-res')
+   slider.oninput=safe(()=>this.switchPal())
+   $$('.pal-stops button').forEach((btn,i)=>btn.onclick=()=>{slider.value=i;slider.oninput()})
    for(const b of $$('[data-tab]'))b.onclick=safe(()=>this.tab(b.dataset.tab))
    $('#steer-scan').oninput=$('#explosion').oninput=()=>steer(this)
    $('#home-view').onclick=()=>{$('#steer-scan').value=0;$('#explosion').value=0;this.stage.resetView();steer(this)}
@@ -240,14 +236,46 @@ class Studio {
    set('#engine',msg)
    $('#connect').title=this.loaded?(this.reply?.runner+' · 点击可重启引擎'):'点击连接物理引擎'
  }
+ async switchPal(){
+   const slider=$('#pal-res')
+   if(slider.disabled||this.replay||this.cfg.camera.kind!=='ANALOG_VIDEO')return
+   this.palControls()
+   if(this.palPending)return
+   const cfg=this.cfg,gen=this.generation
+   this.palPending=true
+   try{
+     // Coalesce drag events, including a quick reversal while a response is in flight.
+     while(this.cfg===cfg&&gen===this.generation&&!this.replay){
+       const width=palWidths[slider.valueAsNumber]
+       if(width===(cfg.camera.palWidth??320))break
+       const reply=this.loaded?await this.api.player('pal',{level:width,offset:this.frame.tick-1,raw:cfg.camera.rgb}):null
+       if(this.cfg!==cfg||gen!==this.generation||this.replay)return
+       cfg.camera.palWidth=width
+       this.monitor.cfg.camera.palWidth=width
+       set('#eye-shape',palSize(width)+' · 25 帧/s')
+       if(reply&&reply.steps>=(this.reply?.steps??0))this.accept(reply,true)
+       this.palControls()
+     }
+     if(this.cfg===cfg&&!this.replay)await this.remember()
+   }catch(e){
+     if(cfg===this.cfg)slider.value=palWidths.indexOf(cfg.camera.palWidth??320)
+     throw e
+   }finally{
+     this.palPending=false;this.palControls()
+     if(cfg===this.cfg&&gen===this.generation&&palWidths[slider.valueAsNumber]!==cfg.camera.palWidth&&!this.replay)slider.oninput()
+   }
+ }
  palControls(){
    if($('#pal-output').hidden)return
    const slider=$('#pal-res'),width=palWidths[slider.valueAsNumber],label=palSize(width)
    set('#pal-size',label)
    slider.setAttribute('aria-valuetext',label)
    slider.disabled=this.busy||!!this.replay
-   $('#apply-pal').disabled=slider.disabled||width===(this.cfg.camera.palWidth??320)
-   $$('.pal-stops span').forEach((span,i)=>span.classList.toggle('active',i===slider.valueAsNumber))
+   set('#pal-status',this.replay?'回放只读':width!==(this.cfg.camera.palWidth??320)?'正在切换…':'实时切换')
+   $$('.pal-stops button').forEach((button,i)=>{
+     button.disabled=slider.disabled
+     button.setAttribute('aria-pressed',String(i===slider.valueAsNumber))
+   })
  }
  buttons(){
    if(!this.cfg)return

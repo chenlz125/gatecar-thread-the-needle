@@ -56,9 +56,45 @@ function trace(ctx,signal,y,h,fill=false){
  ctx.stroke()
  if(fill){ctx.lineTo(w,y+h);ctx.lineTo(0,y+h);ctx.fillStyle='#42d1ad23';ctx.fill()}
 }
+function setupGroups(){
+ const ids=['camera','range','mag','motion','channels']
+ $$('#live>.section').forEach((section,i)=>{
+   const name=ids[i],head=section.querySelector('.heading'),title=head.querySelector('h2')
+   const toggle=document.createElement('button'),body=document.createElement('div')
+   body.id='panel-'+name
+   while(head.nextSibling)body.append(head.nextSibling)
+   section.append(body)
+   toggle.type='button';toggle.className='fold-toggle'
+   toggle.setAttribute('aria-controls',body.id)
+   title.replaceWith(toggle);toggle.append(title)
+   const summary=document.createElement('span')
+   summary.id='summary-'+name;summary.className='fold-hint'
+   head.append(summary)
+   function expand(open){
+     body.hidden=!open
+     toggle.setAttribute('aria-expanded',String(open))
+     section.classList.toggle('folded',!open)
+   }
+   let open=true
+   try{open=localStorage.getItem('needle.fold.'+name)!=='1'}catch{}
+   expand(open)
+   toggle.onclick=()=>{
+     expand(body.hidden)
+     try{localStorage.setItem('needle.fold.'+name,body.hidden?'1':'0')}catch{}
+   }
+ })
+}
 export class Telemetry {
  constructor(app){
    this.app=app
+   setupGroups()
+   this.magnify=1
+   const scales=$$('#pal-zoom button')
+   scales.forEach((el,i)=>el.onclick=()=>{
+     this.magnify=2**i
+     scales.forEach(b=>b.setAttribute('aria-pressed',String(b===el)))
+     this.redraw()
+   })
    this.row=chart(1500,96);this.pic=chart(320,240)
    this.current=null
    $('#eye-zoom').onclick=$('#scope').onclick=()=>this.enlarge()
@@ -105,6 +141,7 @@ export class Telemetry {
   set('[data-camera="CCD_LINE"]',this.short?'128 点线阵':'线阵 CCD')
   set('#eye-shape',this.line?(this.short?'128':'1,500')+' 像元 · 200 行/s':palSize(cfg.camera.palWidth??320)+' · 25 帧/s')
   $('#scope-box').classList.toggle('pal',!this.line)
+  $('#pal-zoom').hidden=this.line
   $('#coils').innerHTML=this.magIDs.map(id=>'<div class="meter"><span>'+esc(id)+'</span><div class="bar"><i></i></div><b>—</b></div>').join('')||'<small>未设置电磁通道</small>'
   this.coils=$$('.meter',$('#coils')).map(x=>[$('i',x),$('b',x)])
   $('#ir').innerHTML=this.photoIDs.map(id=>'<span title="'+esc(id)+'">—</span>').join('')
@@ -156,6 +193,11 @@ export class Telemetry {
  }
  renderEye(canvas){
    if(!canvas)return
+   const zoom=canvas.id==='scope'?this.magnify:1
+   const pw0=this.line?(canvas.id==='scope'?720:1500):this.pic.width
+   const ph0=this.line?(canvas.id==='scope'?328:690):this.pic.height
+   if(canvas.width!==pw0||canvas.height!==ph0){canvas.width=pw0;canvas.height=ph0}
+   canvas.classList.toggle('pal-pixels',!this.line)
    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height
    ctx.fillStyle='#102433';ctx.fillRect(0,0,w,h)
    if(this.line){
@@ -167,7 +209,7 @@ export class Telemetry {
       ctx.fillStyle='#8be1c8';ctx.fillRect(0,h-3,w,3)
      }
    }else if(this.pixels){
-     const scale=Math.min(w/this.pic.width,h/this.pic.height)
+     const scale=zoom*Math.min(w/this.pic.width,h/this.pic.height)
      const pw=this.pic.width*scale,ph=this.pic.height*scale
      ctx.imageSmoothingEnabled=false
      ctx.drawImage(this.pic,(w-pw)/2,(h-ph)/2,pw,ph)
@@ -249,6 +291,10 @@ export class Telemetry {
     const z=all.get(id)
     set(this.imu[i+9],z?.valid?num(z.data[0],0)+' · '+num(z.data[3],1)+' rad/s':states[z?.status]||'—')
    }
+   set('#summary-camera',$('#eye-shape').textContent.split(' · ')[0])
+   set('#summary-range',$('#min-range').textContent)
+   set('#summary-mag',this.coils.slice(0,2).map(pair=>pair[1].textContent).join(' / '))
+   set('#summary-motion',imu?.valid&&!accel?num(imu.data[2],1)+' °/s':'—')
    for(const z of frame.sensors){
     const el=this.readouts[z.id]
     if(!el)continue

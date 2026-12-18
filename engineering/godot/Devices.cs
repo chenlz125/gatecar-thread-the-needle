@@ -8,6 +8,11 @@ public sealed class Sensor {
  readonly Rand noise;
  readonly Optics scene;
  readonly Config cfg;
+ public void ResizePal(int width){
+   if(camera==null)return;
+   Vision.ResizePal(current,width);
+   foreach(var z in queue)Vision.ResizePal(z,width);
+ }
  readonly Queue<Observation> queue=new Queue<Observation>();
  double next,prev,walk,envelope;
  int seq;

@@ -14,7 +14,7 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.3.1",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
+ public string error="",reason="",version="3.3.3",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;
@@ -132,6 +132,16 @@ public sealed class Core:IDisposable {
      run.bank.Fault(req.id,req.value);
      run.judge.Log(run.tick,"fault",req.id,req.value);
      if(log.enabled&&run.paused)log.Bookmark(run);
+     break;
+   case "pal":
+     Num.Require(!run.cfg.camera.Line&&(req.level==80||req.level==160||req.level==320),"Invalid PAL output width");
+     int width=(int)req.level;
+     if(run.cfg.camera.palWidth!=width){
+       run.cfg.camera.palWidth=width;
+       foreach(var port in run.bank.ports)port.ResizePal(width);
+       run.judge.Log(run.tick,"pal","",width.ToString());
+       if(log.enabled&&run.paused)log.Bookmark(run);
+     }
      break;
    case "light":
      run.cfg.light=Num.Finite(req.level,.05,4,"light");

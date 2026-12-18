@@ -167,12 +167,21 @@ public sealed class Vision {
    byte[] tiny=line?null:Raster(image,80,1);
    var z=new Observation{width=width,height=height,pixels=line?image:width==80?tiny:Raster(image,width,1),
     colors=line?null:Raster(rgb,width,3),raw=raw,preview=tiny,
+    palSource=line?null:image,palColorSource=line?null:rgb,
     encoding=line?(spec.shortLine?"TSL_Y8":"CCD_Y8"):"PAL_Y8",valid=true,status="ok",
     data=new double[]{width,height,saturation,completed,fields},
     aux=line?new double[]{spec.clockHz,spec.driveHz,now-spec.Integration,now,now+spec.ReadClocks/spec.clockHz,spec.shortLine?0:Lead,w,spec.shortLine?0:Trail,spec.shortLine?2.0:1.0,Shutter,Taps}:
       new double[]{spec.clockHz,spec.driveHz,first-.02,first,now,625,50,25,PalLength,PalStart,PalVideo,0,1,Shutter,Taps},
     quality=new[]{saturation>0?1:0}};
    Reset();return z;
+ }
+ // Reuse the same delivered field pair. Never enlarge an already decimated frame.
+ public static void ResizePal(Observation o,int width){
+   if(o==null||o.palSource==null||o.width==width)return;
+   o.pixels=width==80?o.preview:Raster(o.palSource,width,1);
+   o.colors=Raster(o.palColorSource,width,3);
+   o.data[0]=o.width=width;o.data[1]=o.height=width*3/4;
+   o.image=o.rgb="";
  }
  public static void Pack(Observation o,bool full){
    if(o.pixels==null)return;
