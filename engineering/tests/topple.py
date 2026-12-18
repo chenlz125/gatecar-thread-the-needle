@@ -10,8 +10,11 @@ with Client(home) as w:
   for name,r,h,angle,speed,x in [('rest',.10,.20,0,0,1),('recover',.04,.26,6,0,1),('tip',.04,.26,28,0,1),('lying',.045,.27,90,0,1),('push',.10,.20,0,.45,1),('impact',.025,.29,0,1,1.17)]:
    cfg=scene(preset(kind,'manual',name!='impact'),[dict(column(x=x,r=r),height=h,leanDeg=angle)])
    w.load(cfg,True)
-   w.ticks(325,speed,0,.65)
-   f=w.ticks(275,-.25 if speed else 0,0,.65)
+   # Stop driving under the test post once struck. Allow the heavier rolling
+   # load at 65% fan enough time to move the 200 mm cylinder past 100 mm.
+   forward={"push":550, "impact":180}.get(name,325)
+   w.ticks(forward,speed,0,.65)
+   f=w.ticks(max(275,600-forward),-.25 if speed else 0,0,.65)
    path=list(poses(w,cfg))
    p=f['posts'][0]
    events=[(e['type'],e['tick']) for e in f['events']]

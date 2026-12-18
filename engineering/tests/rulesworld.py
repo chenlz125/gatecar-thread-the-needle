@@ -92,7 +92,8 @@ def run(w):
     print('10 gates, 20 visits, 30 routes, deterministic draw',first['routeNumber'])
     cfg=draw('ANALOG_VIDEO',slow=True,interruptions=True,minSwitch=.5,maxSwitch=.5,blackout=1,downMin=2.5,downMax=2.5)
     w.load(cfg,True)
-    f=w.ticks(420,.52,0,.55)
+    # Keep the crossing inside the same blackout despite higher rolling resistance at 55% fan.
+    f=w.ticks(420,.68,0,.55)
     assert f['race']['completed']==1 and f['race']['blackout'] and not f['race']['active'],f['race']
     f=w.ticks(180)
     assert f['race']['active']=='gate-2' and not f['race']['blackout']

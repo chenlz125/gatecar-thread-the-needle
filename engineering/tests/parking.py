@@ -30,11 +30,29 @@ def park(client, kind, heading=0, steer=0, moving=True, fan=1, mesh=False, axle=
     assert row["speed"] < .0001 and row["yaw_rate"] < .001, row
 
 
+def manual_limit(client, kind, running_fan):
+    cfg = scene(preset(kind, slow=True), [], origin=(.4, 1.5, 0))
+    cfg["physics"]["vmax"] = 8
+    client.load(cfg)
+    moving = client.ticks(115, 8, 0, running_fan)
+    assert moving["drive"]["speed"] == 8 and moving["car"]["speed"] > 1.5
+    # Test both holding full suction and raising it while requesting zero.
+    a = client.ticks(400, 0, 0, 1)["car"]
+    b = client.ticks(1000, 0, 0, 1)["car"]
+    assert abs(b["suction"]-25) < .002
+    assert distance(a, b) < .0001 and b["dist"] - a["dist"] < .0001
+    assert math.hypot(b["vx"], b["vy"]) < .0001 and abs(b["w"]) < .001
+    print(kind, "target 8", "initial fan", running_fan, "actual", moving["car"]["speed"],
+          "parked drift mm", 1000*distance(a, b), flush=True)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder, Client(Path(folder)) as worker:
         for kind in configurations:
             park(worker, kind)
             park(worker, kind, moving=False)
+            for running_fan in (0, .2, 1):
+                manual_limit(worker, kind, running_fan)
             park(worker, kind, 22, 14)
             park(worker, kind, 90, -20, axle="all")
             park(worker, kind, 28, 0, mesh=True)

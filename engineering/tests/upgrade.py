@@ -48,6 +48,8 @@ def verify(old, new):
                             editor.locator('#apply-map').click()
                             expect(editor.locator('#status')).to_contain_text('场地已应用并复位',timeout=20000)
                             expected=caller(endpoint)('/api/needle/scene')
+                        if not editor.locator('#export').is_visible():
+                            page.get_by_role('button',name='场地工作室',exact=True).click()
                         assert expected['name']==name
                         assert caller(endpoint)('/api/needle/scene')==expected
                         expect(editor.locator('#plugin-name')).to_have_value(name,timeout=15000)
