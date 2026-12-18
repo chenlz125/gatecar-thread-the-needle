@@ -80,6 +80,9 @@ output{min-width:32px;color:white;font-weight:600}
 #drivebar,#manual,#seek{border-top:1px solid #3b5362;display:flex;align-items:center;gap:14px;padding:0 18px;background:#182e3c}
 #manual,#seek{justify-content:space-between;min-height:49px;background:#203846}
 #manual label{flex:1}
+#manual output{font-variant-numeric:tabular-nums;text-align:right}
+#manual #gas-v{min-width:5.4em}
+#manual #vac-v{min-width:4.5em}
 #manual input,#seek input{flex:1;width:0}
 #seek time{font-family:var(--num)}
 #manual button,#exitReplay,#garage-bar button,.transport button.icon{background:#253f4f;border-color:#465f6e;color:#eaf3f7}

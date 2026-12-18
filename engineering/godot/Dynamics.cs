@@ -133,44 +133,63 @@ public sealed class Drive {
 
    double target=Num.Clip(u.speed,-p.vmax,p.vmax);
    double curvature=Math.Tan(c.servo)/(b.axle+b.k*.5*Math.Abs(Math.Tan(c.servo)));
-   V2 sum=new V2(-Math.Sin(c.pitch)*b.mass*Num.G,-Math.Sin(c.roll)*b.mass*Num.G);
-   double yawTorque=-c.w*.00055;
-   if(c.skid>0)sum+=v.Unit*(-Math.Min(b.mass*v.Len/Num.DT,320*c.skid));
+   // High suction stiffens the lateral tyre response. Bound the damping rate
+   // from the contact Jacobians (translation plus yaw) and integrate the
+   // slip within this sample. Jolt still owns the final pose and all contacts.
+   const double minSpeed=.28, wheelMass=.023, slipGain=4.2, yawDrag=.00055;
+   Span<V2> hubs=stackalloc V2[4], axes=stackalloc V2[4];
+   double rate=yawDrag/b.iz;
    for(int i=0;i<4;i++){
     var wheel=c.wheels[i];
-    V2 q=linkage.WheelCenter(i,c);
-    V2 fw=V2.Dir(wheel.angle);
-    V2 wvel=(v+q.P*c.w).Local(fw);
-    double maxF=wheel.load*wheel.grip;
-    double alpha=Math.Atan2(wvel.y,Math.Max(.28,Math.Abs(wvel.x)));
-    double fy=-wheel.load*p.corner*alpha;
-    double fx=0,drive=0,slip=0;
-    bool powered=i>=2||p.driveAxle=="all";
-    if(powered){
-      // Velocity at each hub from the rear-axle reference, projected onto
-      // that wheel's own steered direction. The torque limit is per motor.
-      double demand=target*((1-curvature*(q.y+b.cgy))*fw.x+curvature*(q.x+b.cg)*fw.y);
-      double torqueCap=p.torque*(Math.Sign(demand)*wheel.v>0?Math.Max(.12,1-.72*Math.Abs(wheel.v)/p.vmax):1);
-      double tau=Num.Clip((demand-wheel.v)*b.mass*.57*rollingRadius/p.motorTau,-torqueCap,torqueCap);
-      wheelTorque[i]=Num.Smooth(wheelTorque[i],tau,.012);
-      drive=wheelTorque[i]/rollingRadius;
-      slip=wheel.v-wvel.x;
-      fx=slip*4.2;
-    }else{
-      wheel.v=Num.Smooth(wheel.v,wvel.x,.008);
+    V2 q=hubs[i]=linkage.WheelCenter(i,c), fw=axes[i]=V2.Dir(wheel.angle);
+    double longitudinal=1/b.mass+Num.Sq(q.Cross(fw))/b.iz;
+    double lateral=1/b.mass+Num.Sq(q.Dot(fw))/b.iz;
+    rate+=wheel.load*(p.corner/minSpeed*lateral+23*p.rolling*longitudinal);
+    if(i>=2||p.driveAxle=="all")rate+=slipGain*(longitudinal+1/wheelMass);
+    wheel.fx=wheel.fy=0;
+   }
+   int steps=(int)Num.Clip(Math.Ceiling(rate*Num.DT),1,128);
+   double dt=Num.DT/steps, motorBlend=1-Math.Exp(-dt/.012), coastBlend=1-Math.Exp(-dt/.008);
+   V2 slope=new V2(-Math.Sin(c.pitch)*b.mass*Num.G,-Math.Sin(c.roll)*b.mass*Num.G);
+   V2 sum=new V2();
+   double omega=c.w,yawTorque=0;
+   for(int j=0;j<steps;j++){
+    V2 net=slope;
+    double moment=-omega*yawDrag;
+    if(c.skid>0)net+=v.Unit*(-Math.Min(b.mass*v.Len/dt,320*c.skid));
+    for(int i=0;i<4;i++){
+     var wheel=c.wheels[i];
+     V2 q=hubs[i],fw=axes[i];
+     V2 wvel=(v+q.P*omega).Local(fw);
+     double maxF=wheel.load*wheel.grip;
+     double alpha=Math.Atan2(wvel.y,Math.Max(minSpeed,Math.Abs(wvel.x)));
+     double fy=-wheel.load*p.corner*alpha;
+     double fx=0,drive=0,slip=0;
+     bool powered=i>=2||p.driveAxle=="all";
+     if(powered){
+       double demand=target*((1-curvature*(q.y+b.cgy))*fw.x+curvature*(q.x+b.cg)*fw.y);
+       double torqueCap=p.torque*(Math.Sign(demand)*wheel.v>0?Math.Max(.12,1-.72*Math.Abs(wheel.v)/p.vmax):1);
+       double tau=Num.Clip((demand-wheel.v)*b.mass*.57*rollingRadius/p.motorTau,-torqueCap,torqueCap);
+       wheelTorque[i]+=(tau-wheelTorque[i])*motorBlend;
+       drive=wheelTorque[i]/rollingRadius;
+       slip=wheel.v-wvel.x;
+       fx=slip*slipGain;
+     }else wheel.v+=(wvel.x-wheel.v)*coastBlend;
+     fx-=p.rolling*wheel.load*Math.Tanh(wvel.x*23);
+     double norm=Num.Hyp(fx,fy),k=norm>maxF?maxF/norm:1;
+     wheel.fx+=fx*k/steps;wheel.fy+=fy*k/steps;
+     if(powered){
+       double tireForce=slip*slipGain*k;
+       wheel.v=Num.Clip(wheel.v+(drive-tireForce-wheel.v*.004)*dt/wheelMass,-p.vmax*1.6,p.vmax*1.6);
+     }
+     wheel.slip=(wheel.v-wvel.x)/Math.Max(.12,Math.Max(Math.Abs(wvel.x),Math.Abs(wheel.v)));
+     wheel.spin=wheel.v/rollingRadius;
+     wheel.theta+=dt*wheel.spin;
+     V2 force=new V2(fx*k,fy*k).Global(fw);
+     net+=force;moment+=q.Cross(force);
     }
-    fx-=p.rolling*wheel.load*Math.Tanh(wvel.x*23);
-    double norm=Num.Hyp(fx,fy); double k=norm>maxF?maxF/norm:1;
-    wheel.fx=fx*k;wheel.fy=fy*k;
-    if(powered){
-      double tireForce=slip*4.2*k;
-      wheel.v=Num.Clip(wheel.v+(drive-tireForce-wheel.v*.004)*Num.DT/.023,-p.vmax*1.6,p.vmax*1.6);
-    }
-    wheel.slip=(wheel.v-wvel.x)/Math.Max(.12,Math.Max(Math.Abs(wvel.x),Math.Abs(wheel.v)));
-    wheel.spin=wheel.v/rollingRadius;
-    wheel.theta+=Num.DT*wheel.spin;
-    V2 force=new V2(wheel.fx,wheel.fy).Global(fw);
-    sum+=force;yawTorque+=q.Cross(force);
+    v+=net*(dt/b.mass);omega+=moment*dt/b.iz;
+    sum+=net*(1.0/steps);yawTorque+=moment/steps;
    }
    V2 last=c.Vel,prev=c.Pos;
    world.Step(c,sum.Global(f),yawTorque);

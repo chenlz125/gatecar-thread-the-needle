@@ -123,8 +123,8 @@ export function settings(app){
  const cylinders=cfg.map.objects.filter(v=>v.type==='cylinder')
  const el=$('#tune')
  el.innerHTML='<div class="section" id="power-limits"><div class="heading"><h2>车速与风机</h2><span class="tag">仿真参数</span></div>'+
- '<div class="form">'+f(p,[['vmax','最高车速 · m/s'],['fanN','满档下压力 · N']])+'</div>'+
- '<p id="power-hint"></p><div class="actions"><button id="power-stock" type="button">填入默认值</button><button type="submit" form="tuning" class="strong">应用并复位</button></div></div>'+
+ '<div class="form">'+f(p,[['vmax','控制器限速 · m/s'],['fanN','满档下压力 · N']])+'</div>'+
+ '<p>手动驾驶可直接拉到 8.00 m/s，控制器限速仅用于自动驾驶和外部程序。</p><p id="power-hint"></p><div class="actions"><button id="power-stock" type="button">填入默认值</button><button type="submit" form="tuning" class="strong">应用并复位</button></div></div>'+
  '<div class="section"><div class="heading"><h2>传感器</h2>'+tag(cfg.devices.length+' 路')+'</div>'+
  '<div class="actions"><button id="ports" class="strong">编辑安装与采样</button></div>'+
  '<p>运行中点开感知页的通道可注入故障。组别答疑第 15 问提到超声波。编码器有通用附件依据，组别用法待核，竞赛预设关闭其输出。</p></div>'+

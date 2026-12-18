@@ -1,7 +1,7 @@
 import {setCourseRules,eligible,preserveDraw,freshSeed,fieldPractice,exerciseNames} from './rules.js'
 import {setupHeat,saveHeat} from './heats.js'
 import {$,$$,esc,icons,icon,str,set,num,time,download,saveJson,dialog,notify,local,Local,safe,error,closeDialog} from './common.js'
-import {rad,clamp,upgradePowerProfile,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack,palWidths,palSize} from './geometry.js'
+import {rad,clamp,powerRange,upgradePowerProfile,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack,palWidths,palSize} from './geometry.js'
 import {Vehicle,packModel} from './vehicle.js'
 import {Stage} from './view.js'
 import {Telemetry} from './telemetry.js'
@@ -17,7 +17,7 @@ const modes=['CCD_LINE','ANALOG_VIDEO']
 const actionNames={ready:'准备试跑',lost_client:'失联暂停',slow_machine:'性能不足，已暂停',debug_contact:'接触暂停',timeout:'到达时限',complete:'任务完成'}
 const sid=key=>key==='manual'?'manual':key==='demo'?'demo':'external'
 const pressed=(query,key,value)=>$$(query).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[key]===value)))
-const defaultDrive=()=>({speed:0,steer:0,fan:.2})
+const defaultDrive=(manual=false,exercise=false)=>({speed:manual&&!exercise?1.5:0,steer:0,fan:exercise?0:.2})
 function preview(cfg){
  const o=cfg.map.objects,s=o.find(a=>a.type==='start')
  return {tick:0,t:0,car:{x:s.x,y:s.y,yaw:(s.angle||0)*rad,w:0,roll:0,pitch:0,z:0,servo:0,speed:0,fan:0,suction:0,gap:cfg.car.clearance,mesh:0,contact:0,wheels:Array.from({length:4},()=>({theta:0,angle:0,load:0,slip:0,grip:0}))},
@@ -176,8 +176,8 @@ class Studio {
    if(this.course!=='project')$('#course option[value="project"]')?.remove()
    $('#course').value=this.course;$('#controller').value=this.controller
    $('#turn').min=-cfg.car.limit;$('#turn').max=cfg.car.limit
-   $('#gas').max=cfg.physics.vmax;$('#gas').min=-Math.min(1.5,cfg.physics.vmax)
-   this.setDrive({...defaultDrive(),...(Object.hasOwn(exerciseNames,this.course)?{fan:0}:{})},false)
+   $('#gas').max=powerRange.vmax[1]
+   this.setDrive(defaultDrive(this.controller==='manual',Object.hasOwn(exerciseNames,this.course)),false)
    pressed('[data-camera]','camera',cfg.camera.kind)
    this.frame=null
    garage(this);this.settings();recordings(this)
@@ -320,7 +320,10 @@ class Studio {
    if(!this.canRun){this.status('预览版');this.buttons();return}
    if(this.replay||!this.inspection)throw Error('请先完成四轮绑定并核对尺寸')
    if(this.loaded)return
-   const cfg=clone(this.cfg);cfg.mode=sid(this.controller);validateConfig(cfg)
+   const cfg=clone(this.cfg);cfg.mode=sid(this.controller)
+   // Only the manual session uses the full slider range. Leave saved controller limits intact.
+   if(cfg.mode==='manual')cfg.physics.vmax=powerRange.vmax[1]
+   validateConfig(cfg)
    this.status('引擎启动中')
    this.recording=this.wantRecord
    try{
@@ -578,7 +581,7 @@ class Studio {
   await this.pause()
   if(this.replay)return this.seek(0)
   await this.exclusive(async()=>{
-   this.setDrive({...defaultDrive(),...(Object.hasOwn(exerciseNames,this.course)?{fan:0}:{})},false)
+   this.setDrive(defaultDrive(this.controller==='manual',Object.hasOwn(exerciseNames,this.course)),false)
    for(const d of this.cfg.devices)if(d.fault!=='ok'){
       d.fault='ok'
    }
@@ -662,7 +665,8 @@ class Studio {
    const speed=clamp(d.speed,Number($('#gas').min),Number($('#gas').max)),steer=clamp(d.steer,Number($('#turn').min),Number($('#turn').max))
    this.drive={speed,steer,fan:clamp(d.fan,0,1)}
    $('#gas').value=speed;$('#turn').value=steer;$('#vac').value=this.drive.fan*100
-   $('#gas-v').value=num(speed,2);$('#turn-v').value=num(steer,1)+'°';$('#vac-v').value=num(this.cfg.physics.fanN*this.drive.fan**2,2)+' N'
+   $('#gas-v').value=num(speed,2)+' m/s';$('#turn-v').value=num(steer,1)+'°';$('#vac-v').value=num(this.cfg.physics.fanN*this.drive.fan**2,2)+' N'
+   $('#gas').setAttribute('aria-valuetext',$('#gas-v').value)
    $('#vac').setAttribute('aria-valuetext',num(this.drive.fan*100,0)+'% · '+$('#vac-v').value)
    if(send&&this.running&&this.controller==='manual'&&!this.replay)this.sendInput()
  }
@@ -686,7 +690,7 @@ class Studio {
     if(e.target.closest('select,textarea,input:not([type="range"])'))return
     const key=keyset[e.code]
     if(!key)return
-    if(e.target.id==='pal-res'&&e.code.startsWith('Arrow')&&(down||!this.keys.has(key)))return
+    if(e.target.matches('input[type=range]')&&e.code.startsWith('Arrow')&&(down||!this.keys.has(key)))return
     e.preventDefault()
     if(e.repeat)return
     if(down)this.keys.add(key);else this.keys.delete(key)
