@@ -56,9 +56,9 @@
     <div id="toast" role="status" hidden></div>
    </section>
    <div id="manual" hidden>
-    <label>目标速度 <input id="gas" type="range" min="-.9" max="1.8" step=".01" value="0"><output id="gas-v">0</output></label>
+    <label>目标速度 <input id="gas" type="range" min="-.9" max="1.5" step=".01" value="0"><output id="gas-v">0</output></label>
     <label>内轮角 <input id="turn" type="range" min="-32" max="32" step=".5" value="0"><output id="turn-v">0°</output></label>
-    <label>风机 <input id="vac" type="range" min="0" max="100" value="50"><output id="vac-v">50%</output></label>
+    <label title="平地稳态目标。实际下压力见下方仪表，受响应时间、间隙和网格漏气影响">风机 <input id="vac" type="range" aria-label="风机指令百分比" min="0" max="100" value="20"><output id="vac-v">1.00 N</output></label>
     <button id="brake" title="空格制动">制动</button>
    </div>
    <div id="seek" hidden><span>回放</span><input id="timeline" aria-label="回放位置" type="range" min="0" max="1" step="1"><time id="seek-end"></time><button id="exitReplay">退出回放</button></div>

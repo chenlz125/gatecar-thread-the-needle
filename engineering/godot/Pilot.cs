@@ -26,7 +26,7 @@ public sealed class Pilot {
   return Num.Clip((l-r)/(double)Math.Max(1,l+r),-1,1);
  }
  public Input Control(Observation[] sensors,double elapsed) {
-   double left=0,right=0,orth=0,gyro=0,acc=0,nearest=5,echo=5,photo=0,speed=0;
+   double left=0,right=0,orth=0,gyro=0,nearest=5,echo=5,photo=0,speed=0;
    int wheels=0;
    Observation eye=null;
    foreach(var z in sensors){
@@ -37,8 +37,7 @@ public sealed class Pilot {
        break;
      case "camera":if(eye==null)eye=z;break;
      case "imu":
-       if(z.aux.Length>0&&z.aux[0]==2)acc=z.data[0];
-       else{gyro=z.data[2];if(z.data.Length>3)acc=z.data[3];}
+       if(z.aux.Length==0||z.aux[0]!=2)gyro=z.data[2];
        break;
      case "photo":photo=Math.Max(photo,z.data[0]);break;
      case "tof":
@@ -51,7 +50,7 @@ public sealed class Pilot {
      case "encoder":speed+=z.data[3]*.016;wheels++;break;
     }
    }
-   if(elapsed<.08)return new Input(0,0,.25);
+   if(elapsed<.08)return new Input(0,0,.20);
    double blocked;
    double offset=VisionError(eye,out blocked);
    double aim=(left-right)/Math.Max(100,(left+right));
@@ -64,7 +63,7 @@ public sealed class Pilot {
    if(blocked>.25)v*=.66;
    if(wheels>0)v+=Num.Clip((v-speed/wheels)*.19,-.06,.06);
    double delta=Num.Clip(offset*(blocked>.25?31:5.5)+Num.Clip(aim*5,-1.3,1.3)-gyro*.043,-30,30);
-   return new Input(Num.D(v),Num.D(delta),Num.D(Num.Clip(.5+Math.Abs(acc)*1.6,.45,.98)));
+   return new Input(Num.D(v),Num.D(delta),.20);
  }
 }
 public sealed class Run:IDisposable {

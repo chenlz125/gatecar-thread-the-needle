@@ -1,15 +1,15 @@
 // Only training points update coefficients. Validation and invalid observations stay in the report.
 import {csv,round,dialog,esc,num,kv,download,saveJson,closeDialog,$,safe} from './common.js'
 import {assess,tasks,labels,names} from './validation.js'
-import {validateConfig,clamp} from './geometry.js'
+import {validateConfig,clamp,powerRange} from './geometry.js'
 export const primary={mag:'adc',camera:'gray8',tof:'mm',imu:'deg/s',encoder:'pulse',photo:'adc',sonar:'mm'}
 export const measured={
  'physics.ampTurns':['At',0,100],
  'physics.zeroDeg':['deg',-6,6],'physics.leftGain':['1',.5,1.5],'physics.rightGain':['1',.5,1.5],'physics.rollRadius':['m',.006,.065],
  'car.r':['m',.006,.065],'car.mass':['kg',.04,5],'car.cg':['m',.005,.245],'car.cgz':['m',.002,.15],
- 'physics.mu':['1',.05,3],'physics.meshMu':['1',.05,1.5],'physics.meshLeak':['1',0,1],'physics.fanN':['N',0,8],
+ 'physics.mu':['1',.05,3],'physics.meshMu':['1',.05,1.5],'physics.meshLeak':['1',0,1],'physics.fanN':['N',...powerRange.fanN],
  'physics.fanTau':['s',.005,2],'physics.servoRate':['deg/s',10,1500],'physics.servoTau':['s',.005,1],'physics.deadDeg':['deg',0,6],
- 'physics.motorTau':['s',.005,2],'physics.vmax':['m/s',.2,4],'physics.torque':['Nm',.001,.12],'physics.rolling':['1',0,.4],
+ 'physics.motorTau':['s',.005,2],'physics.vmax':['m/s',...powerRange.vmax],'physics.torque':['Nm',.001,.12],'physics.rolling':['1',0,.4],
  'physics.corner':['1',.2,20],'physics.postKg':['kg',.01,2],'physics.postMu':['1',0,2],'physics.bounce':['1',0,.9],
  'physics.postRoll':['1',0,.3],'physics.postDamp':['1/s',0,10],'camera.fov':['deg',25,135],'camera.distort':['1',-.35,.35]
 }

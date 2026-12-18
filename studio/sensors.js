@@ -3,7 +3,7 @@ import {acceptanceCSV,logHeader} from './calibration.js'
 import {wizard} from './pairing.js'
 import {benchCSV} from './bench.js'
 import {download} from './common.js'
-import {validateConfig,validateCamera,setCompetition} from './geometry.js'
+import {validateConfig,validateCamera,setCompetition,powerRange} from './geometry.js'
 
 const faultModes=['ok','offline','freeze','drop','delay','bias','noise','disabled']
 const modes=(d,pal)=>Object.fromEntries([...faultModes,...(pal&&d.kind==='camera'?['unlock','lost_field']:[])].map(k=>[k,k==='ok'?'恢复正常':states[k]]))
@@ -122,7 +122,10 @@ export function settings(app){
  const label=cfg.calibration?(cfg.calibration.source==='synthetic'?'合成测试':'导入参数')+' v'+cfg.calibration.version:'未标定'
  const cylinders=cfg.map.objects.filter(v=>v.type==='cylinder')
  const el=$('#tune')
- el.innerHTML='<div class="section"><div class="heading"><h2>传感器</h2>'+tag(cfg.devices.length+' 路')+'</div>'+
+ el.innerHTML='<div class="section" id="power-limits"><div class="heading"><h2>车速与风机</h2><span class="tag">仿真参数</span></div>'+
+ '<div class="form">'+f(p,[['vmax','最高车速 · m/s'],['fanN','满档下压力 · N']])+'</div>'+
+ '<p id="power-hint"></p><div class="actions"><button id="power-stock" type="button">填入默认值</button><button type="submit" form="tuning" class="strong">应用并复位</button></div></div>'+
+ '<div class="section"><div class="heading"><h2>传感器</h2>'+tag(cfg.devices.length+' 路')+'</div>'+
  '<div class="actions"><button id="ports" class="strong">编辑安装与采样</button></div>'+
  '<p>运行中点开感知页的通道可注入故障。组别答疑第 15 问提到超声波。编码器有通用附件依据，组别用法待核，竞赛预设关闭其输出。</p></div>'+
  '<div class="section"><div class="heading"><h2>实车标定</h2>'+tag(label,'warn')+'</div>'+
@@ -147,12 +150,29 @@ export function settings(app){
  (line?'':toggle('rgb','附带 RGB 数据',a.rgb))+'</div>'+
  '<p>车端采集上限 30 MHz。<span id="line-note"></span></p><p role="status" id="budget"></p></details>'+
  '<div id="physics"><details><summary>附着、负压和圆柱</summary><div class="form">'+
- f(p,[['ampTurns','门激励 · 安匝'],['mu','平地摩擦系数'],['meshMu','网格附着倍率'],['meshLeak','网格泄漏 %',100],['fanN','满档下压力 N'],['fanTau','风机响应 ms',1000],['postKg','圆柱质量 g',1000],['postMu','柱底摩擦系数'],['bounce','恢复系数'],['postDamp','柱平移阻尼 1/s'],['postRoll','倒柱滚阻系数']])+'</div></details>'+
- '<details><summary>电机、转向与轮胎</summary><p>前轮机械阿克曼。四驱模拟四个独立轮端，沿用当前车模质量与几何，实车须重新标定。</p><div class="form">'+choice('driveAxle','驱动方式',{rear:'后轮驱动',all:'四轮驱动'},p.driveAxle,true)+f(p,[['zeroDeg','零位偏移 °'],['leftGain','左转比例'],['rightGain','右转比例'],['rollRadius','滚动半径 mm · 0 随几何',1000],['servoRate','舵速 °/s'],['servoTau','转向响应 ms',1000],['deadDeg','死区 °'],['motorTau','电机响应 ms',1000],['vmax','最高车速 m/s'],['torque','单轮转矩 mN·m',1000],['rolling','滚阻系数'],['corner','侧偏参数']])+'</div></details></div>'+
+ f(p,[['ampTurns','门激励 · 安匝'],['mu','平地摩擦系数'],['meshMu','网格附着倍率'],['meshLeak','网格泄漏 %',100],['fanTau','风机响应 ms',1000],['postKg','圆柱质量 g',1000],['postMu','柱底摩擦系数'],['bounce','恢复系数'],['postDamp','柱平移阻尼 1/s'],['postRoll','倒柱滚阻系数']])+'</div></details>'+
+ '<details><summary>电机、转向与轮胎</summary><p>前轮机械阿克曼。四驱模拟四个独立轮端，沿用当前车模质量与几何，实车须重新标定。</p><div class="form">'+choice('driveAxle','驱动方式',{rear:'后轮驱动',all:'四轮驱动'},p.driveAxle,true)+f(p,[['zeroDeg','零位偏移 °'],['leftGain','左转比例'],['rightGain','右转比例'],['rollRadius','滚动半径 mm · 0 随几何',1000],['servoRate','舵速 °/s'],['servoTau','转向响应 ms',1000],['deadDeg','死区 °'],['motorTau','电机响应 ms',1000],['torque','单轮转矩 mN·m',1000],['rolling','滚阻系数'],['corner','侧偏参数']])+'</div></details></div>'+
  (cylinders.length?'<details id="cylinder-tests"><summary>圆柱初姿与尺寸 · 试验</summary><p>'+(pol.routeMode==='draw'?'规则赛使用直径 20 cm、高 20 cm 的白色圆柱，仿真从直立开始。可切换到训练模式调整尺寸和初倾。':'仅影响这次试跑。请确认柱体与车、门及其他柱体不重叠。')+'</p>'+cylinders.map((c,i)=>'<h3>'+esc(c.id)+'</h3><div id="cylinder-'+i+'" class="form">'+f({angle:0,leanDeg:0,...c},[['leanDeg','初倾 0–90°'],['angle','倾倒方位 °'],['radius','半径 mm',1000],['height','高度 mm',1000]])+'</div>').join('')+'</details>':'')+
  '<details><summary>车体与惯性</summary><div id="rig" class="form">'+f(b,[['mass','质量 g',1000],['cg','质心 X mm',1000],['cgy','质心 Y mm',1000],['cgz','质心 Z mm',1000],['ix','Ixx kg·m²'],['iy','Iyy kg·m²'],['iz','Izz kg·m²'],...(b.revision==='C'?[]:[['clearance','吸口间隙 mm',1000]]),['r','轮胎几何半径 mm',1000],['limit','内轮极限 °']])+'</div></details>'+
  '<div class="actions"><button class="strong" type="submit">应用参数并复位</button></div></div></form>'+
  '<div class="section"><div class="heading"><h2>项目设置</h2></div><div class="actions"><button id="save-setup">导出 JSON</button><button id="load-setup">导入 JSON</button></div><p>包含设备、场地和动力学。自定义几何请使用车模包单独保存。</p></div>'
+ const power=$('#power-limits',el)
+ for(const field of $$('input',power)){
+   const [low,high]=powerRange[field.name]
+   field.min=low;field.max=high;field.setAttribute('form','tuning')
+   field.insertAdjacentHTML('afterend','<small>'+low+' – '+high+(field.name==='vmax'?' m/s':' N')+'</small>')
+ }
+ const powerReadout=()=>{
+   const full=$('[name=fanN]',power).valueAsNumber
+   setPowerHint(Number.isFinite(full)&&full>=0&&full<=powerRange.fanN[1]?
+     '平地稳态　20% 档 '+num(full*.04,2)+' N · 满档 '+num(full,2)+' N':'请核对满档下压力范围')
+ }
+ function setPowerHint(text){$('#power-hint',power).textContent=text}
+ power.oninput=powerReadout;powerReadout()
+ $('#power-stock',power).onclick=()=>{
+   for(const field of $$('input',power))field.value=app.presets[a.kind].physics[field.name]
+   powerReadout()
+ }
  if(pol.routeMode==='draw')for(const input of $$('#cylinder-tests input',el))input.disabled=true
  const preset=$('[name="competition"]',el),legacy=$('[name="legacy"]',el)
  preset.onchange=()=>{
@@ -213,6 +233,7 @@ export function settings(app){
   e.preventDefault()
   const next=structuredClone(cfg)
   for(const [k,s] of [['physics','#physics'],['camera','#optics'],['policy','#policy'],['car','#rig']])next[k]=readFields($(s),cfg[k])
+  next.physics=readFields(power,next.physics)
   next.map.objects.filter(v=>v.type==='cylinder').forEach((c,i)=>Object.assign(c,readFields($('#cylinder-'+i),{angle:0,leanDeg:0,...c})))
   next.policy.legacy=legacy.value==='true'
   const v=readFields($('#ambient'),cfg)

@@ -1,7 +1,7 @@
 import {setCourseRules,eligible,preserveDraw,freshSeed,fieldPractice,exerciseNames} from './rules.js'
 import {setupHeat,saveHeat} from './heats.js'
 import {$,$$,esc,icons,icon,str,set,num,time,download,saveJson,dialog,notify,local,Local,safe,error,closeDialog} from './common.js'
-import {rad,clamp,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack,palWidths,palSize} from './geometry.js'
+import {rad,clamp,upgradePowerProfile,validateConfig,setCompetition,fixCourse,pushTrack,toppleTrack,palWidths,palSize} from './geometry.js'
 import {Vehicle,packModel} from './vehicle.js'
 import {Stage} from './view.js'
 import {Telemetry} from './telemetry.js'
@@ -17,7 +17,7 @@ const modes=['CCD_LINE','ANALOG_VIDEO']
 const actionNames={ready:'准备试跑',lost_client:'失联暂停',slow_machine:'性能不足，已暂停',debug_contact:'接触暂停',timeout:'到达时限',complete:'任务完成'}
 const sid=key=>key==='manual'?'manual':key==='demo'?'demo':'external'
 const pressed=(query,key,value)=>$$(query).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[key]===value)))
-const defaultDrive=()=>({speed:0,steer:0,fan:.5})
+const defaultDrive=()=>({speed:0,steer:0,fan:.2})
 function preview(cfg){
  const o=cfg.map.objects,s=o.find(a=>a.type==='start')
  return {tick:0,t:0,car:{x:s.x,y:s.y,yaw:(s.angle||0)*rad,w:0,roll:0,pitch:0,z:0,servo:0,speed:0,fan:0,suction:0,gap:cfg.car.clearance,mesh:0,contact:0,wheels:Array.from({length:4},()=>({theta:0,angle:0,load:0,slip:0,grip:0}))},
@@ -107,7 +107,7 @@ class Studio {
   if(preference?.v===3)for(const key of modes){
     const profile=preference.profiles?.[key]
     if(!profile||profile.cfg?.camera?.kind!==key||profile.cfg.car?.source!==this.presets[key].car.source)continue
-    try{validateConfig(profile.cfg);this.profiles[key]=profile}catch{notify('旧设置未通过预检，使用默认车',true)}
+    try{validateConfig(profile.cfg);upgradePowerProfile(profile,this.presets[key]);this.profiles[key]=profile}catch{notify('旧设置未通过预检，使用默认车',true)}
   }
   const src=await this.stock(chosen)
   src.cfg.map=clone(this.presets[chosen].map);setCourseRules(src.cfg,false,true)
@@ -132,7 +132,7 @@ class Studio {
    const cfg=clone(this.cfg)
    for(const d of cfg.devices)d.fault='ok'
    cfg.mode='demo';cfg.map=clone(this.presets[id].map);setCourseRules(cfg,false,true)
-   this.profiles[id]={cfg,mounts:clone(this.model.binding.mounts)}
+   this.profiles[id]={cfg,powerVersion:1,mounts:clone(this.model.binding.mounts)}
    try{await this.api.send('preferences',{value:{v:3,camera:id,profiles:this.profiles}})}
    catch(e){notify('当前参数有效，但未能保存上次选择。'+e.message,true)}
  }
@@ -662,7 +662,8 @@ class Studio {
    const speed=clamp(d.speed,Number($('#gas').min),Number($('#gas').max)),steer=clamp(d.steer,Number($('#turn').min),Number($('#turn').max))
    this.drive={speed,steer,fan:clamp(d.fan,0,1)}
    $('#gas').value=speed;$('#turn').value=steer;$('#vac').value=this.drive.fan*100
-   $('#gas-v').value=num(speed,2);$('#turn-v').value=num(steer,1)+'°';$('#vac-v').value=num(this.drive.fan*100,0)+'%'
+   $('#gas-v').value=num(speed,2);$('#turn-v').value=num(steer,1)+'°';$('#vac-v').value=num(this.cfg.physics.fanN*this.drive.fan**2,2)+' N'
+   $('#vac').setAttribute('aria-valuetext',num(this.drive.fan*100,0)+'% · '+$('#vac-v').value)
    if(send&&this.running&&this.controller==='manual'&&!this.replay)this.sendInput()
  }
  async sendInput(){

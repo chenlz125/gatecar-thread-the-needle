@@ -4,6 +4,17 @@ export const rad=Math.PI/180
 export const clamp=(a,l,h)=>Math.min(h,Math.max(l,a))
 export const finite=(a,l,h,label)=>{if(!Number.isFinite(a)||a<l||a>h)throw new Error(label+' 应在 '+l+' 到 '+h+' 之间');return a}
 export function clockOK(hz,ppm=0){return Number.isFinite(hz)&&Number.isFinite(ppm)&&hz>0&&ppm>=0&&hz*(1+ppm*1e-6)<=30000000}
+export const powerRange={vmax:[.2,8],fanN:[0,25]}
+export function upgradePowerProfile(profile,stock){
+ if(profile.powerVersion===1)return
+ const {physics,calibration}=profile.cfg
+ // Migrate only the paired original values. Imported and calibrated data remain authoritative.
+ if(!calibration&&physics.vmax===1.8&&physics.fanN===1.35){
+   physics.vmax=stock.physics.vmax
+   physics.fanN=stock.physics.fanN
+ }
+ profile.powerVersion=1
+}
 export const palWidths=[80,160,320]
 export const palSize=width=>width+' × '+(width*3/4)
 export function validateCamera(c){
@@ -87,7 +98,7 @@ export function validateConfig(c){
  c.physics.driveAxle??='rear'
  if(!['rear','all'].includes(c.physics.driveAxle))throw Error('前轮转向只支持后驱或四驱')
  c.physics.postRoll??=.018
- for(const [k,l,h] of [['zeroDeg',-6,6],['leftGain',.5,1.5],['rightGain',.5,1.5],['mu',.05,3],['meshMu',.05,1.5],['meshLeak',0,1],['fanN',0,8],['fanTau',.005,2],['servoRate',10,1500],['servoTau',.005,1],['deadDeg',0,6],['motorTau',.005,2],['vmax',.2,4],['torque',.001,.12],['rolling',0,.4],['corner',.2,20],['postKg',.01,2],['postMu',0,2],['bounce',0,.9],['postDamp',0,10],['postRoll',0,.3]])finite(c.physics[k],l,h,k)
+ for(const [k,l,h] of [['zeroDeg',-6,6],['leftGain',.5,1.5],['rightGain',.5,1.5],['mu',.05,3],['meshMu',.05,1.5],['meshLeak',0,1],['fanN',...powerRange.fanN],['fanTau',.005,2],['servoRate',10,1500],['servoTau',.005,1],['deadDeg',0,6],['motorTau',.005,2],['vmax',...powerRange.vmax],['torque',.001,.12],['rolling',0,.4],['corner',.2,20],['postKg',.01,2],['postMu',0,2],['bounce',0,.9],['postDamp',0,10],['postRoll',0,.3]])finite(c.physics[k],l,h,k)
  for(const [k,l,h] of [['minSwitch',.5,60],['maxSwitch',c.policy.minSwitch,120],['hold',0,1],['blackout',0,1],['downMin',.5,2.5],['downMax',c.policy.downMin,2.5],['seed',-2147483648,2147483647]])finite(c.policy[k],l,h,k)
  finite(c.light,.05,4,'环境照度');finite(c.maxSeconds,1,3600,'单次时长')
  const b=c.car

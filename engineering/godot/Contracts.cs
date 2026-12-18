@@ -125,19 +125,20 @@ public class Rand {
  }
 }
 [Serializable] public class PhysicsSpec {
+ public const double SpeedLimit=8, FanLimit=25;
  public string driveAxle="rear";
  public double ampTurns=5;
  public double zeroDeg=0,leftGain=1,rightGain=1,rollRadius=0;
- public double mu=1.05,meshMu=.63,meshLeak=.84,fanN=1.35,fanTau=.11,servoRate=420,servoTau=.052,deadDeg=.45;
- public double motorTau=.082,vmax=1.8,torque=.017,rolling=.035,corner=4.2,postKg=.085,postMu=.37,bounce=.12,postDamp=1.0,postRoll=.018;
+ public double mu=1.05,meshMu=.63,meshLeak=.84,fanN=25,fanTau=.11,servoRate=420,servoTau=.052,deadDeg=.45;
+ public double motorTau=.082,vmax=1.5,torque=.017,rolling=.035,corner=4.2,postKg=.085,postMu=.37,bounce=.12,postDamp=1.0,postRoll=.018;
  public void Check(){
-  Num.Finite(mu,.05,3,"mu");Num.Finite(meshMu,.05,1.5,"grid");Num.Finite(meshLeak,0,1,"leak");Num.Finite(fanN,0,8,"fan");
+  Num.Finite(mu,.05,3,"mu");Num.Finite(meshMu,.05,1.5,"grid");Num.Finite(meshLeak,0,1,"leak");Num.Finite(fanN,0,FanLimit,"fan");
   Num.Finite(fanTau,.005,2,"fan tau");Num.Finite(servoRate,10,1500,"servo");Num.Finite(servoTau,.005,1,"lag");
   Num.Finite(ampTurns,0,100,"gate excitation");
   Num.Finite(zeroDeg,-6,6,"center");Num.Finite(leftGain,.5,1.5,"left gain");Num.Finite(rightGain,.5,1.5,"right gain");
   Num.Require(driveAxle=="rear"||driveAxle=="all","Front steering with rear or all-wheel drive");
   if(rollRadius!=0)Num.Finite(rollRadius,.006,.065,"rolling radius");
-  Num.Finite(deadDeg,0,6,"dead");Num.Finite(motorTau,.005,2,"motor tau");Num.Finite(vmax,.2,4,"speed");
+  Num.Finite(deadDeg,0,6,"dead");Num.Finite(motorTau,.005,2,"motor tau");Num.Finite(vmax,.2,SpeedLimit,"speed");
   Num.Finite(torque,.001,.12,"motor torque");Num.Finite(rolling,0,.4,"rolling");Num.Finite(corner,.2,20,"cornering");
   Num.Finite(postKg,.01,2,"cylinder mass");Num.Finite(postMu,0,2,"friction");Num.Finite(bounce,0,.9,"restitution");Num.Finite(postDamp,0,10,"damping");Num.Finite(postRoll,0,.3,"rolling resistance");
  }
@@ -258,7 +259,7 @@ public class Rand {
  public Input(){}
  public Input(double v,double a,double f){speed=v;steer=a;fan=f;}
  public void Check(){
-   Num.Finite(speed,-4,4,"speed");Num.Finite(steer,-60,60,"steer");Num.Finite(fan,0,1,"fan");
+   Num.Finite(speed,-PhysicsSpec.SpeedLimit,PhysicsSpec.SpeedLimit,"speed");Num.Finite(steer,-60,60,"steer");Num.Finite(fan,0,1,"fan");
  }
 }
 [Serializable] public class Request {

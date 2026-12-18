@@ -1,4 +1,4 @@
-# NeedleMini 3.3.3 工程与复验
+# NeedleMini 3.3.4 工程与复验
 
 插件入口在仓库根目录。普通用户按[安装说明](../LOCAL-SETUP.md)直接安装 ZIP。开发者修改运行程序时，使用其中的 PowerShell 命令调用 `Build-Local.ps1`。该脚本在 build 下导出，之后更新插件的运行包和摘要。工程可在 [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) 中打开。物理程序等待宿主传入会话目录和通信参数，单独启动不会显示赛场。
 
@@ -48,7 +48,7 @@ python -X utf8 -B work/tests/compiler.py
 - `run-world.ps1` 启动随包的真实 Godot 程序，依次检查行驶与推柱、门框接触、小门计时与预排抽签、七种门区工况（通过 Node 读取浏览器使用的同一份场地参数）、计分、示例控制器、进程通信、回放、地形、采集与车模参数。单独调用 `collect_replay.py --godot` 前须先运行 `ipc.py`。
 - Windows EXE 复验另需 Edge。复制干净的原版程序及配套文件到 `work/host`，把宿主源码放入 `work/deps/gatecar-simulator-1.4.5`，重新设置 `GATECAR_SOURCE` 指向该副本。先将安装 ZIP 复制到 `work/plugin/thread-the-needle.zip`。步骤示例见下方。
 - `stepqa.py` 还需把随包的两份 STEP 解压到 `work/release/SWC`。`garageqa.py` 使用 SW 生成的专门转换测试样本，通过 `NEEDLE_SW_TEST` 指定路径。它检查输出文件的导入行为。直接从 SW 生成新文件需要单独的 SW 环境。
-- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.3.3 的验收见本次交付报告。
+- 检查真实 CAD 几何时使用 `cadC` 中的独立脚本。默认车型的几何姿态数据在 `reports/geometry/poses.json`。如更换实际车模，需重新生成并核对这些测量值。历史 3.0.0 CSV 仅供查阅，3.3.4 的验收见本次交付报告。
 
 ```powershell
 $env:GATECAR_SOURCE = (Resolve-Path work/deps/gatecar-simulator-1.4.5).Path
