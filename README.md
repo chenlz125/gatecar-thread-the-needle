@@ -68,4 +68,10 @@
 
 每个 5 ms 控制周期包含 5 个 1 ms 的 Jolt 刚体子步。车体在平面内移动、偏航，圆柱为六自由度刚体，门框保持固定。轮胎、网格漏气与负压、车身俯仰和滚转、相机亮度及采样时序使用参数化模型。圆柱可推移、回正、倾倒、滚动，地面采用水平刚性支撑，未计算变形或破损。训练仿真无法替代实车标定和赛前验车。
 
-启动自检、切换相机、自建场地、推柱、代码与回放的验收方法见[本机说明](LOCAL-SETUP.md)。完整源码包另含工程测试与复验说明。自有插件代码沿用 [MIT](LICENSE)。第三方组件、许可及 STEP 库源码见 [NOTICE.md](NOTICE.md)。
+启动自检、切换相机、自建场地、推柱、代码与回放的验收方法见[本机说明](LOCAL-SETUP.md)。完整源码包另含工程测试与复验说明。
+
+## 许可证
+
+Copyright (c) 2026 GateCar Simulator contributors
+
+本插件自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。第三方组件保留各自的许可。组件清单和 STEP 库源码见 [NOTICE.md](NOTICE.md)。获取完整工程和构建脚本，请在 [Releases](https://github.com/chenlz125/gatecar-thread-the-needle/releases) 下载与安装包标签一致的 **Source code** 归档。已发布版本的许可以对应标签中的声明为准。

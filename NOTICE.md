@@ -4,7 +4,9 @@
 
 ## 工程
 
-- 源自 [chenlz125/gatecar-thread-the-needle](https://github.com/chenlz125/gatecar-thread-the-needle) 2.1.0，原 MIT 声明见 LICENSE，新增自有插件代码沿用 MIT。接口基线取 [qq735/gatecar-simulator](https://github.com/qq735/gatecar-simulator) 1.4.5，参考 [插件索引](https://github.com/chenlz125/gatecar-plugin-index)。不分发 GateCar 本体。
+Copyright (c) 2026 GateCar Simulator contributors
+
+- 源自 [chenlz125/gatecar-thread-the-needle](https://github.com/chenlz125/gatecar-thread-the-needle) 2.1.0，本版自有代码采用 [GPL-3.0-only](LICENSE)。接口基线取 [qq735/gatecar-simulator](https://github.com/qq735/gatecar-simulator) 1.4.5，参考 [插件索引](https://github.com/chenlz125/gatecar-plugin-index)。不分发 GateCar 本体。
 - [Godot Engine 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) 使用官方 Windows 导出模板，物理解算使用其中的 Jolt Physics。见 [Godot 许可](https://godotengine.org/license/)、[引擎许可全文](notices/GODOT-LICENSE.txt)与[引擎及第三方组件的版权和许可](notices/GODOT-COPYRIGHT.txt)。引擎编辑器不随插件分发。
 - 随程序部署 .NET 8 Windows x64 运行时。见 [.NET 许可](notices/DOTNET-LICENSE.txt)与[第三方声明](notices/DOTNET-THIRD-PARTY-NOTICES.txt)。SDK 只在重新构建时使用。
 - 三维界面采用 Three.js 及加载器，见 studio/vendor/LICENSE_three.txt。Python 3.14.11 嵌入版见 runtime/python/LICENSE.txt。编译环境选自 [LLVM-MinGW 20261202 UCRT x86_64](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261202)，LLVM 23.1.7、libc++、MinGW-w64 等许可与文件清单在 notices/llvm-mingw-*。不转授第三方商标或作者权利。

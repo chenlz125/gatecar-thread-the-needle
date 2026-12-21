@@ -14,4 +14,4 @@ Use an unmodified GateCar host, configured with `GATECAR_SOURCE`.
 | Check the settings dialog and toolbar at four viewport sizes. | `engineering/tests/rulesqa.py` checks actual text runs with the hardware list open and closed, plus injected overlap and overflow. |
 | SVG labels fit at desktop, small-window and mobile sizes. | `tests/test_open_field_editor.py` measures visible labels and verifies the checker catches injected bad labels. |
 
-The editor is a standalone V2 plugin. Publish its own package with MIT notices.
+The editor is a standalone V2 plugin. Include the GPL-3.0-only LICENSE, NOTICE.md and all required third-party notices in the standalone package.
