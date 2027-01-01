@@ -42,6 +42,15 @@ def setup(ctx):
     spec.loader.exec_module(bridge)
     studio=bridge.Studio(ROOT,session,workbench)
     ctx.cleanup(studio.dispose)
+    wire_spec=importlib.util.spec_from_file_location('needle_instruments',ROOT/'runtime'/'keil'/'instruments.py')
+    wire=importlib.util.module_from_spec(wire_spec)
+    wire_spec.loader.exec_module(wire)
+    link=wire.Link()
+    ctx.cleanup(link.stop)
+    def instruments(data):
+        studio._verify(data)
+        return link.request(data)
+    ctx.cleanup(http.routes.register('POST','/api/needle/instruments',instruments))
     key = ctx.id+'-applied-scene'
     lock = RLock()
     closed = Event()

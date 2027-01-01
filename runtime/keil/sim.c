@@ -40,6 +40,35 @@ static uint8_t shifts[32], *dma_buffer;
 static size_t dma_bytes;
 static int64_t pulses[2], cleared[8];
 static int enc_side[8], encoders;
+/* Optional debug points stay separate from both UART bytes and NMF1. */
+static struct {char key[32];double value;} measures[32];
+static unsigned used_measures;
+void nk_debug(const char *label,double value){
+    if(!label||!*label||!isfinite(value))return;
+    unsigned n=0;
+    for(;label[n];n++){
+        char c=label[n];
+        if(n>=31||!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||
+            (c>='0'&&c<='9')||c=='_'))return;
+    }
+    unsigned i=0;
+    while(i<used_measures&&strcmp(measures[i].key,label))i++;
+    if(i>=32)return;
+    if(i==used_measures){memcpy(measures[i].key,label,n+1);used_measures++;}
+    measures[i].value=value;
+}
+static void write_measures(int tick){
+    static FILE *log;
+    if(!used_measures)return;
+    if(log&&ftell(log)>=262144){fclose(log);log=NULL;}
+    if(!log)log=fopen("keil-observe.txt","wb");
+    if(log){
+        fprintf(log,"%d",tick);
+        for(unsigned i=0;i<used_measures;i++)fprintf(log,",%s=%.9g",measures[i].key,measures[i].value);
+        fputc('\n',log);fflush(log);
+    }
+    used_measures=0;
+}
 
 static double limit(double v,double lo,double hi){return v<lo?lo:(v>hi?hi:v);}
 static void stop(const char *why){
@@ -390,6 +419,7 @@ int main(void){
     while(needle_frame(&f)){
         if(ftell(stdout)>=32768 && !freopen("keil-serial.txt","wb",stdout))return 1;
         NeedleDrive out={0,0,0};needle_step(&f,&out);
+        write_measures(f.tick);
         fflush(stdout);
         int32_t header[2]={0x31444d43,f.tick};
         if(fwrite(header,1,8,tx)!=8||fwrite(&out,1,24,tx)!=24||fflush(tx))return 2;

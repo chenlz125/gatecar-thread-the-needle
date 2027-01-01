@@ -7,6 +7,7 @@
 <title>NeedleMini · 物理试跑</title>
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="lab.css">
 </head>
 <body>
 <div id="app">
@@ -56,6 +57,75 @@
     </div>
     <div id="empty" aria-live="polite"><span class="spinner"></span><div>装载样车和场地</div></div>
     <div id="toast" role="status" hidden></div>
+    <section id="instrument" aria-label="联合调试" hidden>
+     <div class="lab-row lab-head">
+      <div id="lab-tabs" aria-label="切换工作区">
+       <button data-lab="">场地</button><button data-lab="scope">波形</button>
+       <button data-lab="vision">视觉</button><button data-lab="link">实车</button>
+      </div>
+      <select id="lab-source" aria-label="观测数据源"><option value="sim">仿真采样</option><option value="file" disabled>日志 / 串口</option></select>
+      <button id="lab-wide" title="收起右侧面板，专注调试">展开</button>
+      <button id="lab-close" aria-label="返回场地" title="返回场地">×</button>
+     </div>
+     <div id="lab-main">
+      <section id="lab-scope" hidden>
+       <div class="lab-row">
+        <select id="scope-group" aria-label="波形分组"><option value="mag">电磁循迹</option><option value="motor">运动与驱动</option><option value="imu">惯性与距离</option><option value="custom">自选通道</option></select>
+        <label>窗口 <select id="scope-span"><option value="500">0.5 s</option><option value="2000" selected>2 s</option><option value="10000">10 s</option><option value="0">全部</option></select></label>
+        <label>滤波 α <input id="scope-alpha" type="number" value=".3" step=".05" min=".01" max="1"></label>
+        <label>ADC <select id="scope-adc"><option>4095</option><option>1023</option><option>255</option><option>65535</option></select></label>
+        <button id="scope-export">导出 CSV</button>
+       </div>
+       <div id="scope-options" hidden></div>
+       <div id="scope-cards"></div>
+       <canvas id="lab-plot" width="850" height="250" aria-label="横轴为时间的多通道波形，点击定位"></canvas>
+       <div class="lab-note" id="scope-alert"></div>
+       <details><summary>读数说明</summary><p>每条线按本窗口的最小、最大值独立缩放。点击波形定位。电磁差比为滤波后 (左−右)/(左+右)，参考角为差比反正切，左正右负。仅供判断方向，未标定。转向为控制目标，舵角为反馈。没有读数的通道保持空白。</p></details>
+      </section>
+      <section id="lab-vision" hidden>
+       <div class="lab-row">
+        <label>阈值 <input type="range" id="v-cut" min="0" max="255" value="148"><output id="v-value">148</output></label>
+        <label><input type="checkbox" id="v-dark"> 暗目标</label>
+        <span id="v-probe">移到图像读取灰度</span>
+        <button id="v-back" hidden>四图</button>
+       </div>
+       <div id="v-empty" class="lab-note"></div>
+       <div id="v-grid"></div>
+       <div class="lab-note" id="v-explain"></div>
+      </section>
+      <section id="lab-link" hidden>
+       <div class="lab-row lab-subhead"><strong>实车数据</strong><span id="live-state">未连接 · 只读</span></div>
+       <div class="lab-row">
+        <select id="link-port" aria-label="串口"><option value="@demo">模拟设备 · 无硬件</option></select>
+        <button id="link-list">刷新串口</button>
+        <select id="link-baud" aria-label="波特率"><option>115200</option></select>
+        <button class="lab-action" id="link-open">只读连接</button>
+        <button id="link-stop" disabled>断开</button>
+       </div>
+       <div class="lab-row">
+        <select id="link-format" aria-label="输入格式"><option value="auto">GC1 / GV1 / 文本</option><option value="seek">逐飞示波器二进制</option></select>
+        <label>无时间列时每帧 <input type="number" id="link-step" min=".01" max="60000" value="5" step=".01"> ms</label>
+        <button id="link-file">导入日志</button><input type="file" accept=".csv,.txt,.log,.bin,.gc1,.gv1" id="link-pick" hidden>
+       </div>
+       <label id="link-columns">无表头时的列名 <input id="link-map" maxlength="512" placeholder="例如 t_ms,left,right,gz,steer，留空用 ch1、ch2…"></label>
+       <div class="lab-note" id="link-result" role="status">可直接导入 GateCar CSV、GC1 / GV1 逐行文本。选择模拟设备可以先检查波形与画面。</div>
+       <div class="lab-row">
+        <button id="link-wave">查看波形</button><button id="link-view">查看画面</button>
+        <button id="link-csv">导出数值</button><button id="link-raw">保存原始流</button>
+       </div>
+       <details><summary>列名、串口和数据边界</summary>
+        <p>带表头 CSV 请留空映射。支持逗号、制表符或空格分隔及 left:120,right:95 格式。列名可用 t_ms、seq、left、right、gz、steer、servo、speed、vl、vr、pwmL、pwmR、fan、force、battery、encL、encR、tof 和自定义数值，横杠跳过该列。逐飞示波器按 1～8 路小端浮点解析。</p>
+        <p>采用 8N1，不主动发送命令。打开端口可能触发部分转接板复位。先关闭占用端口的上位机，将车架空、断开驱动。切出插件即断开。请及时保存，重新连接或导入会替换当前缓存。</p>
+       </details>
+      </section>
+     </div>
+     <div class="lab-row" id="lab-clock">
+      <button id="lab-prev" aria-label="上一采样">‹</button><button id="lab-follow">冻结</button><button id="lab-next" aria-label="下一采样">›</button>
+      <input id="lab-seek" aria-label="采样位置" type="range" min="0" max="0" step="1" value="0">
+      <span id="lab-time"></span>
+     </div>
+     <div id="lab-status" role="status"></div>
+    </section>
    </section>
    <div id="manual" hidden>
     <label title="前进最高 8.00 m/s，倒车最低 −1.50 m/s。空格制动">目标速度 <input id="gas" type="range" min="-1.5" max="8" step=".01" value="1.5" aria-label="目标速度"><output id="gas-v" for="gas">1.50 m/s</output></label>
@@ -84,6 +154,7 @@
      <button id="work-rebuild" title="重新编译已载入的工程并从起点试跑" hidden>重跑 <kbd>F5</kbd></button>
      <button data-dock="build">编译日志</button>
      <button data-dock="terminal">串口</button>
+     <button data-lab="scope">波形</button><button data-lab="vision">视觉</button><button data-lab="link" id="real-entry">实车</button>
      <span id="work-summary"></span>
      <button id="dock-collapse" aria-label="收起调试区" title="收起调试区" hidden>收起</button>
     </div>

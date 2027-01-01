@@ -13,7 +13,9 @@ async function boot(){
     ['bench','telemetry'],
     ['gc1','keil'],
     ['pairing','heats'],
-    ['workspace'],
+    ['workspace','signals'],
+    ['vision','oscilloscope'],
+    ['connection','lab'],
     ['garage','sensors'],
     ['playback','record'],
     ['main']

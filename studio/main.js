@@ -13,6 +13,7 @@ import {Replay,attachVehicle} from './playback.js'
 import {recordings,numbers,help} from './record.js'
 import {openKeil} from './keil.js'
 import {Workspace} from './workspace.js'
+import {Lab} from './lab.js'
 const clone=structuredClone
 const path='../models/NeedleMini/'
 const modes=['CCD_LINE','ANALOG_VIDEO']
@@ -31,6 +32,7 @@ class Studio {
   this.stage=new Stage($('#arena'),$('#inset'))
   this.monitor=new Telemetry(this)
   this.workspace=new Workspace(this)
+  this.lab=new Lab(this)
   this.panelScroll=new Map()
   this.active=true;this.panel='live';this.running=false;this.busy=false;this.loaded=false;this.failed=false;this.known=null
   this.generation=0;this.frames=0;this.updates=0;this.pending=null;this.seq=0;this.recording=true;this.wantRecord=true
@@ -87,7 +89,7 @@ class Studio {
      showFit(this,calibrate(await f.text(),this.cfg),f.name)
    })
    this.keyboard()
-   window.addEventListener('pagehide',()=>{this.active=false;this.pause().catch(()=>{})})
+   window.addEventListener('pagehide',()=>{this.active=false;this.lab.leave();this.pause().catch(()=>{})})
    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.pause().catch(error)})
  }
  async start(){
@@ -100,6 +102,7 @@ class Studio {
   const settings=await this.api.send('preferences')
   this.canRun=!!settings.canRun
   await this.workspace.restore()
+  this.lab.restore()
   preference=settings.value
   if(!this.canRun){
    $('#controller').closest('label').hidden=true
@@ -193,6 +196,7 @@ class Studio {
  async tab(panel){
    if(!this.cfg)return
    if(panel==='car'||panel==='tune')await this.pause()
+   if(panel==='car')this.lab.open('')
    this.panelScroll.set(this.panel,$('#inspector').scrollTop)
    this.panel=panel
    for(const page of $$('.page'))page.hidden=page.id!==panel
@@ -508,6 +512,8 @@ class Studio {
   this.reply=r
   const before=this.running
   this.running=!r.paused
+  this.lab.batch(r.samples)
+  this.lab.observe(r.debug)
   this.present(f,force||r.paused)
   if(before!==this.running||force)this.buttons()
   if(before&&!this.running&&r.reason&&!['paused','complete','timeout','step','ready','reset'].includes(r.reason)){
@@ -529,6 +535,7 @@ class Studio {
   this.stage.sync(f)
   this.updates++
   if(force||this.panel==='live'||$('#detail').open)this.monitor.update(f,force)
+  this.lab.sample(f,force)
   const c=f.car
   set('#clock',time(f.t));set('#gates',f.race.completed+' / '+f.race.total)
   if(force||prev?.race.penalty!==f.race.penalty)$('#penalty').innerHTML='+'+Number(f.race.penalty)+' <em>s</em>'
@@ -716,7 +723,7 @@ class Studio {
    const keyset={KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Space:'stop'}
    const change=down=>e=>{
     if(this.controller!=='manual'||this.replay||$('#detail').open||$('#manual').hidden||e.ctrlKey||e.metaKey||e.altKey)return
-    if(e.target.closest('select,textarea,input:not([type="range"])'))return
+    if(e.target.closest('#instrument,select,textarea,input:not([type="range"])'))return
     const key=keyset[e.code]
     if(!key)return
     if(e.target.matches('input[type=range]')&&e.code.startsWith('Arrow')&&(down||!this.keys.has(key)))return
@@ -760,7 +767,7 @@ window.addEventListener('message',safe(async e=>{
   }
  }
  if(!app)return
- if(data?.type==='needle:leave'){app.active=false;app.stage.active=false;await app.pause()}
+ if(data?.type==='needle:leave'){app.active=false;app.stage.active=false;app.lab.leave();await app.pause()}
  if(data?.type==='needle:show'){app.active=true;app.stage.active=true;app.stage.resize();app.stage.dirty=true}
 }))
 parent.postMessage({type:'needle:studio'},location.origin)

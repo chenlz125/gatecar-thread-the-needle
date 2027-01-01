@@ -2,7 +2,32 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 namespace Needle {
+// Bounded high-rate scope history for the host transport. It is never sent to a controller.
+[Serializable] public sealed class ScopePoint {
+ public int tick;
+ public double t;
+ public Input drive;
+ public ScopeCar car;
+ public ScopeRace race;
+ public List<ScopePort> sensors=new List<ScopePort>();
+ public int bytes;
+}
+[Serializable] public sealed class ScopeCar {
+ public double speed,suction,servo;
+ public int contact;
+}
+[Serializable] public sealed class ScopeRace {
+ public int completed,penalty;
+}
+[Serializable] public sealed class ScopePort {
+ public string id,kind,image;
+ public int width,height,seq;
+ public bool valid=true;
+ public double time;
+ public double[] data,aux;
+}
 // The workshop may verify the built instance. This is never part of controller I/O.
 [Serializable] public class InstanceReading {
  public string configuration,source;
@@ -14,12 +39,13 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.4.1",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
+ public string error="",reason="",version="3.5.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;
  public Frame frame;
  public Count[] counters;
+ public ScopePoint[] samples;
  public InstanceReading instance;
 }
 [Serializable] public class Count {
@@ -34,6 +60,35 @@ public sealed class Core:IDisposable {
  public Run run;
  public Journal log;
  ControllerProcess process;
+ readonly Queue<ScopePoint> scope=new Queue<ScopePoint>();
+ readonly Dictionary<string,int> emitted=new Dictionary<string,int>();
+ int scopeBytes;
+ void Capture(){
+  var car=run.drive.car;
+  var s=new ScopePoint{tick=run.tick,t=run.time,drive=run.command,
+   car=new ScopeCar{speed=car.speed,servo=car.servo,suction=car.suction,contact=car.contact},
+   race=new ScopeRace{completed=run.judge.state.completed,penalty=run.judge.state.penalty}};
+  foreach(var o in run.bank.latest){
+   if(!o.valid)continue;
+   var p=new ScopePort{id=o.id,kind=o.kind,seq=o.seq,time=o.time};
+   if(o.kind=="camera"){
+    if(o.pixels==null||(emitted.TryGetValue(o.id,out int last)&&last==o.seq))continue;
+    emitted[o.id]=o.seq;
+    Vision.Pack(o,false);p.image=o.image;p.width=o.width;p.height=o.height;s.bytes+=p.image.Length;
+   }else if(o.kind=="imu"){
+    p.aux=o.aux;p.data=o.data;
+   }else if(o.kind=="tof"){
+    double min=double.MaxValue;
+    for(int j=0;j<o.data.Length&&j<o.quality.Length;j++)if(o.quality[j]==0&&o.data[j]>0)min=Math.Min(min,o.data[j]);
+    if(min==double.MaxValue)continue;
+    p.data=new[]{min};
+   }else if((o.kind=="mag"||o.kind=="encoder")&&o.data.Length>0)p.data=new[]{o.data[0]};
+   else continue;
+   s.sensors.Add(p);
+  }
+  scope.Enqueue(s);scopeBytes+=s.bytes;
+  while(scope.Count>96||scopeBytes>1250000)scopeBytes-=scope.Dequeue().bytes;
+ }
  string id="",why="";
  readonly int pid;
  double lastRequest,mark,elapsed,lag;
@@ -64,6 +119,7 @@ public sealed class Core:IDisposable {
   cfg.Check();
   // Build and validate the physics before granting control.
   Shutdown();id=control??"";
+  scope.Clear();emitted.Clear();scopeBytes=0;
   var engine=make();
   try{
    run=new Run(cfg,engine);
@@ -82,6 +138,7 @@ public sealed class Core:IDisposable {
  }
  void Drive(){
   run.Step();
+  Capture();
   if(run.paused)Stop(run.complete?run.judge.state.finish:"debug_contact");
  }
  public void Pump(){
@@ -174,6 +231,7 @@ public sealed class Core:IDisposable {
   r.record=log.enabled;r.records=(int)log.frames;r.bytes=log.bytes;
   if(frame){
     r.frame=run.Snapshot(req.offset,req.raw);
+    if(scope.Count>0)r.samples=scope.Where(s=>s.tick>req.offset&&s.tick<run.tick).ToArray();
     if(req.op=="info"||r.paused||run.complete)r.counters=run.bank.ports.Select(s=>new Count{id=s.d.id,attempts=s.attempts,samples=s.samples,delivered=s.delivered,peak=s.peak,lost=s.lost,
       fields=s.camera==null?0:s.camera.fields,rows=s.camera==null?0:s.camera.lines}).ToArray();
   }

@@ -1,0 +1,74 @@
+/* In-frame instruments share the simulator transport and its current time. */
+main.lab-wide{grid-template-columns:minmax(0,1fr)!important}
+main.lab-wide>aside{display:none}
+#arena>#instrument{position:absolute;inset:0;display:flex;flex-direction:column;z-index:8;background:#101f2a;pointer-events:auto;user-select:text;font-size:12px;line-height:1.55;color:#cbe0ed;--muted:#9db8c9}
+#arena>#toast{z-index:10}
+#work-dock button[data-lab][aria-pressed=true],#work-dock #real-entry.connected{color:#82f4d8;background:#1f4549;border-color:#316961}
+#real-entry.connected::before{content:'';display:inline-block;background:#67e7ba;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#dock-bar button{white-space:nowrap}
+#instrument :is(select,input:not([type=range],[type=checkbox]),button){height:auto;min-height:28px;font-size:12px;line-height:1.45;color:#e3eff7;border:1px solid #3c566a;background:#21394a;border-radius:5px;padding:4px 9px;font-weight:500}
+#instrument input[type=number]{width:72px;font:12px var(--num);padding-right:2px}
+#instrument option{color:#192e3d;background:#f0f5f8}
+#instrument :is(input,select):focus-visible,#instrument button:focus-visible{outline:2px solid #80eacd;outline-offset:1px}
+#instrument button:is(:hover,:focus-visible):enabled{border-color:#65dec8;color:#c5f9ea}
+#instrument button:is([aria-pressed=true],.lab-action){color:#062d2d;background:#63dfc4;border-color:#63dfc4;font-weight:650}
+#instrument button:disabled{opacity:.52}
+#instrument label{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#bed2de}
+#instrument input[type=range]{accent-color:#61dfc6;min-width:60px;margin:0}
+#instrument input[type=checkbox]{accent-color:#68e1be}
+#instrument .lab-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#instrument .lab-head{padding:7px 13px;box-shadow:0 1px 0 #314754;background:#182f3d}
+#lab-tabs{display:flex;gap:3px}
+#lab-tabs button:not([aria-pressed=true]){border-color:transparent;background:transparent}
+#lab-source{margin-left:auto;max-width:160px}
+#lab-close{font-size:17px!important;padding:0 7px!important}
+#lab-main{overflow:auto;min-height:0;padding:12px 16px;scrollbar-width:thin;flex:1;scrollbar-color:#405a6a #152837}
+#lab-main>section{display:flex;flex-direction:column;gap:10px}
+#lab-main .lab-note{font-size:12px;color:#b9ccda;white-space:pre-line;overflow-wrap:anywhere}
+#lab-main .alert,#lab-status.alert{color:#ffca84}
+#lab-main details{margin:0;border:0;padding:0;background:none}
+#lab-main summary{cursor:pointer;list-style:revert;color:#91dacf;font-weight:500;font-size:12px;padding:2px 0}
+#lab-main p{font-size:12px;line-height:1.7;margin:5px 0;color:var(--muted);overflow-wrap:anywhere}
+#scope-options{display:flex;flex-wrap:wrap;gap:4px 15px}
+#scope-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:5px}
+#scope-cards>div{background:#172d3a;padding:4px 8px 6px;border-top:2px solid var(--key-color);min-width:0;border-radius:0 0 4px 4px}
+#scope-cards span,#scope-cards b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#scope-cards span{color:var(--muted);font-size:11px}
+#scope-cards b{font:600 15px var(--num);color:var(--key-color);margin-top:3px}
+#instrument #lab-plot{width:100%;height:clamp(144px,27vh,410px);cursor:crosshair;display:block;touch-action:none}
+#v-cut{width:118px}
+#v-value,#v-probe{font:12px var(--num);color:#93f0d7}
+#v-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#v-grid.focus{grid-template-columns:1fr}
+#instrument #v-grid button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 5px 5px;background:#0c1821;border:1px solid #273d49;overflow:hidden}
+#v-grid button>span{display:flex;width:100%;align-items:center;justify-content:space-between;color:#c5dbe9;font-size:12px;padding:0 4px}
+#v-grid button small{font:11px var(--num);color:var(--muted)}
+#lab-main{container-type:size}
+#v-grid canvas{width:auto;height:auto;max-width:100%;max-height:clamp(78px,calc(50cqh - 79px),420px);cursor:crosshair;image-rendering:pixelated}
+#v-grid.focus canvas{max-height:clamp(135px,calc(100cqh - 110px),900px)}
+@container (max-height:355px){
+ #lab-main #lab-vision{gap:6px}
+ #v-grid{gap:6px}
+ #instrument #v-grid button{gap:2px;padding:3px}
+ #v-grid canvas{max-height:clamp(72px,calc(50cqh - 63px),145px)}
+ #v-grid button>span{font-size:11px}
+}
+#lab-main #lab-link{gap:13px;max-width:940px}
+#lab-main .lab-subhead{justify-content:space-between}
+#lab-main .lab-subhead strong{font-size:15px;color:#edf7ff;font-weight:600}
+#live-state,#link-result{color:#8ee6cd}
+#link-columns>input{flex:1;min-width:100px}
+#link-port{max-width:240px}
+#lab-clock{background:#182e3c;padding:6px 14px;box-shadow:inset 0 1px 0 #314955}
+#lab-seek{flex:1}
+#lab-time{font:12px var(--num);color:#c1f7e7}
+#lab-status{overflow-wrap:anywhere;min-height:23px;font-size:11px;padding:2px 14px 4px;color:var(--muted)}
+@media(max-width:1050px){
+ #lab-main{padding:9px 10px}
+ #instrument .lab-head{padding:5px 9px;gap:4px}
+ #instrument .lab-head button{padding:4px 6px}
+ #instrument .lab-head select{max-width:118px}
+ #dock-bar{gap:1px;padding:4px 7px}
+ #work-dock #dock-bar button{padding:4px 6px}
+ #lab-main #scope-cards{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+}

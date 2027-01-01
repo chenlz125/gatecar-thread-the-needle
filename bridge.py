@@ -5,6 +5,8 @@ import base64
 import ctypes
 import hashlib
 import json
+import math
+import re
 import os
 import secrets
 import shutil
@@ -201,6 +203,7 @@ class Studio:
         self.setup_time=0
         self.paused=True
         self.last_name=''
+        self.inspecting=False
         if self.player_available():
             threading.Thread(target=self._watch,daemon=True,name='Needle-watch').start()
     def player_available(self):
@@ -298,7 +301,11 @@ class Studio:
                 if op in ('load','reset'):
                     self._trim()
                     self.last_name=reply.get('name','')
-                    if op=='load':self._stamp(d,reply)
+                    if op=='load':
+                        self.inspecting=d.get('id')=='local-native' and bool(self.pick and self.pick.get('keil'))
+                        self._stamp(d,reply)
+                if self.inspecting and op not in ('load','reset') and reply.get('frame'):
+                    reply['debug']=self._observe(reply['frame']['tick'],req.get('offset',-1))
             reply['startup']=self.setup_time
             return reply
     def _stamp(self,request,reply):
@@ -314,7 +321,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.4.1',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.5.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         if request.get('id')=='local-native' and self.pick and 'keil' in self.pick:
@@ -507,9 +514,38 @@ class Studio:
                     folder.mkdir(exist_ok=True)
                     exe.replace(folder/'controller.exe')
                     self.pick=item
-                    try:(folder/'keil-serial.txt').unlink(missing_ok=True)
-                    except OSError:pass
+                    for filename in ('keil-serial.txt','keil-observe.txt'):
+                        try:(folder/filename).unlink(missing_ok=True)
+                        except OSError:pass
             return dict(ok=True,controller=item)
+
+    def _observe(self,tick,previous):
+        # Godot can advance again before the host receives this reply. Re-read
+        # the bounded tail by input tick so future samples and rejected polls
+        # are still available to the next request.
+        path=self.home/'chosen'/'keil-observe.txt'
+        if not path.is_file() or path.resolve()!=path:return []
+        try:
+            with path.open('rb') as f:
+                size=f.seek(0,2)
+                f.seek(max(0,size-131072))
+                data=f.read(131072)
+        except OSError:return []
+        out=[]
+        for line in reversed(data.decode('ascii',errors='replace').splitlines()[-256:]):
+            try:
+                stamp,*fields=line.split(',')
+                when=int(stamp)
+                if when<previous:break
+                if not 0<=when<tick or not fields or len(fields)>32:continue
+                values={}
+                for pair in fields:
+                    k,v=pair.split('=')
+                    if re.fullmatch('[A-Za-z_][A-Za-z_0-9]{0,30}',k) and math.isfinite(float(v)):
+                        values[k]=float(v)
+                if values:out.append([when,values])
+            except (ValueError,OverflowError):continue
+        return out[::-1]
 
     def _keil_output(self):
         # No filename comes from the client. Show only the current session's serial tail.

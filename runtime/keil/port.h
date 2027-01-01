@@ -20,6 +20,7 @@ extern nk_handler nk_timer[8], nk_ext[8];
 extern void (*nk_uart[8])(uint8_t);
 extern uint8_t uart_rx_buff[8][8];
 void nk_entry(void);
+void nk_debug(const char *label,double value);
 void nk_irq(int vector,nk_handler handler);
 int nk_cycle(void);
 void nk_spin(void);
