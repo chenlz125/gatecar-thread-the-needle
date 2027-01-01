@@ -2,6 +2,20 @@ import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
 import {validateConfig,fixCourse} from '../plugin/studio/geometry.js'
 import {setCourseRules,parseRoutes,heatData,fieldPractice,preserveDraw} from '../plugin/studio/rules.js'
+import {Replay} from '../plugin/studio/playback.js'
+const meta={
+ config:JSON.parse(readFileSync('work/plugin/models/NeedleMini/ANALOG_VIDEO.json','utf8')),
+ blocks:[[0,20,0,0,0]],events:[]
+}
+const sample=async events=>{
+ const payload=new TextEncoder().encode(JSON.stringify({...meta,events}))
+ return Replay.open(new Blob([new Uint32Array([0x33524d4e,payload.length,0]),payload]))
+}
+assert.equal((await sample([])).palWidthAt(0),320)
+const widths=await sample([[0,160],[0,80],[4,160],[11,320]].map(([tick,n])=>({tick,type:'pal',id:'',detail:String(n)})))
+assert.deepEqual([0,3,4,11,17,3,0].map(t=>widths.palWidthAt(t)),[80,80,160,320,320,80,80])
+assert.equal(widths.config.camera.palWidth,320)
+console.log('PASS PAL playback, repeated changes at tick zero and backward seeking')
 for(const kind of ['CCD_LINE','ANALOG_VIDEO']){
  const cfg=JSON.parse(readFileSync('work/plugin/models/NeedleMini/'+kind+'.json','utf8'))
  const map=cfg.map

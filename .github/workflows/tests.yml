@@ -37,6 +37,8 @@ jobs:
       - run: python plugin/engineering/tools/verify.py plugin/thread-the-needle.zip
       - run: python plugin/tests/verify_toolchain.py plugin/thread-the-needle.zip
         if: runner.os == 'Windows'
+      - run: python plugin/tests/verify_keil.py plugin/thread-the-needle.zip
+        if: runner.os == 'Windows'
       - run: git -C host diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()

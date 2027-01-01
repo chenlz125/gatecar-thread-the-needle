@@ -1,4 +1,4 @@
-import {validateConfig} from './geometry.js'
+import {validateConfig,palWidths} from './geometry.js'
 const dec=new TextDecoder('utf-8',{fatal:true})
 const key=['','mag','camera','photo','tof','imu','sonar','encoder']
 const car='x y yaw vx vy w pitch roll pitchRate rollRate z vz ax ay az speed servo fan suction mesh gap floorGap skid dist'.split(' ')
@@ -122,15 +122,27 @@ export class Replay {
   expect(size+nmc===file.size&&end<=720000)
   r.duration=end;r.events=meta.events
   r.byTick=new Map()
+  r.palChanges=[]
   let previous=-1
   for(const [i,e] of r.events.entries()){
     expect(Number.isSafeInteger(e.tick)&&e.tick>=0&&e.tick>=previous&&e.tick<=end&&typeof e.type==='string'&&typeof e.id==='string')
     if(!r.byTick.has(e.tick))r.byTick.set(e.tick,{index:i,list:[]})
     r.byTick.get(e.tick).list.push(e)
+    if(e.type==='pal'&&palWidths.includes(Number(e.detail)))r.palChanges.push(e)
     previous=e.tick
   }
   r.model=nmc?file.slice(size):null
   return r
+ }
+ palWidthAt(tick){
+   // Seek both directions. The last change at a given tick wins, including tick 0.
+   let lo=0,hi=this.palChanges.length
+   while(lo<hi){
+     const mid=(lo+hi)>>>1
+     if(this.palChanges[mid].tick<=tick)lo=mid+1
+     else hi=mid
+   }
+   return lo?Number(this.palChanges[lo-1].detail):(this.config.camera.palWidth??320)
  }
  index(t){
    let low=0,high=this.blocks.length

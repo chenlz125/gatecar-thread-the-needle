@@ -10,6 +10,11 @@ def check(path):
         required={'runtime/python/python.exe','runtime/python/python314.zip','runtime/toolchain.xz',
                   'runtime/compile_controller.py','runtime/ChooseController.exe','runtime/NeedleSw.exe',
                   'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','LOCAL-SETUP.md'}
+        required.update('runtime/keil/'+part for part in ('__init__.py','adapt.py','build.py','project.py',
+                        'port.h','sim.c','stc.h','seekfree.h','utility.h'))
+        required.update({'studio/keil.js','engineering/cadC/ChooseController.cs','sdk/Keil5.md',
+                         'sdk/keil-demo/NeedleCar.uvproj','sdk/keil-demo/include/drive.h',
+                         'sdk/keil-demo/src/control.c','sdk/keil-demo/src/main.c'})
         required.update({'studio/rules.js','studio/heats.js','engineering/godot/RouteBook.cs','sdk/规则与验收.md',
                          'studio/boot.js','studio/main.js','studio/common.js','studio/garage.js','Build-Local.ps1','tools/stage_source.py','tools/package.py',
                          'tools/pack_godot.py','tools/build_godot.py','engineering/tools/verify.py',
@@ -61,11 +66,15 @@ def check(path):
                         # Generic examples in third-party libraries are expected. Stop on actual build paths.
                         if ('Documents'+chr(92)+'Codex').encode(encoding).lower() in data.lower():raise ValueError(name)
         cfg=json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))
-        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.3.5')
+        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.4.0')
         for short in ['NeedleMini_SW.zip','NeedleMini_SDK.zip']:
             data=z.read('models/'+short)
             with ZipFile(io.BytesIO(data)) as a:
                 assert a.testzip()==None
+                if short=='NeedleMini_SDK.zip':
+                    for name in keys:
+                        if name.startswith('sdk/'):
+                            assert a.read(name[4:])==z.read(name),name
                 print(short,len(a.namelist()),sha(data))
             if (path.parent/short).is_file():assert sha((path.parent/short).read_bytes())==sha(data)
         for mode in ['CCD_LINE','ANALOG_VIDEO']:

@@ -20,13 +20,13 @@ def sdk():
     return file
 def distribution():
     yield from (ROOT/f for f in NAMES)
-    for folder in ('models','studio','sdk','notices','runtime/python','runtime/examples'):
+    for folder in ('models','studio','sdk','notices','runtime/python','runtime/examples','runtime/keil'):
         yield from sources(ROOT/folder)
     for name in ('NeedleSw.exe','ChooseController.exe','compile_controller.py',
                  'toolchain.json','toolchain.xz','godot_runtime.py','godot-win64.zip','godot-win64.json'):
         yield ROOT/'runtime'/name
     for name in ('Build-Local.ps1','tools/package.py','tools/pack_godot.py','tools/build_godot.py','tools/stage_source.py',
-                 'engineering/tools/verify.py'):
+                 'engineering/tools/verify.py','engineering/cadC/ChooseController.cs'):
         yield ROOT/name
     for f in sorted((ROOT/'engineering/godot').iterdir()):
         if f.is_file() and f.suffix in {'.cs','.uid','.godot','.tscn','.sln','.csproj','.cfg'}:
@@ -34,6 +34,9 @@ def distribution():
 
 def assemble(output=None):
     deps=('runtime/python/python.exe','runtime/python/python314.zip','runtime/NeedleSw.exe',
+          'runtime/keil/build.py','runtime/keil/project.py','runtime/keil/adapt.py',
+          'runtime/keil/stc.h','runtime/keil/port.h','runtime/keil/seekfree.h','runtime/keil/utility.h','runtime/keil/sim.c',
+          'studio/keil.js','sdk/Keil5.md','sdk/keil-demo/NeedleCar.uvproj',
           'runtime/ChooseController.exe','runtime/toolchain.xz','runtime/toolchain.json',
           'runtime/compile_controller.py','models/NeedleMini_SW.zip','models/NeedleMini_SDK.zip',
           'models/NeedleMini/CCD_LINE.glb','models/NeedleMini/ANALOG_VIDEO.glb',

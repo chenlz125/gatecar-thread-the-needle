@@ -193,6 +193,7 @@ class Studio:
         self.player=None
         self.files={}
         self.pick=None
+        self.keil=None
         self.result=None
         self.touch=time.monotonic()
         self.busy=False
@@ -313,9 +314,12 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.3.5',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.4.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
+        if request.get('id')=='local-native' and self.pick and 'keil' in self.pick:
+            report=self.pick['keil']
+            model['recording']['keil']={k:report[k] for k in ('cpu','compiler','hash','bindings')}
         path.write_text(json.dumps(model,separators=(',',':'),ensure_ascii=False,allow_nan=False),encoding='utf-8')
     def _current(self):
         current=self.home/'current.txt'
@@ -456,22 +460,88 @@ class Studio:
             shutil.copyfile(path,folder/path.name)
             self.pick=item
             return dict(ok=True,controller=self.pick)
+    def _keil_helper(self,mode,stage):
+        runtime=self.root/'runtime'
+        return json.loads(self._execute([runtime/'python'/'python.exe','-I','-B','-X','utf8',
+            runtime/'keil'/'build.py',mode,stage,self.home],180,family=True))
+
+    def _choose_keil(self):
+        # Paths only come from the native picker. The renderer receives an opaque
+        # session handle, not filesystem access or a way to choose arbitrary paths.
+        with tempfile.TemporaryDirectory(dir=self.home,prefix='keil-open-') as tmp:
+            stage=Path(tmp)
+            self._execute([self.root/'runtime'/'ChooseController.exe',stage,'--keil'])
+            selected=(stage/'selection.txt').read_text(encoding='utf-8-sig').strip()
+            info=self._keil_helper('inspect',stage)
+            token=secrets.token_hex(16)
+            self.keil=(token,selected,info['digest'],info['label'])
+            return dict(ok=True,token=token,label=info['label'],targets=info['targets'])
+
+    def _build_keil(self,options):
+        if not self.keil or options.get('token')!=self.keil[0]:
+            raise ValueError('工程未选择或已过期，请重新选择')
+        _,selected,digest,label=self.keil
+        with tempfile.TemporaryDirectory(dir=self.home,prefix='keil-build-',ignore_cleanup_errors=True) as tmp:
+            stage=Path(tmp)
+            (stage/'selection.txt').write_text(selected,encoding='utf8')
+            request=dict(index=options.get('index'),digest=digest,settings=options.get('settings',{}))
+            (stage/'request.json').write_text(json.dumps(request,allow_nan=False),encoding='utf8')
+            info=self._keil_helper('build',stage)
+            exe=stage/'controller.exe'
+            if hashlib.sha256(exe.read_bytes()).hexdigest()!=info['sha256']:
+                raise ValueError('Keil 仿真程序校验失败')
+            item=dict(id='local-native',label=label+' · '+info['cpu'],sha256=info['sha256'],keil=info)
+            if not options.get('check',False):
+                with self.lock:
+                    if self.closed.is_set() or not self.paused:raise ValueError('请暂停后重新导入')
+                    self._end()
+                    folder=self.home/'chosen'
+                    folder.mkdir(exist_ok=True)
+                    exe.replace(folder/'controller.exe')
+                    self.pick=item
+                    try:(folder/'keil-serial.txt').unlink(missing_ok=True)
+                    except OSError:pass
+            return dict(ok=True,controller=item)
+
+    def _keil_output(self):
+        # No filename comes from the client. Show only the current session's serial tail.
+        if not self.pick or 'keil' not in self.pick:
+            raise ValueError('请先载入 Keil 工程')
+        path=self.home/'chosen'/'keil-serial.txt'
+        if not path.is_file():return dict(ok=True,text='')
+        if path.resolve()!=path:raise ValueError('无法读取运行输出')
+        with path.open('rb') as stream:
+            length=stream.seek(0,2)
+            stream.seek(max(0,length-8192))
+            data=stream.read(8192)
+        if length>8192 and b'\n' in data:data=data.split(b'\n',1)[1]
+        try:text=data.decode('utf8')
+        except UnicodeError:text=data.decode('gb18030',errors='replace')
+        return dict(ok=True,text=''.join(c for c in text if c in '\r\n\t' or c.isprintable()))
+
     def converter(self,d):
         self._verify(d)
         op=d.get('op')
         if op=='status':return dict(ok=True,busy=self.busy,result=self.result)
-        if op not in ('cad','controller','check'):raise ValueError('未注册的转换操作')
+        if op=='keil-output':
+            with self.lock:return self._keil_output()
+        if op not in ('cad','controller','check','keil-open','keil-build'):raise ValueError('未注册的转换操作')
         with self.lock:
             if self.busy:raise ValueError('另一个转换仍在进行')
             if not self.paused:raise ValueError('请先暂停试跑')
             if op=='controller':self._end()
             config=d.get('config','')
-            if not isinstance(config,str) or len(config)>100 or any(c in config for c in '"\r\n\x00'):raise ValueError('配置名无效')
+            if op=='keil-build':
+                if not isinstance(config,dict) or len(json.dumps(config,allow_nan=False))>8192:
+                    raise ValueError('工程配置无效')
+            elif not isinstance(config,str) or len(config)>100 or any(c in config for c in '"\r\n\x00'):raise ValueError('配置名无效')
             self.result=None
             self.busy=True
             def job():
                 try:
                     if op in ('controller','check'):self.result=self._pick_controller(check_only=op=='check')
+                    elif op=='keil-open':self.result=self._choose_keil()
+                    elif op=='keil-build':self.result=self._build_keil(config)
                     else:
                         out=self.home/('vehicle-'+secrets.token_hex(8)+'.glb')
                         self._execute([self.root/'runtime'/'NeedleSw.exe','--pick',out,config],900)

@@ -1,5 +1,7 @@
 # Needle SDK 1.0
 
+使用 Keil 5 多文件工程时，请选「驾驶方式 → 导入 Keil 5 工程…」。见 [五款主控、接线及验收](Keil5.md) 和 [多目标示例](keil-demo/NeedleCar.uvproj)。这一入口保留实车工程的 main 函数，无需手写 SDK 适配层。
+
 Windows x64 完整包内置 Godot、Python 和 C/C++ 编译器。在「场地工作室 → 物理试跑」选择自带示例，或导入自己信任的单个 .py、.c、.cpp。源码可执行本机操作。Python 使用标准库和包内解释器，函数签名见 guide.py。C11 与 C++17 引用 needle.h，实现 needle_step。输入缓冲仅本步有效。标准输入输出由协议占用，请勿用 print 或 printf 记录调试信息。
 
 ## 控制循环

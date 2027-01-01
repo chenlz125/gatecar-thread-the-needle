@@ -11,6 +11,7 @@ import {identify} from './bench.js'
 import {modelCSV,calibrate,showFit} from './calibration.js'
 import {Replay,attachVehicle} from './playback.js'
 import {recordings,numbers,help} from './record.js'
+import {openKeil} from './keil.js'
 const clone=structuredClone
 const path='../models/NeedleMini/'
 const modes=['CCD_LINE','ANALOG_VIDEO']
@@ -426,7 +427,7 @@ class Studio {
      if(course==='lane')setCompetition(cfg,false)
      validateConfig(cfg)
      this.course=course
-     if(!update)this.controller=course==='lane'?'demo':'manual'
+     if(!update&&!(this.controller==='local-native'&&this.keilState?.program))this.controller=course==='lane'?'demo':'manual'
      const message=course==='editor'?'已载入编辑区布局，'+(keep?'已保留原门 ID、路线设置和种子':draw?'已抽签，点「赛制」配置路线':'自由训练。规则赛需 3–10 扇标准门'):
        draw?'已抽签。点「赛制」可自排路线，记录页查看结果':course==='lane'?'三门顺序训练，感知闭环':
        course==='topple'?'左右两柱分别回正和倒下。按 W 撞击中间细柱，记录页查看倾角。':
@@ -434,11 +435,20 @@ class Studio {
      await this.exclusive(()=>this.apply(cfg,!this.canRun?'场地预览已更新':message))
    }catch(e){this.course=previous;this.controller=driver;$('#course').value=previous;$('#controller').value=driver;throw e}
  }
+ useProgram(controller){
+   $('#controller option[data-local]')?.remove()
+   const el=new Option(controller.label,controller.id)
+   el.dataset.local='1';el.title=controller.sha256;$('#controller').add(el)
+   this.controller=controller.id;$('#controller').value=controller.id
+   this.loaded=false;this.failed=false;this.cfg.mode='external'
+   this.status('等待载入');this.buttons()
+ }
  async control(chosen){
    const old=this.controller
    try{
     await this.pause()
     if(chosen==='check'){$('#controller').value=old;this.checkSource();return}
+    if(chosen==='keil'){$('#controller').value=old;openKeil(this);return}
     if(chosen==='choose'){
       $('#controller').value=old
       const box=dialog('本机控制器','<p>仅运行自己信任的源码。控制器在本机以当前用户身份执行，接口只提供传感器观测。请勿选择来源不明的文件。</p>'+
@@ -450,10 +460,8 @@ class Studio {
         await this.exclusive(async()=>{
           this.loaded=false;this.status('选择文件与准备环境')
           const {controller}=await this.api.choose('controller')
-          $('#controller option[data-local]')?.remove()
-          const el=new Option(controller.label,controller.id);el.dataset.local='1';el.title=controller.sha256;$('#controller').add(el)
-          this.controller=controller.id;$('#controller').value=controller.id
-          this.cfg.mode='external';this.status('等待载入')
+          if(this.keilState)this.keilState.program=null
+          this.useProgram(controller)
           notify('已选择 '+controller.label+'。点击开始后才会运行。')
           this.buttons()
         })
@@ -504,6 +512,14 @@ class Studio {
   const prev=this.frame
   this.frame=f
   if(!force&&prev?.tick===f.tick)return
+  if(this.replay&&this.cfg.camera.kind==='ANALOG_VIDEO'){
+    const width=this.replay.palWidthAt(f.tick)
+    if(this.cfg.camera.palWidth!==width){
+      this.cfg.camera.palWidth=width
+      $('#pal-res').value=palWidths.indexOf(width)
+      this.palControls()
+    }
+  }
   this.stage.sync(f)
   this.updates++
   if(force||this.panel==='live'||$('#detail').open)this.monitor.update(f,force)
@@ -631,7 +647,8 @@ class Studio {
      if(r.config.recording?.mounts)o.model.binding.mounts=clone(r.config.recording.mounts)
      if(o.cfg.car.source!==r.config.car.source){o.model.dispose();throw Error('回放未匹配到车模')}
      this.hold={cfg:this.cfg,custom:this.custom,known:this.known,binding:this.model.binding,glb:this.model.glb,frame:this.frame,events:this.events,loaded:this.loaded,reply:this.reply,drive:this.drive,undo:this.undo}
-     this.replay=r;this.events=r.events;this.model=o.model;this.cfg=r.config;this.custom=o.custom;this.known=o.known;this.loaded=false
+     this.replay=r;this.events=r.events;this.model=o.model;this.cfg=clone(r.config);this.custom=o.custom;this.known=o.known;this.loaded=false
+     if(this.cfg.camera.kind==='ANALOG_VIDEO')this.cfg.camera.palWidth=r.palWidthAt(0)
      this.refresh()
      $('#timeline').max=r.duration;set('#seek-end',time(r.duration*.005))
      this.present(f,true);this.status('离线回放','ready')

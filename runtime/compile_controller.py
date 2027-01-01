@@ -38,16 +38,19 @@ def toolchain(parent):
         (tmp/'.ready').write_text(key,'ascii')
         tmp.rename(kit)
     return kit
+def compiler(cache,work):
+    kit=toolchain(Path(cache).resolve())
+    base=Path(os.environ['SystemRoot'])
+    env={k:os.environ[k] for k in ('SystemRoot','WINDIR','SystemDrive','COMSPEC','PATHEXT','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE') if k in os.environ}
+    env.update(PATH=os.pathsep.join(map(str,(kit/'bin',base/'System32',base))),TEMP=str(work),TMP=str(work))
+    argv=[kit/'bin'/'clang-23.exe','--target=x86_64-w64-windows-gnu','-fuse-ld=lld','-rtlib=compiler-rt','-unwindlib=libunwind',
+         '-O2','-static','-s','-Wl,--no-insert-timestamp','-fno-color-diagnostics','-ferror-limit=6','-Wall']
+    return argv,env
 def compile_file(source,target,cache):
     source=Path(source).resolve();target=Path(target).resolve()
     cpp=source.suffix=='.cpp'
     if not cpp and source.suffix!='.c':raise ValueError('仅支持 .c 与 .cpp')
-    kit=toolchain(Path(cache).resolve())
-    base=Path(os.environ['SystemRoot'])
-    env={k:os.environ[k] for k in ('SystemRoot','WINDIR','SystemDrive','COMSPEC','PATHEXT','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE') if k in os.environ}
-    env.update(PATH=os.pathsep.join(map(str,(kit/'bin',base/'System32',base))),TEMP=str(target.parent),TMP=str(target.parent))
-    argv=[kit/'bin'/'clang-23.exe','--target=x86_64-w64-windows-gnu','-fuse-ld=lld','-rtlib=compiler-rt','-unwindlib=libunwind',
-         '-O2','-static','-s','-Wl,--no-insert-timestamp','-fno-color-diagnostics','-ferror-limit=6','-Wall']
+    argv,env=compiler(cache,target.parent)
     if cpp:argv+=['--driver-mode=g++','-std=c++17','-stdlib=libc++']
     else:argv+=['-std=c11']
     argv+=['-I',HERE.parent/'sdk',source,'-o',target]

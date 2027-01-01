@@ -13,7 +13,8 @@
 /.gitattributes export-ignore
 /AGENTS.md export-ignore
 /tests export-ignore
-/engineering/cadC export-ignore
+/engineering/cadC/* export-ignore
+/engineering/cadC/ChooseController.cs -export-ignore
 /engineering/tests export-ignore
 /engineering/reports export-ignore
 /engineering/*.md export-ignore
