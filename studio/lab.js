@@ -3,6 +3,8 @@ import {Trace,decode,simulation,nearest} from './signals.js'
 import {analyze,paint} from './vision.js'
 import {Connection} from './connection.js'
 import {Oscilloscope} from './oscilloscope.js'
+import {Diagnostics} from './diagnostics.js'
+import {Experiments} from './experiments.js'
 
 export class Lab{
  constructor(app){
@@ -12,6 +14,10 @@ export class Lab{
    this.scope=new Oscilloscope(this)
    this.link=new Connection(this)
    this.views=new Map()
+   this.diagnostics=new Diagnostics(this)
+   this.experiments=new Experiments(this)
+   this.views.set('diagnose',this.diagnostics)
+   this.views.set('compare',this.experiments)
    this.bind()
    this.frames=['原图','二值','轮廓候选','中线与转向'].map((label,i)=>{
      const button=document.createElement('button')
@@ -57,6 +63,7 @@ export class Lab{
  restore(){
    this.settings=this.app.workspace.data.lab||{}
    this.scope.restore(this.settings);this.link.restore()
+   for(const view of this.views.values())view.restore?.(this.settings)
    $('#v-cut').value=this.settings.threshold??148
    $('#v-dark').checked=!!this.settings.dark
  }

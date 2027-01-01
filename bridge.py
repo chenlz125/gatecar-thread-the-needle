@@ -181,7 +181,11 @@ class LocalPlayer:
 
 
 class Studio:
+    _hidden=staticmethod(_hidden)
+    _private_job=staticmethod(_private_job)
+    _release_job=staticmethod(_release_job)
     def __init__(self,root,session,workbench):
+        from importlib.util import spec_from_file_location,module_from_spec
         self.root=Path(root).resolve()
         self.session=session
         self.workbench=workbench
@@ -189,6 +193,10 @@ class Studio:
         self.temp=tempfile.TemporaryDirectory(prefix='NeedleMini-',ignore_cleanup_errors=True)
         # Match the worker and the resolved run folder even when TEMP uses a Windows 8.3 alias.
         self.home=Path(self.temp.name).resolve()
+        spec=spec_from_file_location('needle_reinject',self.root/'runtime'/'keil'/'reinject.py')
+        lib=module_from_spec(spec)
+        spec.loader.exec_module(lib)
+        self.bank=lib.Bank(self.home)
         self.lock=threading.RLock()
         self.closed=threading.Event()
         self.claimed=False
@@ -259,7 +267,7 @@ class Studio:
         self._verify(d)
         self.touch=time.monotonic()
         op=d.get('op')
-        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','pal','stop'):
+        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','pal','stop','breakpoints'):
             raise ValueError('未知的试跑指令')
         with self.lock:
             self._verify(d)
@@ -282,11 +290,13 @@ class Studio:
             if not p or not p.alive():
                 self._end()
                 raise Offline('播放器连接已丢失，计时已停止。点击重新连接。')
-            if op in ('run','step'):self._claim()
+            if op in ('run','step'):
+                if self.bank.working:raise ValueError('请等待回灌结束')
+                self._claim()
             if self.claimed and self.session.state!='paused':
                 self._end()
                 raise Offline('原生状态已改变，独立试跑已停止')
-            req={k:d[k] for k in ('op','id','config','input','offset','value','level','raw','record') if k in d}
+            req={k:d[k] for k in ('op','id','config','input','offset','value','level','raw','record','breakpoints') if k in d}
             try:
                 reply=p.ask(req,timeout=10 if op in ('load','reset') else 1.75)
             except Offline:
@@ -321,7 +331,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.5.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.6.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         if request.get('id')=='local-native' and self.pick and 'keil' in self.pick:
@@ -509,6 +519,7 @@ class Studio:
             if not options.get('check',False):
                 with self.lock:
                     if self.closed.is_set() or not self.paused:raise ValueError('请暂停后重新导入')
+                    self.bank.store(exe,item,request['settings'])
                     self._end()
                     folder=self.home/'chosen'
                     folder.mkdir(exist_ok=True)
@@ -518,6 +529,28 @@ class Studio:
                         try:(folder/filename).unlink(missing_ok=True)
                         except OSError:pass
             return dict(ok=True,controller=item)
+
+    def reinject(self,data):
+        self._verify(data)
+        with self.lock:
+            op=data.get('op')
+            if op in ('load-build','launch','begin') and (self.busy or not self.paused):
+                raise ValueError('请先暂停试跑并等待编译完成')
+            if op=='load-build':
+                if self.bank.working:raise ValueError('请等待回灌结束')
+                key=data.get('build')
+                item=self.bank.select(key)
+                src=self.bank.program(key)
+                folder=self.home/'chosen'
+                folder.mkdir(exist_ok=True)
+                self._end()
+                temp=folder/'controller.next'
+                shutil.copyfile(src,temp)
+                temp.replace(folder/'controller.exe')
+                for name in ('keil-serial.txt','keil-observe.txt'):(folder/name).unlink(missing_ok=True)
+                self.pick=item
+                return dict(controller=item)
+            return self.bank.request(data,self)
 
     def _observe(self,tick,previous):
         # Godot can advance again before the host receives this reply. Re-read
@@ -597,6 +630,7 @@ class Studio:
             return dict(ok=True,busy=True)
     def dispose(self):
         self.closed.set()
+        self.bank.abort()
         # No kernel/service resolution during removal. The parent job also ends a detached worker.
         if self.player:
             self.player.close(False)

@@ -1,0 +1,36 @@
+#lab-tabs{flex-wrap:wrap}
+#instrument #lab-tabs button{padding-inline:8px;white-space:nowrap}
+#instrument .d-statement{padding:7px 10px;background:#18333e;border-left:3px solid #5acdb8;justify-content:space-between}
+#lab-main #d-settings,#lab-main #x-closed{border-block:1px solid #2e4859;padding-block:7px}
+#lab-main details[open]>summary{margin-bottom:6px}
+#d-switches,#d-values{padding:4px 0 8px}
+#d-switches label{min-width:75px}
+#d-values input{max-width:82px}
+#d-count,#d-hint,#d-watch-time,#x-state{color:#adc5d4;overflow-wrap:anywhere}
+#d-state{color:#93ead3}
+#instrument #d-filter{max-width:100%}
+.d-list{display:flex;flex-direction:column;max-height:245px;overflow:auto;scrollbar-width:thin;color:#abc3d1;line-height:1.7}
+#instrument .d-list button{display:grid;grid-template-columns:74px minmax(90px,1fr) minmax(120px,1.6fr) 58px;text-align:left;align-items:center;gap:7px;border-radius:0;background:#172e3c;border:0;border-bottom:1px solid #2c4857;padding:8px 6px;flex-shrink:0;overflow-wrap:anywhere;white-space:normal}
+#instrument .d-list button:hover{background:#1f434d}
+#instrument #d-watch button{grid-template-columns:minmax(70px,1fr) minmax(68px,1fr) minmax(100px,2fr) 58px}
+.d-list strong{font-weight:550}
+.d-list small{font-size:11px;color:#94d8cd;text-align:right}
+.d-list time,.d-list b,#x-legend time,#x-legend b{font:12px var(--num);color:#92eddb}
+.d-list span{color:#acc5d4}
+#instrument .x-program select{min-width:60px;flex:1;text-overflow:ellipsis;width:0}
+#instrument .x-a{color:#68e7c7}
+#instrument .x-b{color:#ffc06b}
+#x-settings{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#c1dbe7;background:#0c1c26;padding:8px;line-height:1.5}
+#x-result{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #355263}
+#x-plot{display:block;width:100%;height:170px;background:#0c1923;border-radius:6px;touch-action:none;cursor:crosshair}
+#x-index{width:100%}
+#x-scores{max-height:155px;overflow:auto}
+@media(max-width:1110px){
+ #instrument #lab-tabs button{padding-inline:5px}
+ #instrument #lab-source{max-width:110px}
+}
+@media(max-width:880px){
+ #instrument .d-list button,#instrument #d-watch button{grid-template-columns:1fr 1fr}
+ .d-list small{text-align:left}
+ #work-dock #dock-bar>button{flex-shrink:0}
+}

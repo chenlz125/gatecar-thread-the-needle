@@ -32,6 +32,7 @@ jobs:
       - run: python -m pytest plugin/tests -q
       - run: node plugin/tests/workspace.mjs
       - run: node plugin/tests/instruments.mjs
+      - run: node plugin/tests/diagnostics.mjs
       - run: python plugin/tests/verify_in_app.py
         env:
           GATECAR_SOURCE: ${{ github.workspace }}/host

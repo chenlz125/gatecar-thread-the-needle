@@ -46,3 +46,27 @@ def test_preprocessed_pal_and_incremental_objects(tmp_path):
         compile_at(7)
     issue=json.loads((tmp_path/'7'/'issues.json').read_text('utf8'))[0]
     assert issue['file']=='control.c' and issue['line']==1 and 'not_declared' in issue['text']
+
+@pytest.mark.skipif(os.name!='nt',reason='Windows simulation executable')
+def test_keil_file_scope_watch_and_replay(tmp_path):
+    import subprocess,hashlib
+    from keil.build import build
+    from keil.reinject import encode,commands
+    sample=tmp_path/'sample'
+    shutil.copytree(ROOT/'sdk/keil-demo',sample)
+    project=sample/'NeedleCar.uvproj'
+    before={p:hashlib.sha256(p.read_bytes()).digest() for p in sample.rglob('*') if p.is_file()}
+    stage=tmp_path/'compiled'
+    report=build(project,0,dict(watch='main.c:light_level,main.c:pending'),stage,tmp_path)
+    assert report['watch']==['light_level','pending']
+    import base64
+    images=[dict(t=5,w=80,h=60,gray=base64.b64encode(bytes([127])*4800).decode())]
+    wire,meta=encode([dict(t=5*i,left=2400 if i<3 else 1200,right=1200 if i<3 else 2400) for i in range(5)],images)
+    proc=subprocess.run([str(stage/'controller.exe')],cwd=stage,input=wire,capture_output=True,timeout=8,check=True)
+    out=commands(proc.stdout,meta['ticks'])
+    assert out[1][2]>0>out[-1][2]
+    assert 'light_level=127' in (stage/'keil-observe.txt').read_text()
+    assert all(hashlib.sha256(p.read_bytes()).digest()==digest for p,digest in before.items())
+    for invalid in ('main.c:f()','../broken.c:v','bad.c:var','main.c:u;v'):
+        with pytest.raises(ValueError):
+            build(project,0,dict(watch=invalid),tmp_path/('bad'+str(len(invalid))),tmp_path)

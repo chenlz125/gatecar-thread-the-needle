@@ -263,6 +263,7 @@ public class Rand {
  }
 }
 [Serializable] public class Request {
+ public PauseRules breakpoints;
  public string op="",id="",value="";
  public Config config;
  public Input input;

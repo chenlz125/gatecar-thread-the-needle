@@ -35,9 +35,11 @@ def distribution():
 def assemble(output=None):
     deps=('runtime/python/python.exe','runtime/python/python314.zip','runtime/NeedleSw.exe',
           'runtime/keil/build.py','runtime/keil/project.py','runtime/keil/adapt.py','runtime/keil/instruments.py',
+          'runtime/keil/reinject.py','studio/evidence.js','studio/diagnostics.js','studio/experiments.js','studio/diagnostics.css',
           'runtime/keil/stc.h','runtime/keil/port.h','runtime/keil/seekfree.h','runtime/keil/utility.h','runtime/keil/sim.c',
           'studio/keil.js','sdk/Keil5.md','sdk/keil-demo/NeedleCar.uvproj',
           'studio/lab.js','studio/vision.js','studio/signals.js','studio/oscilloscope.js','studio/connection.js','studio/lab.css','sdk/needle_debug.h',
+          'runtime/keil/reinject.py',
           'runtime/ChooseController.exe','runtime/toolchain.xz','runtime/toolchain.json',
           'runtime/compile_controller.py','models/NeedleMini_SW.zip','models/NeedleMini_SDK.zip',
           'models/NeedleMini/CCD_LINE.glb','models/NeedleMini/ANALOG_VIDEO.glb',

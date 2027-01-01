@@ -7,6 +7,7 @@
 #include <limits.h>
 #include "stc.h"
 #include "bindings.h"
+#include "watch_hooks.h"
 #define main nk_unused_sdk_entry
 #include "needle.h"
 #undef main
@@ -419,7 +420,7 @@ int main(void){
     while(needle_frame(&f)){
         if(ftell(stdout)>=32768 && !freopen("keil-serial.txt","wb",stdout))return 1;
         NeedleDrive out={0,0,0};needle_step(&f,&out);
-        write_measures(f.tick);
+        nk_read_watches();write_measures(f.tick);
         fflush(stdout);
         int32_t header[2]={0x31444d43,f.tick};
         if(fwrite(header,1,8,tx)!=8||fwrite(&out,1,24,tx)!=24||fflush(tx))return 2;

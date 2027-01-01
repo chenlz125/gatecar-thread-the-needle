@@ -22,6 +22,9 @@ function tuning(){
   '<label>启动按键<input id="k-start" placeholder="不模拟按键" maxlength="4" pattern="!?[pP][0-9A-Fa-f][0-7]"></label>'+
   '<label>PAL 缓冲区<select id="k-pal"><option value="0">按工程，缺省 80 × 60</option><option value="80">80 × 60</option><option value="160">160 × 120</option><option value="320">320 × 240</option></select></label></div>'+
   '<p>若程序等待按键，在启动按键中填 !P70 表示低电平按下，P70 表示高电平按下。每次发车会按设定自动按一次。</p>'+
+  '<label>观察变量（可选）<input id="k-watch" maxlength="650" placeholder="main.c:state,control.c:error"></label>'+
+  '<p>填写最多 12 个文件作用域的数值变量。试跑后点「诊断」查看读数和波形，观察代码只生成在编译副本里。</p>'+
+  '<p>输入最多 12 个文件作用域的数值变量，可包含 static。仅在仿真副本追加读取代码。在「诊断」或「波形 → 自选通道」查看。</p>'+
   '<details><summary>PWM 与方向引脚</summary><p>方向留空自动识别。P64 表示高电平正转，!P64 表示低电平正转，填 off 可忽略方向。</p>'+
   '<div class="keil-pins">'+pins.map(pin=>'<label>PWM '+pin+'<select id="k-pwm-'+pin+'">'+options(roles)+'</select></label>'+
   '<label>方向 '+pin+'<input id="k-dir-'+pin+'" maxlength="4" placeholder="自动" pattern="!?[pP][0-9A-Fa-f][0-7]|off"></label>').join('')+'</div></details>'+
@@ -34,6 +37,7 @@ function tuning(){
 
 function readSettings(){
  const settings={pwm:{},dir:{},adc:{},start:$('#k-start').value.toUpperCase(),pal:+$('#k-pal').value}
+ settings.watch=$('#k-watch').value.trim()
  for(const [key] of numbers)settings[key]=$('#k-'+key).valueAsNumber
  for(const pin of pins){
    settings.pwm[pin]=$('#k-pwm-'+pin).value
@@ -49,6 +53,7 @@ function readSettings(){
 function restore(settings){
  if(!settings)return
  $('#k-start').value=settings.start||''
+ $('#k-watch').value=settings.watch||''
  $('#k-pal').value=String(settings.pal)
  for(const [key] of numbers)$('#k-'+key).value=settings[key]
  for(const pin of pins){
@@ -62,6 +67,7 @@ function wiring(profile,row){
  if(profile?.schema!=='needle.keil.v1'||!profile.settings)throw Error('请选择工作室导出的 Keil 接线文件。')
  if(row.cpu!==profile.cpu||row.compiler!==profile.compiler)throw Error('接线文件的主控或工具链与当前目标不符。')
  const s=profile.settings
+ if(s.watch!=null&&(typeof s.watch!=='string'||s.watch.length>650))throw Error('观察变量设置无效。')
  for(const [key,, ,min,max,step] of numbers){
     const n=s[key]
     if(!Number.isFinite(n)||n<min||n>max||Math.abs(n/step-Math.round(n/step))>1e-6)throw Error('接线文件参数超出范围。')
@@ -85,6 +91,7 @@ function explain(report){
   '<dt>本次编译</dt><dd>'+report.cache.ms+' ms · 复用 '+report.cache.reused+' / '+report.files+'</dd>'+
   '<dt>编译内容</dt><dd>'+report.files+' 个源文件 · '+report.headers+' 个应用头文件</dd>'+
   '<dt>PAL 缓冲区</dt><dd>'+map.pal.join(' × ')+'</dd>'+
+  (report.watch?.length?'<dt>观察变量</dt><dd>'+esc(report.watch.join('、'))+'</dd>':'')+
   '<dt>替换的板级驱动</dt><dd>'+report.drivers+' 个</dd></dl>'+
   '<details><summary>实际映射与编译说明</summary>'+
   (map.start?'<p>启动按键　'+esc(map.start)+'，第 '+map.calibration.PRESS_MS+' ms 按下，持续 '+map.calibration.HOLD_MS+' ms</p>':'')+

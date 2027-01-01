@@ -4,6 +4,57 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 namespace Needle {
+// Triggered inside the plugin's fixed-step loop. A condition must clear before rearming.
+[Serializable] public class PauseRules {
+ public bool contact,loss,offset,blank,pass,penalty,stalled,at;
+ public double ratio=.6;
+ public int weak=80,hold=25,cut=148,atMs=1000;
+ int streakLow,streakOffset,streakBlank,streakStop,lastPass,lastPenalty,seq=-1;
+ bool hit,bare,timed;
+ public void Arm(Run run){
+  Num.Finite(ratio,.01,1,"mag ratio");
+  Num.Require(weak>=0&&weak<=8190&&hold>=5&&hold<=3000&&cut>=0&&cut<=255&&atMs>=5&&atMs<=3600000,"Invalid breakpoint setting");
+  lastPass=run.judge.state.completed;
+  lastPenalty=run.judge.state.penalty;
+  hit=run.drive.car.contact!=0;
+ }
+ bool Rising(ref int count,bool condition){
+  count=condition?count+1:0;
+  return count==(hold+4)/5;
+ }
+ public string Evaluate(Run run){
+  var car=run.drive.car;
+  string reason="";
+  if(contact&&car.contact!=0&&!hit)reason="碰撞";
+  hit=car.contact!=0;
+  if(pass&&run.judge.state.completed>lastPass)reason="通过电磁门";
+  if(penalty&&run.judge.state.penalty>lastPenalty)reason="新增罚时";
+  lastPass=run.judge.state.completed;lastPenalty=run.judge.state.penalty;
+  if(stalled&&Rising(ref streakStop,Math.Abs(run.command.speed)>.35&&Math.Abs(car.speed)<.035))reason="有驱动但车速近零";
+  if(loss||offset||blank){
+    double left=-1,right=-1;
+    Observation eye=null;
+    foreach(var p in run.bank.latest){
+      if(p.kind=="camera"&&p.valid&&eye==null)eye=p;
+      if(!p.valid||p.kind!="mag"||p.data.Length==0)continue;
+      if(p.id=="coilL")left=p.data[0];
+      if(p.id=="coilR")right=p.data[0];
+    }
+    if(loss&&Rising(ref streakLow,left<0||right<0||left+right<=weak))reason="电磁丢线或缺路";
+    if(offset&&Rising(ref streakOffset,left>=0&&right>=0&&left+right>weak&&Math.Abs(left-right)>=(left+right)*ratio))reason="电磁差比越界";
+    if(blank){
+      if(eye==null||eye.pixels==null){bare=true;seq=-1;}
+      else if(eye.seq!=seq){
+        seq=eye.seq;bare=true;
+        foreach(byte v in eye.pixels)if(v>=cut){bare=false;break;}
+      }
+      if(Rising(ref streakBlank,bare))reason="视觉无亮点或无帧";
+    }
+  }
+  if(at&&!timed&&run.tick*5>=atMs){timed=true;reason="到达设定时间";}
+  return reason;
+ }
+}
 // Bounded high-rate scope history for the host transport. It is never sent to a controller.
 [Serializable] public sealed class ScopePoint {
  public int tick;
@@ -39,7 +90,7 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.5.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
+ public string error="",reason="",version="3.6.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;
@@ -63,6 +114,7 @@ public sealed class Core:IDisposable {
  readonly Queue<ScopePoint> scope=new Queue<ScopePoint>();
  readonly Dictionary<string,int> emitted=new Dictionary<string,int>();
  int scopeBytes;
+ PauseRules rules;
  void Capture(){
   var car=run.drive.car;
   var s=new ScopePoint{tick=run.tick,t=run.time,drive=run.command,
@@ -82,7 +134,7 @@ public sealed class Core:IDisposable {
     for(int j=0;j<o.data.Length&&j<o.quality.Length;j++)if(o.quality[j]==0&&o.data[j]>0)min=Math.Min(min,o.data[j]);
     if(min==double.MaxValue)continue;
     p.data=new[]{min};
-   }else if((o.kind=="mag"||o.kind=="encoder")&&o.data.Length>0)p.data=new[]{o.data[0]};
+   }else if((o.kind=="mag"||o.kind=="encoder"||o.kind=="photo")&&o.data.Length>0)p.data=new[]{o.data[0]};
    else continue;
    s.sensors.Add(p);
   }
@@ -119,7 +171,7 @@ public sealed class Core:IDisposable {
   cfg.Check();
   // Build and validate the physics before granting control.
   Shutdown();id=control??"";
-  scope.Clear();emitted.Clear();scopeBytes=0;
+  scope.Clear();emitted.Clear();scopeBytes=0;rules=null;
   var engine=make();
   try{
    run=new Run(cfg,engine);
@@ -136,10 +188,18 @@ public sealed class Core:IDisposable {
   why=reason;
   if(log!=null)log.Bookmark(run);
  }
- void Drive(){
+ void Drive(bool manualStep=false){
   run.Step();
   Capture();
-  if(run.paused)Stop(run.complete?run.judge.state.finish:"debug_contact");
+  if(rules!=null&&!run.complete){
+   string reason=rules.Evaluate(run);
+   if(reason!=""){
+     run.judge.Log(run.tick,"debug_break",reason);
+     Stop("条件暂停 · "+reason);return;
+   }
+  }
+  if(manualStep)Stop(run.complete?run.judge.state.finish:"step");
+  else if(run.paused)Stop(run.complete?run.judge.state.finish:"debug_contact");
  }
  public void Pump(){
   if(run==null||run.paused||exit)return;
@@ -166,6 +226,11 @@ public sealed class Core:IDisposable {
   Num.Require(run!=null,"No vehicle loaded");
   switch(req.op){
    case "load":case "frame":case "info":break;
+   case "breakpoints":
+    Num.Require(run.paused,"Pause before editing conditions");
+    if(req.breakpoints!=null)req.breakpoints.Arm(run);
+    rules=req.breakpoints;
+    break;
    case "run":
     Num.Require(!run.complete,"Reset before another run");
     if(run.paused){
@@ -180,8 +245,7 @@ public sealed class Core:IDisposable {
    case "step":
      Num.Require(run.paused&&!run.complete,"Pause before stepping");
      if(req.input!=null){req.input.Check();run.requested=req.input;}
-     run.Step();why=run.complete?run.judge.state.finish:"step";
-     log.Bookmark(run);break;
+     Drive(true);break;
    case "input":
      Num.Require(run.cfg.mode=="manual"&&req.input!=null,"Manual driving is not active");
      req.input.Check();run.requested=req.input;return State(req,false);

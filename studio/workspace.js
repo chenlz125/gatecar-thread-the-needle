@@ -193,7 +193,7 @@ export class Workspace{
  refresh(){
    const app=this.app,k=app.controller==='local-native'?app.keilState?.program?.keil:null
    const info=app.replay?app.replay.config.recording?.keil:k
-   $('#work-rebuild').hidden=!k||!!app.replay
+   $('#work-rebuild').hidden=!k||!!app.replay||!app.keilState?.loadedTarget
    $('#work-rebuild').disabled=$('#work-project').disabled=app.busy||!!app.replay
    const line=info?info.cpu+' · '+info.compiler+' · '+info.hash?.slice(0,8):''
    set('#work-summary',line)

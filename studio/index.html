@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="workspace.css">
 <link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="diagnostics.css">
 </head>
 <body>
 <div id="app">
@@ -61,7 +62,8 @@
      <div class="lab-row lab-head">
       <div id="lab-tabs" aria-label="切换工作区">
        <button data-lab="">场地</button><button data-lab="scope">波形</button>
-       <button data-lab="vision">视觉</button><button data-lab="link">实车</button>
+       <button data-lab="vision">视觉</button><button data-lab="diagnose">诊断</button>
+       <button data-lab="compare">回灌对比</button><button data-lab="link">实车</button>
       </div>
       <select id="lab-source" aria-label="观测数据源"><option value="sim">仿真采样</option><option value="file" disabled>日志 / 串口</option></select>
       <button id="lab-wide" title="收起右侧面板，专注调试">展开</button>
@@ -93,6 +95,8 @@
        <div id="v-grid"></div>
        <div class="lab-note" id="v-explain"></div>
       </section>
+      <section id="lab-diagnose" hidden></section>
+      <section id="lab-compare" hidden></section>
       <section id="lab-link" hidden>
        <div class="lab-row lab-subhead"><strong>实车数据</strong><span id="live-state">未连接 · 只读</span></div>
        <div class="lab-row">
@@ -154,7 +158,8 @@
      <button id="work-rebuild" title="重新编译已载入的工程并从起点试跑" hidden>重跑 <kbd>F5</kbd></button>
      <button data-dock="build">编译日志</button>
      <button data-dock="terminal">串口</button>
-     <button data-lab="scope">波形</button><button data-lab="vision">视觉</button><button data-lab="link" id="real-entry">实车</button>
+     <button data-lab="scope">波形</button><button data-lab="vision">视觉</button>
+     <button data-lab="diagnose">诊断</button><button data-lab="compare">回灌对比</button><button data-lab="link" id="real-entry">实车</button>
      <span id="work-summary"></span>
      <button id="dock-collapse" aria-label="收起调试区" title="收起调试区" hidden>收起</button>
     </div>

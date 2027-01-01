@@ -51,6 +51,7 @@ def setup(ctx):
         studio._verify(data)
         return link.request(data)
     ctx.cleanup(http.routes.register('POST','/api/needle/instruments',instruments))
+    ctx.cleanup(http.routes.register('POST','/api/needle/reinject',studio.reinject))
     key = ctx.id+'-applied-scene'
     lock = RLock()
     closed = Event()

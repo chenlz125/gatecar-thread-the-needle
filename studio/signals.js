@@ -87,7 +87,8 @@ export class Seekfree{
 }
 async function picture(s){
   const [id,stamp,w,h,encoding,payload,...rest]=s.split(',')
-  if(rest.length||![stamp,w,h].every(v=>/^\d+$/.test(v))||!u32(+stamp)||+w<1||+w>320||+h<1||+h>240||
+  const ccd=+h===1&&+w<=1500&&encoding==='gray8'
+  if(rest.length||![stamp,w,h].every(v=>/^\d+$/.test(v))||!u32(+stamp)||+w<1||(+w>320&&!ccd)||+h<1||+h>240||
      !payload||payload.length>102400||payload.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(payload))throw Error('GV1 时间、尺寸或编码无效')
   let gray=decode(payload)
   if(encoding==='jpeg'){
@@ -130,6 +131,11 @@ export class Source{
       if(!line||line.startsWith('#')||line.startsWith('//'))continue
       try{
         if(line.length>102464)throw Error('帧过长')
+        if(line.startsWith('CCD1,')){
+          const parts=line.split(',')
+          if(parts.length!==4)throw Error('CCD1 须包含时间、像素数和灰度数据')
+          line=['GV1',parts[1],parts[2],1,'gray8',parts[3]].join(',')
+        }
         if(line.startsWith('GV1,')){
           const pic=await picture(line)
           this.origin??=pic.ms
@@ -240,6 +246,7 @@ export function simulation(f,monitor){
     keep(row,'left',byID.get(pair[0])?.data[0]);keep(row,'right',byID.get(pair[1])?.data[0])
   }
   for(const id of pair)if(!['coilL','coilR'].includes(id))keep(row,'mag_'+id,byID.get(id)?.data[0])
+  for(let n=1;n<=6;n++)keep(row,'ir'+n,byID.get('ir'+n)?.data[0])
   const imu=byID.get(monitor.imuID)
   if(imu)for(const [j,k] of ['gx','gy','gz','ax','ay','az','mx','my','mz'].entries())keep(row,k,imu.data[j-(imu.aux?.[0]===2?3:0)])
   for(const [j,id] of (monitor.encoderIDs||[]).slice(0,2).entries())keep(row,j?'encR':'encL',byID.get(id)?.data[0])

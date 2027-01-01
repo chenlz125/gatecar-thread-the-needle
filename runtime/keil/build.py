@@ -65,6 +65,42 @@ def _resolve_pal(folder, names, report, options, invoke):
     (folder/'vision.h').write_text(f'#define NK_PAL_W {width}\n#define NK_PAL_H {width*3//4}\n',encoding='ascii')
 
 
+def watch_points(folder,sources,names,options):
+    """Generate read-only accessors next to selected file-scope scalar variables."""
+    text=options.get('watch','')
+    if not isinstance(text,str) or len(text)>650:raise ValueError('观察变量列表过长')
+    requests=[v.strip() for v in re.split('[,，\n]',text) if v.strip()]
+    if len(requests)>12:raise ValueError('最多观察 12 个变量')
+    bindings={}
+    labels=[]
+    for request in requests:
+        match=re.fullmatch(r'([^:/\\<>|"?*\x00-\x1f]{1,128}):([A-Za-z_][A-Za-z_0-9]{0,30})',request)
+        if not match:raise ValueError('请用 main.c:变量名，多个变量用逗号分隔')
+        file,var=match.groups()
+        if var in labels or var in ('targetX','targetY','targetW','targetH'):
+            raise ValueError('重复或保留的观察变量名 '+var)
+        found=[name for name,_ in sources if names[name].casefold()==file.casefold()]
+        if len(found)!=1:raise ValueError('观察变量的源文件须唯一且参与编译 '+file)
+        labels.append(var)
+        bindings.setdefault(found[0],[]).append(var)
+    calls=[]
+    for i,(name,variables) in enumerate(bindings.items()):
+        label='nk_read_watch_'+str(i)
+        lines=['','#ifdef __cplusplus','extern "C"','#endif','void '+label+'(void){']
+        for var in variables:
+            lines+=['#ifdef '+var,'#error watch points need variables, not macros','#endif',
+                    ' (void)sizeof(&'+var+');',
+                    ' (void)sizeof(char[(__builtin_classify_type('+var+')==1 || __builtin_classify_type('+var+')==8) ? 1 : -1]);',
+                    ' nk_debug("'+var+'",(double)('+var+'));']
+        lines+=['}','']
+        with (folder/name).open('a',encoding='utf8') as f:f.write('\n'.join(lines))
+        calls.append(label)
+    with (folder/'watch_hooks.h').open('w',encoding='ascii') as f:
+        for label in calls:f.write('void '+label+'(void);\n')
+        f.write('static void nk_read_watches(void){'+''.join(label+'();' for label in calls)+'}\n')
+    return labels
+
+
 def build(project, target_index, options, stage, cache, expected=None):
     start=time.monotonic()
     target = Target(project, target_index, expected)
@@ -113,6 +149,7 @@ def build(project, target_index, options, stage, cache, expected=None):
             hint='存在未链接的函数或变量。请检查参与构建的源码和二进制库依赖。'
         raise ValueError('Keil 工程编译失败。'+hint+'\n'+'\n'.join((errors or lines)[:9])[:1120])
     _resolve_pal(folder,[name for name,_ in sources],report,options,invoke)
+    report['watch']=watch_points(folder,sources,names,options)
     objects=Path(cache)/'keil-objects'
     objects.mkdir(exist_ok=True)
     reused=0

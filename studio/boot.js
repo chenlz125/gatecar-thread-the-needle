@@ -15,7 +15,9 @@ async function boot(){
     ['pairing','heats'],
     ['workspace','signals'],
     ['vision','oscilloscope'],
-    ['connection','lab'],
+    ['connection','evidence'],
+    ['diagnostics','experiments'],
+    ['lab'],
     ['garage','sensors'],
     ['playback','record'],
     ['main']

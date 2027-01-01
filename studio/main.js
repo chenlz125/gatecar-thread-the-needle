@@ -342,6 +342,7 @@ class Studio {
      this.loaded=true;this.failed=false;this.cfg.mode=cfg.mode;this.generation++;this.events=[]
      this.faults.clear();this.monitor.clear(cfg);this.reply=null
      this.accept(reply,true)
+     if(this.lab.diagnostics.enabled)await this.lab.diagnostics.install()
      this.status(/^Godot /.test(reply.runner)?'Godot 已连接':'接口测试','ready')
      recordings(this);this.buttons()
    }catch(e){this.disconnect(e);throw e}
@@ -515,6 +516,7 @@ class Studio {
   this.lab.batch(r.samples)
   this.lab.observe(r.debug)
   this.present(f,force||r.paused)
+  if(r.reason?.startsWith('条件暂停')&&r.paused)this.lab.diagnostics.stop(f,r.reason)
   if(before!==this.running||force)this.buttons()
   if(before&&!this.running&&r.reason&&!['paused','complete','timeout','step','ready','reset'].includes(r.reason)){
     notify(actionNames[r.reason]||r.reason,true,8500)
