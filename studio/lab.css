@@ -12,6 +12,7 @@ main.lab-wide>aside{display:none}
 #instrument :is(input,select):focus-visible,#instrument button:focus-visible{outline:2px solid #80eacd;outline-offset:1px}
 #instrument button:is(:hover,:focus-visible):enabled{border-color:#65dec8;color:#c5f9ea}
 #instrument button:is([aria-pressed=true],.lab-action){color:#062d2d;background:#63dfc4;border-color:#63dfc4;font-weight:650}
+#instrument button:is([aria-pressed=true],.lab-action):is(:hover,:focus-visible):enabled{background:#87f0d6;color:#062d2d;border-color:#87f0d6}
 #instrument button:disabled{opacity:.52}
 #instrument label{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#bed2de}
 #instrument input[type=range]{accent-color:#61dfc6;min-width:60px;margin:0}
@@ -21,6 +22,7 @@ main.lab-wide>aside{display:none}
 #lab-tabs{display:flex;gap:3px}
 #lab-tabs button:not([aria-pressed=true]){border-color:transparent;background:transparent}
 #lab-source{margin-left:auto;max-width:160px}
+#lab-source[hidden]+#lab-wide{margin-left:auto}
 #lab-close{font-size:17px!important;padding:0 7px!important}
 #lab-main{overflow:auto;min-height:0;padding:12px 16px;scrollbar-width:thin;flex:1;scrollbar-color:#405a6a #152837}
 #lab-main>section{display:flex;flex-direction:column;gap:10px}

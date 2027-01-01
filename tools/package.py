@@ -36,6 +36,7 @@ def assemble(output=None):
     deps=('runtime/python/python.exe','runtime/python/python314.zip','runtime/NeedleSw.exe',
           'runtime/keil/build.py','runtime/keil/project.py','runtime/keil/adapt.py','runtime/keil/instruments.py',
           'runtime/keil/reinject.py','studio/evidence.js','studio/diagnostics.js','studio/experiments.js','studio/diagnostics.css',
+          'runtime/keil/nt1.py','sdk/needle_tune.h','sdk/NT1.md','studio/tuning.js','studio/nt1.js','studio/metrics.js','studio/alignment.js','studio/tuning.css',
           'runtime/keil/stc.h','runtime/keil/port.h','runtime/keil/seekfree.h','runtime/keil/utility.h','runtime/keil/sim.c',
           'studio/keil.js','sdk/Keil5.md','sdk/keil-demo/NeedleCar.uvproj',
           'studio/lab.js','studio/vision.js','studio/signals.js','studio/oscilloscope.js','studio/connection.js','studio/lab.css','sdk/needle_debug.h',

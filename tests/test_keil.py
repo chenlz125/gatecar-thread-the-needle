@@ -116,7 +116,7 @@ def test_manual_pin_override_and_validation(tmp_path):
     assert result['adc'][6]=='ir1' and result['dir'][0]==10 and result['pwm'][7]=='esc'
     assert result['start']=='!P70'
     for opts in [dict(pwm={'A1':'foo'}),dict(adc={'33':'coilL'}),dict(dir={'A3':'P18'}),
-                 dict(speed=float('nan')),dict(full=0),dict(start='P10;()'),dict(start=3)]:
+                 dict(speed=float('nan')),dict(dead=-1),dict(dead=70.1),dict(full=0),dict(start='P10;()'),dict(start=3)]:
         with pytest.raises(ValueError):
             bindings(src,opts,tmp_path)
 

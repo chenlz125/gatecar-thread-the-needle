@@ -5,6 +5,7 @@ const roles={auto:'自动识别',motor:'驱动电机',left:'左驱动',right:'�
 const adc={auto:'自动',coilL:'左电磁',coilR:'右电磁',coilQ:'正交电磁',ir1:'光电 1',ir2:'光电 2',ir3:'光电 3',ir4:'光电 4',ir5:'光电 5',ir6:'光电 6','':'断开'}
 const numbers=[
  ['speed','满占空比车速 (m/s)',8,.01,8,.01],
+ ['dead','电机死区 (%)',0,0,70,.01],
  ['full','PWM 满量程',10000,1,65535,1],
  ['center','舵机中位 (μs)',1500,500,2500,1],
  ['gain','转角系数 (°/μs)',.09,-1,1,.001],
@@ -17,14 +18,16 @@ const options=group=>Object.entries(group).map(([value,name])=>'<option value="'
 function tuning(){
  return '<details id="keil-settings"><summary>通道与标定</summary>'+
   '<p>默认跟随逐飞常用引脚和工程宏。舵机按脉宽换算，风机电调按 1–2 ms 换算。车速仍受「调校」中的限速约束。</p>'+
+  '<div id="k-bench" hidden><p id="k-readings"></p><button type="button" id="k-use-fit">填入台架拟合值</button> <button type="button" id="k-revert-fit" disabled>撤销填入</button></div>'+
   '<div class="form">'+numbers.map(([key,name,value,min,max,step])=>
    '<label>'+name+'<input type="number" id="k-'+key+'" required value="'+value+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('')+
   '<label>启动按键<input id="k-start" placeholder="不模拟按键" maxlength="4" pattern="!?[pP][0-9A-Fa-f][0-7]"></label>'+
   '<label>PAL 缓冲区<select id="k-pal"><option value="0">按工程，缺省 80 × 60</option><option value="80">80 × 60</option><option value="160">160 × 120</option><option value="320">320 × 240</option></select></label></div>'+
   '<p>若程序等待按键，在启动按键中填 !P70 表示低电平按下，P70 表示高电平按下。每次发车会按设定自动按一次。</p>'+
   '<label>观察变量（可选）<input id="k-watch" maxlength="650" placeholder="main.c:state,control.c:error"></label>'+
-  '<p>填写最多 12 个文件作用域的数值变量。试跑后点「诊断」查看读数和波形，观察代码只生成在编译副本里。</p>'+
-  '<p>输入最多 12 个文件作用域的数值变量，可包含 static。仅在仿真副本追加读取代码。在「诊断」或「波形 → 自选通道」查看。</p>'+
+  '<p>最多 12 个文件作用域的数值变量，可包含 static。仅在编译副本中追加读取代码。试跑后在「诊断」或「波形 → 自选通道」查看。</p>'+
+  '<label>仿真可调变量（可选）<textarea id="k-parameters" rows="2" maxlength="1100" placeholder="main.c:cruise_duty,0,6000,50"></textarea></label>'+
+  '<p>每行填写 文件名:变量名,最小值,最大值,步长。最多 8 个可写标量，编译后在「在线调参」使用。仅改变仿真进程内存。</p>'+
   '<details><summary>PWM 与方向引脚</summary><p>方向留空自动识别。P64 表示高电平正转，!P64 表示低电平正转，填 off 可忽略方向。</p>'+
   '<div class="keil-pins">'+pins.map(pin=>'<label>PWM '+pin+'<select id="k-pwm-'+pin+'">'+options(roles)+'</select></label>'+
   '<label>方向 '+pin+'<input id="k-dir-'+pin+'" maxlength="4" placeholder="自动" pattern="!?[pP][0-9A-Fa-f][0-7]|off"></label>').join('')+'</div></details>'+
@@ -38,6 +41,7 @@ function tuning(){
 function readSettings(){
  const settings={pwm:{},dir:{},adc:{},start:$('#k-start').value.toUpperCase(),pal:+$('#k-pal').value}
  settings.watch=$('#k-watch').value.trim()
+ settings.parameters=$('#k-parameters').value.trim()
  for(const [key] of numbers)settings[key]=$('#k-'+key).valueAsNumber
  for(const pin of pins){
    settings.pwm[pin]=$('#k-pwm-'+pin).value
@@ -54,8 +58,9 @@ function restore(settings){
  if(!settings)return
  $('#k-start').value=settings.start||''
  $('#k-watch').value=settings.watch||''
+ $('#k-parameters').value=settings.parameters||''
  $('#k-pal').value=String(settings.pal)
- for(const [key] of numbers)$('#k-'+key).value=settings[key]
+ for(const [key,,value] of numbers)$('#k-'+key).value=settings[key]??value
  for(const pin of pins){
    $('#k-pwm-'+pin).value=settings.pwm[pin]
    $('#k-dir-'+pin).value=settings.dir[pin]==='auto'?'':settings.dir[pin]
@@ -67,7 +72,9 @@ function wiring(profile,row){
  if(profile?.schema!=='needle.keil.v1'||!profile.settings)throw Error('请选择工作室导出的 Keil 接线文件。')
  if(row.cpu!==profile.cpu||row.compiler!==profile.compiler)throw Error('接线文件的主控或工具链与当前目标不符。')
  const s=profile.settings
+ s.dead??=0
  if(s.watch!=null&&(typeof s.watch!=='string'||s.watch.length>650))throw Error('观察变量设置无效。')
+ if(s.parameters!=null&&(typeof s.parameters!=='string'||s.parameters.length>1100))throw Error('调参设置无效。')
  for(const [key,, ,min,max,step] of numbers){
     const n=s[key]
     if(!Number.isFinite(n)||n<min||n>max||Math.abs(n/step-Math.round(n/step))>1e-6)throw Error('接线文件参数超出范围。')
@@ -92,6 +99,7 @@ function explain(report){
   '<dt>编译内容</dt><dd>'+report.files+' 个源文件 · '+report.headers+' 个应用头文件</dd>'+
   '<dt>PAL 缓冲区</dt><dd>'+map.pal.join(' × ')+'</dd>'+
   (report.watch?.length?'<dt>观察变量</dt><dd>'+esc(report.watch.join('、'))+'</dd>':'')+
+  (report.parameters?.length?'<dt>可调参数</dt><dd>'+esc(report.parameters.map(k=>k.name).join('、'))+'</dd>':'')+
   '<dt>替换的板级驱动</dt><dd>'+report.drivers+' 个</dd></dl>'+
   '<details><summary>实际映射与编译说明</summary>'+
   (map.start?'<p>启动按键　'+esc(map.start)+'，第 '+map.calibration.PRESS_MS+' ms 按下，持续 '+map.calibration.HOLD_MS+' ms</p>':'')+
@@ -121,6 +129,31 @@ export function openKeil(app){
  const modal=$('#detail'),pick=$('#keil-pick'),form=$('#keil-form'),compile=$('#keil-compile')
  const target=$('#keil-target'),start=$('#keil-start'),check=$('#keil-check'),status=$('#keil-status')
  const report=$('#keil-report')
+ const fit=app.lab?.views.get('align')?.mapping()
+ if(fit&&Object.keys(fit).length){
+   let previous
+   $('#k-bench').hidden=false
+   set('#k-readings','当前日志拟合建议　'+Object.entries(fit).map(([k,v])=>numbers.find(n=>n[0]===k)[1]+' '+v).join(' · '))
+   $('#k-use-fit').onclick=()=>{
+     if(!$('#k-revert-fit').disabled&&previous?.target===target.value)return
+     previous={target:target.value,values:Object.fromEntries(Object.keys(fit).map(k=>[k,$('#k-'+k).value]))}
+     for(const [k,v] of Object.entries(fit))$('#k-'+k).value=v
+     $('#k-revert-fit').disabled=false
+     if(form.checkValidity())state.profiles.set(state.index,readSettings())
+     pending()
+   }
+   $('#k-revert-fit').onclick=()=>{
+     if(previous?.target===target.value){
+       for(const [k,v] of Object.entries(previous.values)){
+         const field=$('#k-'+k)
+         if(field.valueAsNumber===fit[k])field.value=v
+       }
+       if(form.checkValidity())state.profiles.set(state.index,readSettings())
+     }
+     $('#k-revert-fit').disabled=true;pending()
+   }
+   target.addEventListener('change',()=>{$('#k-revert-fit').disabled=true})
+ }
  const terminal=$('#keil-console'),output=$('#keil-output')
  function consoleState(){
    terminal.hidden=!app.keilState.program
@@ -148,6 +181,7 @@ export function openKeil(app){
  function select(){
    state.index=+target.value
    form.reset()
+   $('#k-revert-fit').disabled=true
    target.value=String(state.index)
    $('#k-clock').value=state.project.targets[state.index].clock||30000000
    restore(state.profiles.get(state.index))
@@ -162,7 +196,7 @@ export function openKeil(app){
    select()
  }
  async function busy(action){
-   const controls=$$('input,button,select',body)
+   const controls=$$('input,button,select,textarea',body)
    const cancel=e=>e.preventDefault()
    const before=controls.map(el=>el.disabled)
    modal.addEventListener('cancel',cancel)
@@ -231,7 +265,7 @@ export function openKeil(app){
      if(file.size>8192)throw Error('接线文件超过 8 KiB。')
      const settings=wiring(JSON.parse(await file.text()),project.targets[index])
      if(!body.contains(form)||project!==state.project||index!==state.index)return
-     restore(settings);state.profiles.set(index,readSettings());pending()
+     restore(settings);$('#k-revert-fit').disabled=true;state.profiles.set(index,readSettings());pending()
      message('已读入接线。重新编译后生效。')
    }catch(err){message('无法导入接线。'+err.message,true)}
  }

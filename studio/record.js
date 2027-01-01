@@ -1,7 +1,7 @@
 import {showHeat,bindHeat} from './heats.js'
 import {$,$$,esc,set,time,kv,tag,dialog,icon,notify,safe,num,toggle,closeDialog,download,csv} from './common.js'
 
-const names={size:'车模投影超限',start:'首门激活',early:'提前换门',pending:'停发中更新目标',switch:'切换发射',restore:'恢复发射',blackout:'暂停发射',hold:'保持原门',inactive:'非工作门',pass:'有效通过',repeat:'重复通过',complete:'完成',timeout:'超时',contact:'发生接触',pushed:'位移超 100 mm',tipped:'圆柱倒下',upright:'圆柱回正',light:'环境照度',fault:'设备注入'}
+const names={size:'车模投影超限',start:'首门激活',early:'提前换门',pending:'停发中更新目标',switch:'切换发射',restore:'恢复发射',blackout:'暂停发射',hold:'保持原门',inactive:'非工作门',pass:'有效通过',repeat:'重复通过',complete:'完成',timeout:'超时',contact:'发生接触',pushed:'位移超 100 mm',tipped:'圆柱倒下',upright:'圆柱回正',light:'环境照度',fault:'设备注入',debug_tune:'仿真调参'}
 const explain=v=>({'frame':'门框','cylinder':'圆柱','allowed during interruption':'停发期认可'}[v]||v||'')
 function mark(e){return [names[e.type]||e.type,explain(e.id),explain(e.detail)].filter(Boolean).join(' · ')}
 export function eventsView(app){
@@ -103,8 +103,11 @@ export function help(app){
  '<p>门区试验用第二扇门留出测量距离。点击「低速直行 · 风机关」设置 0.45 m/s 和零转角，再开始试跑。首门后 650 mm 记录质心相对门中心轴的横偏，正方向为门局部左侧。点复位可重做，记录页可导出最近五轮 CSV。</p>'+
  '<h3>圆柱倾倒与滚动</h3><p>选择同名场地，起跑后观察两侧斜柱，再前进撞击正前方的细柱。倾角从竖直向上计算，70° 记为倒下，回到 20° 内记为回正。倾倒事件本身不加罚，位移按质心在地面上的投影计算。</p><h3>试推圆柱</h3><p>将场地切到「推柱与倒车」。开始后按住 W 或 ↑ 加速，S 或 ↓ 倒车，A / D 左右打轮，松开回中，空格制动。也可直接调节速度、内轮角和风机。记录页可查看碰撞、网格覆盖及每根圆柱的位移。</p>'+
  '<h3>观察与调校</h3><p>点相机采样图放大，划过 ToF 网格查看距离和质量。在感知页底部点通道注入故障。车模页可分解装配、转动连杆、保存原生工程和便携包。运行中切换相机会先暂停，再装载另一套车模。修改前请保存本轮回放。</p>'+
- '<h3>控制器与规则</h3><p>内置 Python、C、C++ 示例无需额外工具。记录页可导出 SDK。本机源码以当前用户权限执行，只选择自己信任的单文件。当前实现用于训练，参数还需实车标定。组别答疑第 15 问提到超声波。硬件限定配件表有通用编码器，组别用法待核，竞赛预设关闭其输出。</p>'+
+ '<h3>调试与实车日志</h3><p>底部「波形」和「视觉」可冻结定位。在「诊断」设置条件暂停，点击事件返回对应时刻。用「回灌对比」把同一批观测交给两个已编译的 Keil 程序，查看最早出现差异的位置。</p>'+
+ '<p>用「在线调参」修改本轮感知闭环，或调整 Keil 工程中已指定的仿真变量。用「实车」导入日志，再去「对齐分析」核对同名通道、循环耗时和台架数据。串口默认只读，模拟设备可离线试用。可选 NT1 需要配套固件、本地使能及逐次确认。实车与实测标定待验。</p>'+
+ '<h3>控制器与规则</h3><p>内置 Python、C、C++ 示例无需额外工具。记录页可导出 SDK。本机源码以当前用户权限执行，只选择自己信任的单文件或 Keil 工程。当前实现用于训练，参数还需实车标定。组别答疑第 15 问提到超声波。硬件限定配件表有通用编码器，组别用法待核，竞赛预设关闭其输出。</p>'+
  '<div class="note">采集时钟上限为 30 MHz。默认 CCD 采用 1 MHz 读出、2 MHz 主时钟。调校页可填 500 kHz 板端候选值或选择 128 点线阵实验。模拟视频采用 27 MHz 接收链。两者的采样时序不随页面刷新率变化。</div>'+
- '<div class="toolbar"><button id="download-setup">保存安装与排错说明</button></div>')
+ '<div class="toolbar"><button id="download-setup">保存安装与排错说明</button><button id="help-sdk">导出 SDK 与调试指南</button></div>')
+ $('#help-sdk').onclick=safe(()=>app.api.export('sdk'))
  $('#download-setup').onclick=safe(()=>app.api.export('setup'))
 }

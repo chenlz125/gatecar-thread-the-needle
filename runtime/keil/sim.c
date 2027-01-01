@@ -284,6 +284,10 @@ static void drive(NeedleDrive *out){
             int pin=dir_map[i];
             if(pin>=0 && nk_readpin(pin)!=dir_high[i])v=-v;
             if(role==5||role==6)v=-v;
+            if(NK_DEAD_PCT>0){
+                double dead=NK_DEAD_PCT*.01;
+                v=copysign(fmax(0.,fabs(v)-dead)/(1.-dead),v);
+            }
             used[side]=1;motor[side]+=v;
         }
     }
@@ -419,6 +423,16 @@ int main(void){
     static NeedleFrame f;
     while(needle_frame(&f)){
         if(ftell(stdout)>=32768 && !freopen("keil-serial.txt","wb",stdout))return 1;
+        /* Only the PC adapter consumes an explicitly configured RAM edit.
+           Strip the private record before dispatching any application code. */
+        if(f.count>0){
+            NeedlePort *edit=&f.port[f.count-1];
+            if(edit->kind==8 && !strcmp(edit->id,"__nt")){
+                --f.count;
+                if(edit->n!=2 || !isfinite(edit->data[0]) || edit->data[0]<0 || edit->data[0]>7)return 3;
+                nk_debug("_nt_ack",nk_parameter((int)edit->data[0],edit->data[1]));
+            }
+        }
         NeedleDrive out={0,0,0};needle_step(&f,&out);
         nk_read_watches();write_measures(f.tick);
         fflush(stdout);

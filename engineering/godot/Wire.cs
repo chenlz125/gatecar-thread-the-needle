@@ -8,7 +8,7 @@ namespace Needle {
 // Controller schema NMF1. No target IDs, pose, collisions, race state, or future inputs.
 public static class Wire {
  public const uint InputMagic=0x31464d4e,CommandMagic=0x31444d43;
- public static readonly string[] Kinds={"","mag","camera","photo","tof","imu","sonar","encoder"};
+ public static readonly string[] Kinds={"","mag","camera","photo","tof","imu","sonar","encoder","parameter"};
  static readonly byte[] empty=new byte[0];
  public static void Write(BinaryWriter w,Observation[] ports,int tick,bool onlyFresh=false){
   int count=0;

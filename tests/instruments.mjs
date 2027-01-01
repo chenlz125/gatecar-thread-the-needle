@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict'
 import {Trace,Source,Seekfree,magnetic,diagnose,simulation,toCSV,decode} from '../studio/signals.js'
 import {analyze} from '../studio/vision.js'
+import {Oscilloscope} from '../studio/oscilloscope.js'
 
 const parse=async (s,opts)=>{const p=new Source(opts);await p.feed(s.split('\n'));return p.finish()}
+// 12 observed and 8 tunable Keil variables may push a complete export past 48 columns.
+const wide=new Trace('controller')
+const name='dbg_'+'n'.repeat(31)
+wide.add({t:0,...Object.fromEntries(Array.from({length:68},(_,i)=>['v'+i,i])),[name]:905})
+assert.equal((await parse(toCSV(wide))).rows[0][name],905)
+await assert.rejects(parse(Array.from({length:105},(_,i)=>i).join(',')))
+const reported=await parse('t_ms,left,right,diff,filterL\n0,200,100,-.9,47\n5,250,100,-.75,29')
+const apply=Oscilloscope.prototype.derive
+apply(reported.rows[0],null,reported,.7)
+apply(reported.rows[1],reported.rows[0],reported,.7)
+assert.equal(reported.rows[1].diff,-.75)
+assert.equal(reported.rows[0].filterL,47)
+assert.equal(reported.rows[1].filterR,100)
 const image='GV1,4,2,2,gray8,AAD//w=='
 const gc=await parse('GC1,4,4294967280,1,2,3,4,5,6\nGC1,6,4,1,2,4,4,7,8\n'+image)
 assert.equal(gc.dropped,1)

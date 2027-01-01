@@ -65,19 +65,42 @@ def _resolve_pal(folder, names, report, options, invoke):
     (folder/'vision.h').write_text(f'#define NK_PAL_W {width}\n#define NK_PAL_H {width*3//4}\n',encoding='ascii')
 
 
-def watch_points(folder,sources,names,options):
-    """Generate read-only accessors next to selected file-scope scalar variables."""
+def parameter_list(text):
+    if not isinstance(text,str) or len(text)>1100:raise ValueError('参数列表过长')
+    fields=[]
+    for line in text.splitlines():
+        if not line.strip():continue
+        if len(fields)>=8:raise ValueError('最多指定 8 个仿真可调参数')
+        parts=[k.strip() for k in re.split('[,，]',line)]
+        if len(parts)!=4:raise ValueError('每行按 main.c:变量,最小值,最大值,步长 填写')
+        if not re.fullmatch(r'[^:/\\<>|"?*\x00-\x1f]{1,128}:[A-Za-z_][A-Za-z_0-9]{0,30}',parts[0]):
+            raise ValueError('需要完整文件名及一个数值变量名')
+        try:lo,hi,step=map(float,parts[1:])
+        except ValueError as e:raise ValueError('请填写有效的最小值、最大值和步长') from e
+        if not (-1000000<=lo<hi<=1000000 and 1e-6<=step<=hi-lo and (hi-lo)/step<=1e7):
+            raise ValueError('仿真参数范围或步长无效')
+        file,key=parts[0].split(':')
+        if key.startswith('_nt_') or any(r['name']==key for r in fields):
+            raise ValueError('参数名称重复或保留')
+        fields.append(dict(file=file,name=key,lo=lo,hi=hi,step=step))
+    return fields
+
+def watch_points(folder,sources,names,options,parameters):
+    """Only add accessors and explicitly requested setters to temporary units."""
     text=options.get('watch','')
     if not isinstance(text,str) or len(text)>650:raise ValueError('观察变量列表过长')
     requests=[v.strip() for v in re.split('[,，\n]',text) if v.strip()]
     if len(requests)>12:raise ValueError('最多观察 12 个变量')
+    for p in parameters:
+        path=p['file']+':'+p['name']
+        if path not in requests:requests.append(path)
     bindings={}
     labels=[]
     for request in requests:
         match=re.fullmatch(r'([^:/\\<>|"?*\x00-\x1f]{1,128}):([A-Za-z_][A-Za-z_0-9]{0,30})',request)
         if not match:raise ValueError('请用 main.c:变量名，多个变量用逗号分隔')
         file,var=match.groups()
-        if var in labels or var in ('targetX','targetY','targetW','targetH'):
+        if var in labels or var.startswith('_nt_') or var in ('targetX','targetY','targetW','targetH'):
             raise ValueError('重复或保留的观察变量名 '+var)
         found=[name for name,_ in sources if names[name].casefold()==file.casefold()]
         if len(found)!=1:raise ValueError('观察变量的源文件须唯一且参与编译 '+file)
@@ -93,11 +116,27 @@ def watch_points(folder,sources,names,options):
                     ' (void)sizeof(char[(__builtin_classify_type('+var+')==1 || __builtin_classify_type('+var+')==8) ? 1 : -1]);',
                     ' nk_debug("'+var+'",(double)('+var+'));']
         lines+=['}','']
+        for slot,spec in enumerate(parameters):
+            var=spec['name']
+            if var not in variables:continue
+            lines+=['#ifdef __cplusplus','extern "C"','#endif',
+                    'int nk_live_'+str(slot)+'(double _nt_arg){',
+                    ' if(!(_nt_arg >= '+repr(spec['lo'])+' && _nt_arg <= '+repr(spec['hi'])+'))return 0;',
+                    ' if(__builtin_classify_type('+var+')==1){',
+                    '   long _nt_int=(long)_nt_arg;',
+                    '   if((double)_nt_int!=_nt_arg || (double)((__typeof__('+var+'))_nt_int)!=_nt_arg)return 0;',
+                    '   '+var+'=(__typeof__('+var+'))_nt_int;',
+                    ' } else '+var+'=(__typeof__('+var+'))_nt_arg;',
+                    ' return 1;', '}', '']
         with (folder/name).open('a',encoding='utf8') as f:f.write('\n'.join(lines))
         calls.append(label)
     with (folder/'watch_hooks.h').open('w',encoding='ascii') as f:
         for label in calls:f.write('void '+label+'(void);\n')
         f.write('static void nk_read_watches(void){'+''.join(label+'();' for label in calls)+'}\n')
+        for slot in range(len(parameters)):f.write('int nk_live_'+str(slot)+'(double);\n')
+        f.write('static int nk_parameter(int slot,double v){(void)v;switch(slot){\n')
+        for slot in range(len(parameters)):f.write(f'case {slot}:return nk_live_{slot}(v);\n')
+        f.write('default:return 0;}}\n')
     return labels
 
 
@@ -149,7 +188,8 @@ def build(project, target_index, options, stage, cache, expected=None):
             hint='存在未链接的函数或变量。请检查参与构建的源码和二进制库依赖。'
         raise ValueError('Keil 工程编译失败。'+hint+'\n'+'\n'.join((errors or lines)[:9])[:1120])
     _resolve_pal(folder,[name for name,_ in sources],report,options,invoke)
-    report['watch']=watch_points(folder,sources,names,options)
+    report['parameters']=parameter_list(options.get('parameters',''))
+    report['watch']=watch_points(folder,sources,names,options,report['parameters'])
     objects=Path(cache)/'keil-objects'
     objects.mkdir(exist_ok=True)
     reused=0

@@ -273,6 +273,7 @@ def bindings(text, settings, folder):
         return v
     params={'NK_FULL':int(number('full',10000,1,65535)),
             'NK_MAX_SPEED':number('speed',8,0.01,8),
+            'NK_DEAD_PCT':number('dead',0,0,70),
             'NK_CENTER':number('center',1500,500,2500),
             'NK_GAIN':number('gain',0.09,-1,1),
             'NK_CLOCK':int(number('clock',30000000,1000000,240000000)),

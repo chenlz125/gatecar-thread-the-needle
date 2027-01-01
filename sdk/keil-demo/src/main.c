@@ -11,6 +11,8 @@
 
 static volatile uint8 pending;
 static uint8 xdata light_level;
+/* Optional simulator parameter. The initial duty still comes from the target. */
+static volatile uint16 cruise_duty = CRUISE_DUTY;
 
 static void control_tick(void)
 {
@@ -42,7 +44,7 @@ void main(void)
         }
         pwm_set_duty(SERVO_PWM, servo_pulse(left, right, light_level));
         pwm_set_duty(FAN_PWM, 1000 + light_level);
-        pwm_set_duty(MOTOR_PWM, CRUISE_DUTY + left / 16);
+        pwm_set_duty(MOTOR_PWM, cruise_duty + left / 16);
         printf("ADC=%u,%u light=%u\n",left,right,light_level);
     }
 }

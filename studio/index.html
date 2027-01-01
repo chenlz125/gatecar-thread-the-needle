@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="workspace.css">
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="diagnostics.css">
+<link rel="stylesheet" href="tuning.css">
 </head>
 <body>
 <div id="app">
@@ -63,7 +64,8 @@
       <div id="lab-tabs" aria-label="切换工作区">
        <button data-lab="">场地</button><button data-lab="scope">波形</button>
        <button data-lab="vision">视觉</button><button data-lab="diagnose">诊断</button>
-       <button data-lab="compare">回灌对比</button><button data-lab="link">实车</button>
+       <button data-lab="compare">回灌对比</button><button data-lab="tune">在线调参</button>
+       <button data-lab="align">对齐分析</button><button data-lab="link">实车</button>
       </div>
       <select id="lab-source" aria-label="观测数据源"><option value="sim">仿真采样</option><option value="file" disabled>日志 / 串口</option></select>
       <button id="lab-wide" title="收起右侧面板，专注调试">展开</button>
@@ -97,6 +99,8 @@
       </section>
       <section id="lab-diagnose" hidden></section>
       <section id="lab-compare" hidden></section>
+      <section id="lab-tune" hidden></section>
+      <section id="lab-align" hidden></section>
       <section id="lab-link" hidden>
        <div class="lab-row lab-subhead"><strong>实车数据</strong><span id="live-state">未连接 · 只读</span></div>
        <div class="lab-row">
@@ -106,6 +110,7 @@
         <button class="lab-action" id="link-open">只读连接</button>
         <button id="link-stop" disabled>断开</button>
        </div>
+       <details id="link-nt1"><summary>可选台架调参 · 默认只读</summary><div id="nt1-box"></div></details>
        <div class="lab-row">
         <select id="link-format" aria-label="输入格式"><option value="auto">GC1 / GV1 / 文本</option><option value="seek">逐飞示波器二进制</option></select>
         <label>无时间列时每帧 <input type="number" id="link-step" min=".01" max="60000" value="5" step=".01"> ms</label>
@@ -119,7 +124,7 @@
        </div>
        <details><summary>列名、串口和数据边界</summary>
         <p>带表头 CSV 请留空映射。支持逗号、制表符或空格分隔及 left:120,right:95 格式。列名可用 t_ms、seq、left、right、gz、steer、servo、speed、vl、vr、pwmL、pwmR、fan、force、battery、encL、encR、tof 和自定义数值，横杠跳过该列。逐飞示波器按 1～8 路小端浮点解析。</p>
-        <p>采用 8N1，不主动发送命令。打开端口可能触发部分转接板复位。先关闭占用端口的上位机，将车架空、断开驱动。切出插件即断开。请及时保存，重新连接或导入会替换当前缓存。</p>
+        <p>采用 8N1，连接后默认只读。只有支持 NT1 的固件并经逐次确认，才能写入白名单参数。打开端口可能触发部分转接板复位。先关闭占用端口的上位机，将车架空、断开驱动。切出插件即断开。请及时保存，重新连接或导入会替换当前缓存。</p>
        </details>
       </section>
      </div>
@@ -159,7 +164,8 @@
      <button data-dock="build">编译日志</button>
      <button data-dock="terminal">串口</button>
      <button data-lab="scope">波形</button><button data-lab="vision">视觉</button>
-     <button data-lab="diagnose">诊断</button><button data-lab="compare">回灌对比</button><button data-lab="link" id="real-entry">实车</button>
+     <button data-lab="diagnose">诊断</button><button data-lab="compare">回灌对比</button><button data-lab="tune">在线调参</button>
+     <button data-lab="align">对齐分析</button><button data-lab="link" id="real-entry">实车</button>
      <span id="work-summary"></span>
      <button id="dock-collapse" aria-label="收起调试区" title="收起调试区" hidden>收起</button>
     </div>

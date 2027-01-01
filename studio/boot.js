@@ -17,6 +17,8 @@ async function boot(){
     ['vision','oscilloscope'],
     ['connection','evidence'],
     ['diagnostics','experiments'],
+    ['tuning','nt1'],
+    ['metrics','alignment'],
     ['lab'],
     ['garage','sensors'],
     ['playback','record'],

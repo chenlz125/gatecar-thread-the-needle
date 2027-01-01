@@ -5,6 +5,8 @@ import {Connection} from './connection.js'
 import {Oscilloscope} from './oscilloscope.js'
 import {Diagnostics} from './diagnostics.js'
 import {Experiments} from './experiments.js'
+import {Tuning} from './tuning.js'
+import {Alignment} from './alignment.js'
 
 export class Lab{
  constructor(app){
@@ -18,6 +20,9 @@ export class Lab{
    this.experiments=new Experiments(this)
    this.views.set('diagnose',this.diagnostics)
    this.views.set('compare',this.experiments)
+   this.tune=new Tuning(this)
+   this.views.set('tune',this.tune)
+   this.views.set('align',new Alignment(this))
    this.bind()
    this.frames=['原图','二值','轮廓候选','中线与转向'].map((label,i)=>{
      const button=document.createElement('button')
@@ -73,12 +78,14 @@ export class Lab{
  }
  leave(){this.link.disconnect();for(const view of this.views.values())view.leave?.()}
  open(mode){
+   if(this.mode==='link'&&mode!=='link')this.link.panel.disarm()
    this.mode=mode
    if(mode&&this.app.workspace.current)this.app.workspace.open(null)
    $('#instrument').hidden=!mode
    for(const el of $$('#lab-main>section'))el.hidden=el.id!=='lab-'+mode
    for(const b of $$('[data-lab]'))b.setAttribute('aria-pressed',String(mode===b.dataset.lab))
    $('#lab-clock').hidden=mode==='link'||!!this.views.get(mode)?.noClock
+   $('#lab-source').hidden=!!this.views.get(mode)?.ownSource
    $('#lab-main').scrollTop=0
    this.wide(!!this.settings.wide)
    this.currentPic=null;set('#v-probe','移到图像读取灰度')
@@ -141,9 +148,11 @@ export class Lab{
    if(!debug?.length)return
    const trace=this.sim
    for(const [tick,values] of debug){
+     this.tune.acknowledge(tick,values)
      const row=trace.rows[nearest(trace.rows,tick*5)]
      if(row?.tick!==tick)continue
      for(const [key,v] of Object.entries(values)){
+       if(key==='_nt_ack')continue
        const label=['targetX','targetY','targetW','targetH'].includes(key)?key:'dbg_'+key
        row[label]=v;trace.keys.add(label)
      }
@@ -211,15 +220,16 @@ export class Lab{
    set('#lab-follow',this.follow?'冻结':'跟随')
    set('#lab-time',frame?num(frame.t/1000,3)+' s · '+(pos+1)+' / '+list.length:'等待采样')
    if(this.until>now)return
-   const info=[trace.label]
-   if(this.link.connected)info.push('串口只读接收中')
-   if(trace===this.sim)info.push((this.app.replay?'回放':'物理步 5 ms')+' · '+(this.app.running?'运行中':'已暂停'))
-   if(trace.inferred)info.push('推算周期 '+trace.inferred+' ms')
-   if(trace.dropped)info.push('序号缺 '+trace.dropped+' 帧')
-   if(trace.discarded)info.push('图像缓存已滚动')
-   if(!this.follow)info.push('冻结查看，后台采集继续')
+   const active=this.views.get(this.mode)?.ownSource?this.sim:trace
+   const info=[this.mode==='align'?active.label+' ↔ '+(this.file?.label||'未载入日志'):active.label]
+   if(this.link.connected)info.push(this.link.panel.activity())
+   if(active===this.sim)info.push((this.app.replay?'回放':'物理步 5 ms')+' · '+(this.app.running?'运行中':'已暂停'))
+   if(active.inferred)info.push('推算周期 '+active.inferred+' ms')
+   if(active.dropped)info.push('序号缺 '+active.dropped+' 帧')
+   if(active.discarded)info.push('图像缓存已滚动')
+   if(!this.follow&&!$('#lab-clock').hidden)info.push('冻结查看，后台采集继续')
    if(this.mode==='link')info.push('软件验收 · 物理串口与实车待验')
-   $('#lab-status').classList.toggle('alert',!!trace.dropped)
+   $('#lab-status').classList.toggle('alert',!!active.dropped)
    set('#lab-status',info.join(' · '))
  }
  visual(pic,row,force){

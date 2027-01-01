@@ -3,6 +3,8 @@ import {gcFrame,number,u32} from './gc1.js'
 import {parse} from './calibration.js'
 
 const finite=Number.isFinite
+// Include the simulator channels and every optional watch/debug channel in a round trip.
+const columnLimit=96
 const keep=(o,k,v)=>{if(finite(v))o[k]=v}
 const alias={
   t_ms:'ms',time:'ms',time_ms:'ms',时间:'ms',时间戳:'ms',序号:'seq',
@@ -16,7 +18,7 @@ const canonical=x=>Object.hasOwn(alias,x)?alias[x]:x
 export const decode=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),v=>v.charCodeAt(0))
 function headers(values){
   const keys=values.map(x=>canonical(x.trim()))
-  if(keys.length>48||keys.some(x=>x!=='-'&&(!/^[\p{L}_][\p{L}\d_]{0,31}$/u.test(x)||['__proto__','constructor','prototype','t','pic','toJSON'].includes(x))))throw Error('列名请用字母、汉字、数字、下划线或 -')
+  if(keys.length>columnLimit||keys.some(x=>x!=='-'&&(!/^[\p{L}_][\p{L}\d_]{0,63}$/u.test(x)||['__proto__','constructor','prototype','t','pic','toJSON'].includes(x))))throw Error('列名请用字母、汉字、数字、下划线或 -')
   const used=keys.filter(k=>k!=='-')
   if(!used.length||new Set(used).size!==used.length)throw Error('映射列名为空或有重复')
   return keys
@@ -123,11 +125,13 @@ export class Source{
     this.mapping=mapping.trim()?headers(split(mapping.trim())):null
     this.period=period;this.live=live;this.index=0;this.bad=0
     this.trace=new Trace(label,live?50000:150000)
+    this.trace.supplied=new Set()
   }
   async feed(lines){
     for(let line of lines){
       this.index++
       line=line.trim()
+      if(this.index===1&&line==='# needle-synthetic-bench-v1')this.trace.origin='simulated-bench'
       if(!line||line.startsWith('#')||line.startsWith('//'))continue
       try{
         if(line.length>102464)throw Error('帧过长')
@@ -163,6 +167,7 @@ export class Source{
           this.trace.dropped+=n-1
         }
         if(!this.live&&this.trace.rows.length>=150000)throw Error('请拆分至 15 万行以内')
+        for(const key of ['filterL','filterR','diff','magAngle'])if(key in row)this.trace.supplied.add(key)
         this.prev=row;this.trace.add(row)
       }catch(e){
         this.lastError='第 '+this.index+' 行 · '+e.message
@@ -176,7 +181,7 @@ export class Source{
     if(line.startsWith('GC1,'))return gcFrame(line.split(',').slice(1),this.index)
     if(line.length>8192)throw Error('数值行过长')
     let values=split(line)
-    if(values.length>48)throw Error('超过 48 列')
+    if(values.length>columnLimit)throw Error('超过 '+columnLimit+' 列')
     if(values.every(v=>/^[^:=]+[:=]/.test(v))){
       const pairs=values.map(v=>v.split(/[:=]/))
       if(pairs.some(p=>p.length!==2))throw Error('键值格式无效')
@@ -240,6 +245,8 @@ export function diagnose(rows,vision,max=4095){
 export function simulation(f,monitor){
   const byID=new Map(f.sensors.filter(z=>z.valid).map(z=>[z.id,z]))
   const row={t:Math.round(f.t*1e6)/1000,tick:f.tick}
+  if(f.measures?.[0]>=0)row.host_us=f.measures[0]
+  for(const [i,k] of ['pidP','pidI','pidD'].entries())keep(row,k,f.measures?.[i+1])
   const pair=monitor.magIDs||[]
   for(const [id,k] of [['coilL','left'],['coilR','right']])keep(row,k,byID.get(id)?.data[0])
   if(!pair.some(id=>['coilL','coilR'].includes(id))){

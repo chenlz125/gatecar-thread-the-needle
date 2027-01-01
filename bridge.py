@@ -267,7 +267,7 @@ class Studio:
         self._verify(d)
         self.touch=time.monotonic()
         op=d.get('op')
-        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','pal','stop','breakpoints'):
+        if op not in ('ping','load','run','pause','step','frame','info','input','reset','fault','light','pal','stop','breakpoints','pilot','parameter'):
             raise ValueError('未知的试跑指令')
         with self.lock:
             self._verify(d)
@@ -296,7 +296,18 @@ class Studio:
             if self.claimed and self.session.state!='paused':
                 self._end()
                 raise Offline('原生状态已改变，独立试跑已停止')
-            req={k:d[k] for k in ('op','id','config','input','offset','value','level','raw','record','breakpoints') if k in d}
+            if op=='parameter':
+                if not self.inspecting or not self.pick or self.pick.get('build')!=d.get('build'):
+                    raise ValueError('先启动当前 Keil 版本，再选择可调参数')
+                parameters=self.pick['keil'].get('parameters',[])
+                slot,value=d.get('slot'),d.get('level')
+                if type(slot)!=int or not 0<=slot<len(parameters):raise ValueError('该变量未加入调参列表')
+                field=parameters[slot]
+                if type(value) not in (float,int) or not field['lo']<=value<=field['hi']:
+                    raise ValueError('仿真参数越界')
+                steps=(value-field['lo'])/field['step']
+                if abs(steps-round(steps))>1e-6:raise ValueError('仿真参数不符合步长')
+            req={k:d[k] for k in ('op','id','config','input','offset','value','level','raw','record','breakpoints','pilot','slot') if k in d}
             try:
                 reply=p.ask(req,timeout=10 if op in ('load','reset') else 1.75)
             except Offline:
@@ -331,7 +342,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.6.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.7.0',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         if request.get('id')=='local-native' and self.pick and 'keil' in self.pick:

@@ -1,13 +1,18 @@
 """Bounded local telemetry reader. No automatic port selection or reconnection."""
 import base64
 import collections
+from importlib.util import spec_from_file_location, module_from_spec
 import math
+from pathlib import Path
 import re
 import threading
 import time
 
 BAUD=(9600,19200,38400,57600,115200,230400,460800,921600,1000000,1500000,2000000)
 LIMIT=102464
+_spec=spec_from_file_location('needle_nt1',Path(__file__).with_name('nt1.py'))
+nt1=module_from_spec(_spec)
+_spec.loader.exec_module(nt1)
 
 def ports():
     try:
@@ -31,6 +36,9 @@ class Demo:
     def __init__(self):
         self.n=0
         self.next=time.monotonic()
+        self.board=nt1.Bench()
+    def write(self,message):
+        return self.board.write(message)
     def read(self,limit):
         time.sleep(max(0,min(.02,self.next-time.monotonic())))
         i=self.n
@@ -44,7 +52,7 @@ class Demo:
             edge=int(40-14*a)
             image=bytes(227 if abs(x-edge)<3 and y>8 or 7<y<11 and abs(x-edge)<15 else 28 for y in range(60) for x in range(80))
             line+='GV1,'+str(t)+',80,60,gray8,'+base64.b64encode(image).decode('ascii')+'\n'
-        return line.encode('ascii')
+        return self.board.read(i)+line.encode('ascii')
     def close(self):pass
 
 class Link:
@@ -57,6 +65,8 @@ class Link:
         self.thread=None
         self._reset()
     def _reset(self):
+        self.device=None
+        self.channel=nt1.Channel()
         self.lines=collections.deque()
         self.queued=self.bad=self.dropped=self.total=0
         self.connected=self.demo=False
@@ -68,6 +78,12 @@ class Link:
         if op=='start':return self.start(d.get('port'),d.get('baud'),binary=d.get('binary') is True)
         if op=='stop':self.stop();return self.poll()
         if op=='poll':return self.poll()
+        if op in ('prepare-param','commit-param','cancel-param'):
+            with self.lock:
+                if (not self.connected or not self.device or self.binary or self.stop_event.is_set()
+                        or time.monotonic()-self.last>self.idle):
+                    raise ValueError('需要当前已连接的 NT1 文本设备')
+                return self.channel.request(d,self.device)
         raise ValueError('未支持的串口操作')
     def start(self,port,baud,binary=False):
         with self.lifecycle:
@@ -79,6 +95,7 @@ class Link:
             except Exception as exc:raise ValueError('串口不可用，请检查驱动和端口占用。') from exc
             with self.lock:
                 self._reset()
+                self.device=device
                 self.stop_event.clear()
                 self.demo=demo
                 self.binary=binary and not demo
@@ -100,10 +117,14 @@ class Link:
                 n+=len(line)
                 batch.append(line)
             self.queued-=n
+            status=self.channel.snapshot()
             return dict(connected=self.connected,lines=batch,dropped=self.dropped,bad=self.bad,
-                        total=self.total,readonly=True,demo=self.demo,error=self.error)
+                        total=self.total,readonly=not status['armed'],tuning=status,demo=self.demo,error=self.error)
     def _line(self,line):
         if not line:return
+        if not self.binary and line.startswith(b'NT1,'):
+            self.channel.receive(line)
+            return
         try:text=line.decode('utf-8')
         except UnicodeError:
             self.bad+=1
@@ -144,4 +165,7 @@ class Link:
         finally:
             with self.lock:
                 self.connected=False
+                self.device=None
+                self.channel.intent=None
+                if self.channel.pending:self.channel._uncertain()
                 device.close()

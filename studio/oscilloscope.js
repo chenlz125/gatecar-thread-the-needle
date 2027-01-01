@@ -2,6 +2,7 @@ import {$,$$,set,num,esc,download} from './common.js'
 import {magnetic,diagnose,nearest,toCSV} from './signals.js'
 
 const definitions={
+ pidP:'比例项 °',pidI:'积分项 °',pidD:'微分项 °',host_us:'主机计算 μs',loop_us:'车端循环 μs',isr_us:'中断耗时 μs',
  left:'左 ADC',right:'右 ADC',filterL:'滤波 L',filterR:'滤波 R',diff:'电磁差比',magAngle:'参考角 °',steer:'目标转向 °',servo:'舵角 °',
  speed:'车速 m/s',target:'目标 m/s',fan:'风机 %',force:'下压力 N',vl:'左轮 m/s',vr:'右轮 m/s',gz:'角速度 Z °/s',gx:'角速度 X °/s',gy:'角速度 Y °/s',
  battery:'电压 V',pwmL:'左 PWM',pwmR:'右 PWM',encL:'左脉冲',encR:'右脉冲',ax:'加速度 X g',ay:'加速度 Y g',az:'加速度 Z g',tof:'ToF mm'
@@ -54,13 +55,18 @@ export class Oscilloscope{
    data.channels=this.custom
    this.lab.save()
  }
- derive(row,prev,trace){
-   const values=magnetic(row,prev,Number($('#scope-alpha').value))
-   if(trace)for(const k of Object.keys(values))trace.keys.add(k)
-   Object.assign(row,values)
+ derive(row,prev,trace,alpha=Number($('#scope-alpha').value)){
+   const values=magnetic(row,prev,alpha)
+   for(const [k,v] of Object.entries(values)){
+     if(trace?.supplied?.has(k))continue
+     if(trace)trace.keys.add(k)
+     row[k]=v
+   }
  }
  recompute(trace){
-   trace.rows.forEach((row,i)=>this.derive(row,trace.rows[i-1],trace))
+   const alpha=Number($('#scope-alpha').value)
+   trace.rows.forEach((row,i)=>this.derive(row,trace.rows[i-1],trace,alpha))
+   trace.version++
  }
  channels(trace){
    const keys=[...trace.keys].filter(k=>!['t','ms','seq','tick'].includes(k))

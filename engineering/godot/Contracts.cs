@@ -264,6 +264,8 @@ public class Rand {
 }
 [Serializable] public class Request {
  public PauseRules breakpoints;
+ public PilotSettings pilot;
+ public int slot;
  public string op="",id="",value="";
  public Config config;
  public Input input;

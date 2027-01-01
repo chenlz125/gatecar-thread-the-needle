@@ -1,8 +1,42 @@
 using System;
 namespace Needle {
+[Serializable] public sealed class PilotSettings {
+ public double kp=5,ki=0,kd=0,gyro=.043,vision=5.5,trim=0,limit=1.3,cruise=.34,fan=.20;
+ public void Check(){
+  Num.Finite(kp,-90,90,"kp");Num.Finite(ki,-60,60,"ki");Num.Finite(kd,-5,5,"kd");
+  Num.Finite(gyro,-1,1,"gyro");Num.Finite(vision,-60,60,"vision");
+  Num.Finite(trim,-15,15,"trim");Num.Finite(limit,0,45,"limit");
+  Num.Finite(cruise,0,8,"cruise");Num.Finite(fan,0,1,"fan");
+ }
+}
 // Example controller. Its only arguments are delivered observations and elapsed time.
 // A low-speed course for testing acquisition, obstacle avoidance and ablations.
 public sealed class Pilot {
+ public PilotSettings tuning=new PilotSettings();
+ double sum,change,prior;
+ bool primed;
+ public double proportional,integral,derivative;
+ public void Configure(PilotSettings next){
+   next.Check();
+   tuning=next;primed=false;
+   sum=change=proportional=integral=derivative=0;
+ }
+ double Regulate(double error,bool available){
+   // Run.Control calls the example controller once per two 5 ms physics steps.
+   var k=tuning;
+   double dt=2*Num.DT;
+   if(!available){sum=change=0;primed=false;}
+   if(primed)change+=dt/(.025+dt)*((error-prior)/dt-change);
+   prior=error;primed=available;
+   proportional=error*k.kp;
+   derivative=k.kd*change;
+   double increment=available?dt*error*k.ki:0;
+   double predicted=proportional+sum+increment+derivative;
+   if(Math.Abs(predicted)<=k.limit||predicted*increment<0)
+      sum=Num.Clip(sum+increment,-k.limit,k.limit);
+   integral=sum;
+   return Num.Clip(proportional+integral+derivative,-k.limit,k.limit);
+ }
  public static double VisionError(Observation o,out double blocked){
   blocked=0;
   if(o==null||!o.valid||o.pixels==null||o.width<20)return 0;
@@ -50,11 +84,11 @@ public sealed class Pilot {
      case "encoder":speed+=z.data[3]*.016;wheels++;break;
     }
    }
-   if(elapsed<.08)return new Input(0,0,.20);
+   if(elapsed<.08)return new Input(0,0,tuning.fan);
    double blocked;
    double offset=VisionError(eye,out blocked);
    double aim=(left-right)/Math.Max(100,(left+right));
-   double v=eye==null?.175:.34;
+   double v=eye==null?tuning.cruise*(.175/.34):tuning.cruise;
    // Range-limited braking is separate from the vision steering cue.
    v*=1-.6*Num.Clip((.255-nearest)/.19,0,1);
    v*=1-.43*Num.Clip((.22-echo)/.16,0,1);
@@ -62,8 +96,8 @@ public sealed class Pilot {
    v*=1-.06*Num.Clip(orth/2200,0,1);
    if(blocked>.25)v*=.66;
    if(wheels>0)v+=Num.Clip((v-speed/wheels)*.19,-.06,.06);
-   double delta=Num.Clip(offset*(blocked>.25?31:5.5)+Num.Clip(aim*5,-1.3,1.3)-gyro*.043,-30,30);
-   return new Input(Num.D(v),Num.D(delta),.20);
+   double delta=Num.Clip(tuning.trim+offset*(blocked>.25?31:tuning.vision)+Regulate(aim,left+right>=100)-gyro*tuning.gyro,-30,30);
+   return new Input(Num.D(tuning.cruise==0?0:Num.Clip(v,0,8)),Num.D(delta),tuning.fan);
  }
 }
 public sealed class Run:IDisposable {
@@ -75,6 +109,8 @@ public sealed class Run:IDisposable {
  public Pilot pilot;
  public IWorld world;
  public int tick,decisions;
+ public double controllerUs=-1;
+ public Observation parameter;
  public Input requested=new Input(),command=new Input();
  public bool paused=true;
  public bool complete {get{return judge.state.ended;}}
@@ -96,7 +132,9 @@ public sealed class Run:IDisposable {
  public void Step(){
    if(complete)return;
    // A controller must be able to receive every 200 Hz CCD line. Other inputs are held for 10 ms.
+   controllerUs=-1;
    if(cfg.mode=="external"||tick%2==0){
+    long start=System.Diagnostics.Stopwatch.GetTimestamp();
     decisions++;
     if(cfg.mode=="demo")command=pilot.Control(bank.latest,time);
     else if(cfg.mode=="external"){
@@ -104,9 +142,21 @@ public sealed class Run:IDisposable {
       for(int i=0;i<seen.Length;i++){
        Observation o=bank.latest[i];freshness[i]=o.fresh;o.fresh=o.seq>seen[i];seen[i]=o.seq;
       }
-      try{command=controller(bank.latest,tick);command.Check();}
+      try{
+        var inputs=bank.latest;
+        if(parameter!=null){
+          // A transient record is consumed by the opt-in Keil adapter before
+          // the application reads its sensors. Never add it to the sensor bank.
+          inputs=new Observation[bank.latest.Length+1];
+          bank.latest.CopyTo(inputs,0);
+          inputs[bank.latest.Length]=parameter;
+          parameter=null;
+        }
+        command=controller(inputs,tick);command.Check();
+      }
       finally{for(int i=0;i<seen.Length;i++)bank.latest[i].fresh=freshness[i];}
     }else command=requested;
+    if(cfg.mode!="manual")controllerUs=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*(1000000.0/System.Diagnostics.Stopwatch.Frequency);
    }
    drive.Step(command);tick++;
    judge.TickPower(tick);

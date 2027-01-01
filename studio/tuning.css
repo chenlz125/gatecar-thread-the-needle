@@ -1,0 +1,43 @@
+/* Tuning keeps simulation and opt-in physical writes in different workspaces. */
+#t-controls{display:grid;grid-template-columns:repeat(3,minmax(156px,1fr));gap:5px 18px}
+#instrument #t-controls label{justify-content:space-between;border-bottom:1px solid #243c49;padding:4px 0}
+#instrument #t-controls input{color:#bdf4e3;font-weight:600;min-width:78px}
+#instrument .d-statement{overflow-wrap:anywhere;line-height:1.6}
+#t-pilot,#t-keil,#a-result,#nt1-box,#nt-form{display:flex;flex-direction:column;gap:10px}
+#instrument :is(#t-presets,#t-var){max-width:100%}
+#instrument :is(#nt-name,#nt-value,#t-number){width:112px}
+#nt-review{border-left:3px solid #f2be72;background:#353330;padding:9px}
+#nt-review strong{color:#ffdb9a;overflow-wrap:anywhere;flex:1;min-width:210px}
+#instrument #nt-write{background:#ffcb7c;color:#38220a;font-weight:600}
+#t-live,#t-events p,#a-read{font:12px/1.65 var(--num);overflow-wrap:anywhere;color:#a9e2da}
+#t-events{max-height:185px;overflow:auto;scrollbar-width:thin}
+#t-events p{border-bottom:1px solid #2b4151;margin:1px 0;padding:4px 0}
+#t-clock,#a-miss,#a-sources,#nt-old,#nt-status{color:#b9cddd;overflow-wrap:anywhere}
+#nt-id,#t-status,#a-fit-note{color:#a9e6d5}
+#a-fit-note{white-space:pre-line}
+#instrument .alert{color:#ffd18b}
+#nt1-box select{max-width:210px}
+#instrument :is(#a-timing,#a-bench,#link-nt1,#t-log){border-block:1px solid #304856;padding-block:6px}
+#nt1-box p{margin:0}
+.a-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.a-cards div{padding:7px 10px;background:#192f3d;border-radius:5px;overflow-wrap:anywhere}
+.a-cards small{display:block;font-size:11px;color:#a6becc}
+.a-cards b{display:block;font:600 14px var(--num);color:#d8f6f2;margin-top:3px}
+.a-budget{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;padding:7px 9px;background:#172e3b;border-bottom:1px solid #304a57}
+.a-budget span{font:12px/1.55 var(--num);color:#c2dbea}
+#a-plot{width:100%;height:165px;display:block;background:#0c1923;border-radius:6px;touch-action:none;cursor:crosshair}
+#keil-settings textarea{width:100%;resize:vertical;font:13px/1.5 var(--num);padding:7px;border:1px solid #b5c9d2;border-radius:5px;box-sizing:border-box}
+#k-bench{border-left:3px solid #198471;background:#edf7f5;padding:6px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+#k-bench p{margin-top:0}
+@media(max-width:1190px){
+ #instrument #lab-tabs button{padding-inline:5px}
+ #instrument .lab-head{gap:4px;padding-inline:9px}
+ #work-dock #dock-bar button{padding-inline:6px}
+}
+@media(max-width:1030px){
+ #t-controls{grid-template-columns:repeat(2,minmax(128px,1fr));gap:5px 12px}
+ #instrument #lab-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;max-width:100%}
+ #instrument #lab-tabs button{white-space:nowrap;flex-shrink:0}
+ .a-cards{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+}
+@media(max-width:720px){#t-controls{grid-template-columns:1fr}}

@@ -59,6 +59,7 @@ namespace Needle {
 [Serializable] public sealed class ScopePoint {
  public int tick;
  public double t;
+ public double[] measures;
  public Input drive;
  public ScopeCar car;
  public ScopeRace race;
@@ -90,13 +91,15 @@ public interface IAssemblyReading {
 }
 [Serializable] public class Reply {
  public bool ok,paused=true,alive=true,record;
- public string error="",reason="",version="3.6.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
+ public string error="",reason="",version="3.7.0",runner="Godot 4.6.3 / Jolt 3D",config="",name="";
  public double wall,lag;
  public int pid,steps,records,decisions;
  public long bytes;
  public Frame frame;
  public Count[] counters;
  public ScopePoint[] samples;
+ public double[] measures;
+ public PilotSettings pilot;
  public InstanceReading instance;
 }
 [Serializable] public class Count {
@@ -117,7 +120,7 @@ public sealed class Core:IDisposable {
  PauseRules rules;
  void Capture(){
   var car=run.drive.car;
-  var s=new ScopePoint{tick=run.tick,t=run.time,drive=run.command,
+  var s=new ScopePoint{tick=run.tick,t=run.time,drive=run.command,measures=Measurements(),
    car=new ScopeCar{speed=car.speed,servo=car.servo,suction=car.suction,contact=car.contact},
    race=new ScopeRace{completed=run.judge.state.completed,penalty=run.judge.state.penalty}};
   foreach(var o in run.bank.latest){
@@ -142,6 +145,11 @@ public sealed class Core:IDisposable {
   while(scope.Count>96||scopeBytes>1250000)scopeBytes-=scope.Dequeue().bytes;
  }
  string id="",why="";
+ double[] Measurements(){
+  var p=run.pilot;
+  if(run.cfg.mode=="demo")return new[]{run.controllerUs,p.proportional,p.integral,p.derivative};
+  return new[]{run.controllerUs};
+ }
  readonly int pid;
  double lastRequest,mark,elapsed,lag;
  public Core(string directory,string source,Func<IWorld> factory,bool diagnostic){
@@ -226,6 +234,20 @@ public sealed class Core:IDisposable {
   Num.Require(run!=null,"No vehicle loaded");
   switch(req.op){
    case "load":case "frame":case "info":break;
+   case "pilot":
+    Num.Require(run.cfg.mode=="demo"&&!run.complete&&req.pilot!=null,"Select the sensor pilot before tuning");
+    run.pilot.Configure(req.pilot);
+    run.judge.Log(run.tick,"debug_tune","pilot",Json.Put(req.pilot));
+    break;
+   case "parameter":
+    Num.Require(id=="local-native"&&run.cfg.mode=="external"&&!run.complete,"Load a Keil target first");
+    Num.Require(run.parameter==null&&run.bank.latest.Length<32,"Wait for the next controller tick");
+    Num.Require(req.slot>=0&&req.slot<8,"Parameter slot out of range");
+    Num.Finite(req.level,-1000000,1000000,"parameter value");
+    run.parameter=new Observation{id="__nt",kind="parameter",status="edit",valid=true,fresh=true,
+                                  seq=run.tick+1,data=new[]{(double)req.slot,req.level}};
+    run.judge.Log(run.tick,"debug_tune","slot"+req.slot,req.level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    break;
    case "breakpoints":
     Num.Require(run.paused,"Pause before editing conditions");
     if(req.breakpoints!=null)req.breakpoints.Arm(run);
@@ -295,6 +317,8 @@ public sealed class Core:IDisposable {
   r.record=log.enabled;r.records=(int)log.frames;r.bytes=log.bytes;
   if(frame){
     r.frame=run.Snapshot(req.offset,req.raw);
+    r.measures=Measurements();
+    if(req.op=="pilot"||req.op=="load")r.pilot=run.pilot.tuning;
     if(scope.Count>0)r.samples=scope.Where(s=>s.tick>req.offset&&s.tick<run.tick).ToArray();
     if(req.op=="info"||r.paused||run.complete)r.counters=run.bank.ports.Select(s=>new Count{id=s.d.id,attempts=s.attempts,samples=s.samples,delivered=s.delivered,peak=s.peak,lost=s.lost,
       fields=s.camera==null?0:s.camera.fields,rows=s.camera==null?0:s.camera.lines}).ToArray();

@@ -342,6 +342,7 @@ class Studio {
      this.loaded=true;this.failed=false;this.cfg.mode=cfg.mode;this.generation++;this.events=[]
      this.faults.clear();this.monitor.clear(cfg);this.reply=null
      this.accept(reply,true)
+     this.lab.tune.loaded(reply)
      if(this.lab.diagnostics.enabled)await this.lab.diagnostics.install()
      this.status(/^Godot /.test(reply.runner)?'Godot 已连接':'接口测试','ready')
      recordings(this);this.buttons()
@@ -504,6 +505,7 @@ class Studio {
  accept(r,force=false){
   if(!r?.frame||this.replay)return
   const f=r.frame
+  if(r.measures)f.measures=r.measures
   if(!force&&this.reply?.steps>r.steps)return
   const prev=this.reply?.frame?.index||0
   if(f.events?.length){

@@ -1,10 +1,12 @@
 import {$,set,safe,download} from './common.js'
 import {Source,Seekfree,decode,toCSV} from './signals.js'
+import {BenchParameters} from './nt1.js'
 
 export class Connection{
  constructor(lab){
    this.lab=lab;this.chunks=[];this.busy=false;this.generation=0
    this.send=(op,data)=>lab.app.api.send('instruments',{op,...data})
+   this.panel=new BenchParameters(this)
    $('#link-list').onclick=safe(()=>this.refresh())
    $('#link-open').onclick=safe(()=>this.connect())
    $('#link-stop').onclick=safe(()=>this.disconnect())
@@ -90,7 +92,8 @@ export class Connection{
        if(i&&i%10000===0)await new Promise(r=>setTimeout(r,0))
      }
    }
-   p.finish();this.lab.scope.recompute(p.trace)
+   p.finish();p.trace.origin??='import';this.lab.scope.recompute(p.trace)
+   if(p.trace.origin==='simulated-bench')p.trace.label='合成样例 · '+file.name
    this.binary=binary;this.seek=stream;this.chunks=[];this.rawLost=this.queueDrops=this.bad=0
    this.publish(p);this.summary()
  }
@@ -98,12 +101,14 @@ export class Connection{
    if(this.busy||this.connected)return
    const port=$('#link-port').value,demo=port==='@demo'
    const p=new Source(this.options(demo?'模拟串口':port,true,demo))
+   p.trace.origin=demo?'simulated-port':'serial'
    const baud=Number($('#link-baud').value),binary=!demo&&$('#link-format').value==='seek'
    const gen=++this.generation
    this.busy=true;this.controls()
    try{
      const info=await this.send('start',{port,baud,binary})
      if(gen!==this.generation||!this.lab.app.active||!info.readonly){await this.send('stop');return}
+     this.panel.reset()
      this.connected=true;this.binary=binary;this.seek=binary?new Seekfree():null
      this.chunks=[];this.rawBytes=this.rawLost=this.queueDrops=this.bad=0
      this.publish(p);this.justStarted=true
@@ -143,6 +148,7 @@ export class Connection{
    try{
      const r=await this.send('poll')
      if(gen!==this.generation)return
+     this.panel.update(r.tuning,r.demo)
      await this.push(r)
      if(gen!==this.generation)return
      if(!r.connected){await this.disconnect(r.error||'设备离线');return}
@@ -153,11 +159,19 @@ export class Connection{
    ++this.generation;clearTimeout(this.timer)
    if(!this.connected)return
    this.connected=false;this.busy=true;this.controls()
+   this.panel.disarm()
+   $('#nt-form').hidden=true
+   let finalState
    try{
      const r=await this.send('stop')
+     finalState=r.tuning
      if(r.lines.length)await this.push(r)
      if(!this.source.trace.rows.length&&this.source.trace.images.length)this.source.finish()
    }catch(e){reason='端口停止确认失败 · '+e.message}
-   finally{set('#live-state',reason);this.busy=false;this.controls();this.lab.render(true)}
+   finally{
+     this.panel.finish(finalState)
+     if(this.panel.lastAudit?.uncertain)reason+=' · 台架写入结果待核对'
+     set('#live-state',reason);this.busy=false;this.controls();this.lab.render(true)
+   }
  }
 }
