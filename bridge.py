@@ -314,7 +314,7 @@ class Studio:
         device_ids={v['id'] for v in model['devices']}
         mounts=request.get('mounts') or {}
         mounts={k:v for k,v in mounts.items() if k in device_ids and isinstance(v,str) and len(v)<=256} if isinstance(mounts,dict) else {}
-        model['recording']=dict(engine=reply.get('runner'),version='3.4.0',step_ms=5,
+        model['recording']=dict(engine=reply.get('runner'),version='3.4.1',step_ms=5,
             input_hz=200 if model['mode']=='external' else 100,controller=request.get('id'),
             policy='legacy' if model['policy']['legacy'] else '2026-12',mounts=mounts)
         if request.get('id')=='local-native' and self.pick and 'keil' in self.pick:
@@ -475,7 +475,9 @@ class Studio:
             info=self._keil_helper('inspect',stage)
             token=secrets.token_hex(16)
             self.keil=(token,selected,info['digest'],info['label'])
-            return dict(ok=True,token=token,label=info['label'],targets=info['targets'])
+            # Stable, local, opaque profile key. No project path or authority to reopen it.
+            profile=hashlib.sha256(str(Path(selected).resolve()).casefold().encode('utf8')).hexdigest()
+            return dict(ok=True,token=token,label=info['label'],targets=info['targets'],profile=profile)
 
     def _build_keil(self,options):
         if not self.keil or options.get('token')!=self.keil[0]:
@@ -486,7 +488,13 @@ class Studio:
             (stage/'selection.txt').write_text(selected,encoding='utf8')
             request=dict(index=options.get('index'),digest=digest,settings=options.get('settings',{}))
             (stage/'request.json').write_text(json.dumps(request,allow_nan=False),encoding='utf8')
-            info=self._keil_helper('build',stage)
+            try:
+                info=self._keil_helper('build',stage)
+            except ValueError as error:
+                issues=stage/'issues.json'
+                if issues.is_file() and not issues.is_symlink() and issues.stat().st_size<=100000:
+                    error.issues=json.loads(issues.read_text('utf8'))
+                raise
             exe=stage/'controller.exe'
             if hashlib.sha256(exe.read_bytes()).hexdigest()!=info['sha256']:
                 raise ValueError('Keil 仿真程序校验失败')
@@ -547,7 +555,7 @@ class Studio:
                         self._execute([self.root/'runtime'/'NeedleSw.exe','--pick',out,config],900)
                         with self.lock:
                             self.result=self._store(out,'NeedleMini-import.glb')
-                except Exception as e:self.result={'ok':False,'error':str(e)}
+                except Exception as e:self.result={'ok':False,'error':str(e),'issues':getattr(e,'issues',[])}
                 finally:self.busy=False
             threading.Thread(target=job,daemon=True,name='Needle-picker').start()
             return dict(ok=True,busy=True)

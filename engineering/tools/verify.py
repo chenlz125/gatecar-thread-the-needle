@@ -12,6 +12,7 @@ def check(path):
                   'runtime/examples/guide-c.exe','runtime/examples/guide-cpp.exe','LOCAL-SETUP.md'}
         required.update('runtime/keil/'+part for part in ('__init__.py','adapt.py','build.py','project.py',
                         'port.h','sim.c','stc.h','seekfree.h','utility.h'))
+        required.update({'studio/workspace.js','studio/workspace.css','studio/gc1.js','sdk/调试指南.md'})
         required.update({'studio/keil.js','engineering/cadC/ChooseController.cs','sdk/Keil5.md',
                          'sdk/keil-demo/NeedleCar.uvproj','sdk/keil-demo/include/drive.h',
                          'sdk/keil-demo/src/control.c','sdk/keil-demo/src/main.c'})
@@ -66,7 +67,7 @@ def check(path):
                         # Generic examples in third-party libraries are expected. Stop on actual build paths.
                         if ('Documents'+chr(92)+'Codex').encode(encoding).lower() in data.lower():raise ValueError(name)
         cfg=json.loads(z.read('gatecar-plugin.json').decode('utf-8-sig'))
-        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.4.0')
+        assert (cfg['id'],cfg['version'])==('thread-the-needle','3.4.1')
         for short in ['NeedleMini_SW.zip','NeedleMini_SDK.zip']:
             data=z.read('models/'+short)
             with ZipFile(io.BytesIO(data)) as a:

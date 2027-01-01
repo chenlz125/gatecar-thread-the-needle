@@ -402,4 +402,7 @@ def prepare(target, folder, settings):
     if any(v.startswith('imu660rc_') for v in used):
         warnings.append('姿态由可用的加速度和角速度估算，未读取场地真值')
     return dict(sources=sources,headers=len(seen)-len(target.units),hardware=sorted(hardware),
+                scanPal=bool(re.search(r'^\s*#\s*define\s+PAL_(?:W|H|WIDTH|HEIGHT)\b', text, re.M))
+                    or any({'PAL_W','PAL_H','PAL_WIDTH','PAL_HEIGHT'} & defs.keys() for _,defs in sources),
+                sourceNames={name:path.name for (path,_),name in seen.items()},
                 drivers=len(target.drivers),bindings=links,hash=digest.hexdigest(),warnings=warnings)

@@ -84,4 +84,6 @@ if __name__=='__main__':
     import argparse
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('output',nargs='?')
-    assemble(cli.parse_args().output)
+    args=cli.parse_args()
+    sdk()
+    assemble(args.output)

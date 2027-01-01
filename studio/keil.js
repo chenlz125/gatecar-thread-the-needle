@@ -82,6 +82,7 @@ function explain(report){
  const adcLabels=map.adc.map((name,i)=>name?i+' → '+adc[name]:'').filter(Boolean)
  const pwmLabels=map.pwm.map((role,i)=>role==='auto'?'':pins[i]+' → '+roles[role]).filter(Boolean)
  return '<dl class="kv"><dt>主控</dt><dd>'+esc(report.cpu)+' · '+esc(report.compiler)+'</dd>'+
+  '<dt>本次编译</dt><dd>'+report.cache.ms+' ms · 复用 '+report.cache.reused+' / '+report.files+'</dd>'+
   '<dt>编译内容</dt><dd>'+report.files+' 个源文件 · '+report.headers+' 个应用头文件</dd>'+
   '<dt>PAL 缓冲区</dt><dd>'+map.pal.join(' × ')+'</dd>'+
   '<dt>替换的板级驱动</dt><dd>'+report.drivers+' 个</dd></dl>'+
@@ -162,7 +163,11 @@ export function openKeil(app){
    controls.forEach(el=>el.disabled=true)
    status.classList.add('working')
    try{await app.exclusive(action)}
-   catch(e){message(e.message,true)}
+   catch(e){
+     message(e.message,true)
+     if(e.issues?.length)report.replaceChildren(...Array.from($('#build-issues').children,n=>n.cloneNode(true)))
+     status.scrollIntoView({block:'nearest'})
+   }
    finally{
      controls.forEach((el,i)=>el.disabled=before[i])
      if(state.project)compile.disabled=!!state.project.targets[state.index].error
@@ -176,11 +181,9 @@ export function openKeil(app){
    const settings=readSettings()
    state.profiles.set(state.index,settings)
    message('正在临时目录编译并链接。首次使用需要展开内置工具链…')
-   const {controller}=await app.api.choose('keil-build',{token:state.project.token,index:state.index,settings,check:check.checked})
+   const controller=await app.workspace.compile(state,state.project.targets[state.index],settings,check.checked)
    report.innerHTML=explain(controller.keil)
    if(check.checked){message('编译通过，当前控制器保持不变。');return}
-   app.useProgram(controller)
-   state.program=controller
    consoleState()
    start.hidden=false
    message('已载入。确认视觉组件与实车一致后即可试跑。')
@@ -190,7 +193,9 @@ export function openKeil(app){
     state.project=await app.api.choose('keil-open')
     state.index=Math.max(0,state.project.targets.findIndex(t=>!t.error))
     state.profiles.clear()
+    const recalled=app.workspace.recall(state,wiring)
     show()
+    if(recalled)message('已恢复上次成功载入的目标和接线。请核对后编译。')
     if(state.project.targets.length===1&&!state.project.targets[0].error)await build()
  }))
  target.onchange=select

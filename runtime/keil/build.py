@@ -5,6 +5,10 @@ import json
 import os
 import subprocess
 import sys
+import hashlib
+import re
+import shutil
+import time
 
 RUNTIME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RUNTIME))
@@ -13,7 +17,56 @@ from keil.project import Target, inspect_project
 from keil.adapt import HERE, prepare
 
 
+def _issues(folder, names, message):
+    """Expose only a short excerpt from a staged project file named by the diagnostic."""
+    result=[]
+    for match in re.finditer(r'^(.*?):(\d+):(\d+): (?:fatal )?error: (.*)$',message,re.M):
+        label=Path(match[1]).name
+        matches=[name for name,original in names.items() if original==label]
+        if len(matches)!=1:continue
+        body=(folder/matches[0]).read_text('utf8').partition('#line 1 "')[2].partition('\n')[2].splitlines()
+        line=int(match[2])
+        if not 1<=line<=len(body):continue
+        start=max(1,line-3)
+        snippet='\n'.join(s[:240] for s in body[start-1:line+3])
+        result.append(dict(file=label[:90],line=line,column=int(match[3]),start=start,
+                           message=match[4][:240],text=snippet))
+        if len(result)>=6:break
+    if result:
+        (folder.parent/'issues.json').write_text(json.dumps(result,ensure_ascii=False),'utf8')
+
+
+def _resolve_pal(folder, names, report, options, invoke):
+    """Ask Clang to resolve the active branch of each translation unit.
+
+    Zero the generated fallback macros only after the original source, so that
+    the default aliases in seekfree.h do not override a project-specific size.
+    """
+    if not report.pop('scanPal'):return
+    probes=['#undef NK_PAL_W','#undef NK_PAL_H','#define NK_PAL_W 0','#define NK_PAL_H 0']
+    for macro,values in (('PAL_W',(80,160,320)),('PAL_WIDTH',(80,160,320)),
+                         ('PAL_H',(60,120,240)),('PAL_HEIGHT',(60,120,240))):
+        probes.append('#if defined('+macro+') && ('+macro+') != 0')
+        for i,v in enumerate(values):
+            probes+=['#'+('el' if i else '')+'if ('+macro+') == '+str(v),'_NK_DIM '+str(80<<i)]
+        probes+=['#else','_NK_DIM 0','#endif','#endif']
+    sizes=set()
+    for name in names:
+        language='c++' if name.endswith(('.cpp','.cc')) else 'c'
+        content=('#include "'+name+'"\n'+'\n'.join(probes)+'\n').encode()
+        raw=invoke(['-E','-P','-x',language,'-'],content)
+        sizes.update(map(int,re.findall(rb'^_NK_DIM (\d+)\s*$',raw,re.M)))
+    if 0 in sizes or len(sizes)>1:
+        raise ValueError('PAL 宏不一致或尺寸不支持。请核对当前 Target 的宽高、文件宏和条件分支。')
+    width=next(iter(sizes),options.get('pal') or 80)
+    if options.get('pal') and options['pal']!=width:
+        raise ValueError(f'PAL 缓冲区与当前工程声明的 {width} × {width*3//4} 不符，请选择「按工程」。')
+    report['bindings']['pal']=[width,width*3//4]
+    (folder/'vision.h').write_text(f'#define NK_PAL_W {width}\n#define NK_PAL_H {width*3//4}\n',encoding='ascii')
+
+
 def build(project, target_index, options, stage, cache, expected=None):
+    start=time.monotonic()
     target = Target(project, target_index, expected)
     folder = Path(stage)/'src'
     report = prepare(target, folder, options)
@@ -27,6 +80,7 @@ def build(project, target_index, options, stage, cache, expected=None):
                    '-Wl,--gc-sections','-Wno-unknown-pragmas','-Wno-unused-function',
                    '-Wno-pointer-to-int-cast','-Wno-ignored-attributes','-fshort-enums','-funsigned-char',
                    '-I',folder,'-I',HERE,'-I',RUNTIME.parent/'sdk']
+    names=report.pop('sourceNames')
     use_cpp = False
     for name,defines in sources:
         if name.endswith(('.cpp','.cc')):
@@ -36,17 +90,18 @@ def build(project, target_index, options, stage, cache, expected=None):
         preamble = ''.join(f'#define {k} {v}\n' for k,v in defines.items())
         if preamble:
             path.write_text(preamble+path.read_text('utf8'),encoding='utf8')
-        args.append(name)
-    args.append(HERE/'sim.c')
-    if use_cpp:
-        args.extend(['-lc++','-lc++abi'])
-    else:
-        args.append('-std=gnu11')
-    args.extend(['-o',output])
-    result = subprocess.run(list(map(str,args)),cwd=folder,env=env,creationflags=subprocess.CREATE_NO_WINDOW,
-                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,stdin=subprocess.DEVNULL,timeout=100)
-    msg=(result.stderr or result.stdout).decode('utf8','replace')
-    if result.returncode or not output.is_file():
+    warnings=[]
+    def invoke(extra,stdin=None):
+        remaining=150-(time.monotonic()-start)
+        if remaining<=0:raise ValueError('工程编译超时')
+        result=subprocess.run(list(map(str,args+['-Qunused-arguments']+extra)),cwd=folder,env=env,
+                              creationflags=subprocess.CREATE_NO_WINDOW,input=stdin or b'',
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=min(remaining,100))
+        msg=result.stderr.decode('utf8','replace')
+        if result.returncode==0:
+            warnings.extend(v[:180] for v in msg.splitlines() if 'warning:' in v)
+            return result.stdout
+        _issues(folder,names,msg)
         lines=msg.replace(str(folder),'').replace(str(HERE),'').splitlines()
         errors=[ln for ln in lines if 'error:' in ln or 'undefined symbol:' in ln]
         hint='请检查头文件、工程宏及外设支持。'
@@ -57,8 +112,32 @@ def build(project, target_index, options, stage, cache, expected=None):
         elif 'undefined symbol:' in msg:
             hint='存在未链接的函数或变量。请检查参与构建的源码和二进制库依赖。'
         raise ValueError('Keil 工程编译失败。'+hint+'\n'+'\n'.join((errors or lines)[:9])[:1120])
+    _resolve_pal(folder,[name for name,_ in sources],report,options,invoke)
+    objects=Path(cache)/'keil-objects'
+    objects.mkdir(exist_ok=True)
+    reused=0
+    link=[]
+    for i,name in enumerate([n for n,_ in sources]+[HERE/'sim.c']):
+        # Include expanded headers, per-file defines and the language in each
+        # key. Never read a persistent cache from an imported Keil project.
+        flags=[] if str(name).endswith(('.cpp','.cc')) else ['-std=gnu11']
+        data=invoke(flags+['-E','-P',name])
+        key=hashlib.sha256((str(flags)+str(name)).encode()+data).hexdigest()
+        cached=objects/(key+'.o')
+        local=folder/('unit'+str(i)+'.o')
+        if cached.is_file() and not cached.is_symlink():
+            shutil.copyfile(cached,local)
+            if i<len(sources):reused+=1
+        else:
+            invoke(flags+['-c',name,'-o',local])
+            shutil.copyfile(local,cached)
+        link.append(local)
+    invoke(link+(['-lc++','-lc++abi'] if use_cpp else [])+['-o',output])
+    for old in sorted(objects.glob('*.o'),key=lambda p:p.stat().st_mtime)[:-512]:
+        old.unlink(missing_ok=True)
+    report['cache']=dict(reused=reused,built=len(sources)-reused,ms=round((time.monotonic()-start)*1000))
     report['sha256']=digest(output)
-    report['diagnostics']=[s[:150] for s in msg.splitlines() if 'warning:' in s][:6]
+    report['diagnostics']=list(dict.fromkeys(warnings))[:8]
     return report
 
 

@@ -1,0 +1,35 @@
+/* The workspace stays inside the studio frame, including on compact screens. */
+aside{position:relative}
+#side-grip,#dock-grip{position:absolute;touch-action:none;z-index:3}
+#side-grip{left:0;top:0;bottom:0;width:7px;cursor:ew-resize}
+#dock-grip{top:-4px;width:100%;height:8px;cursor:ns-resize}
+#side-grip::before,#dock-grip::before{content:'';display:block;position:absolute;border-radius:6px;background:#9aafb9}
+#side-grip::before{width:3px;height:38px;top:46%;left:1px}
+#dock-grip::before{width:44px;height:3px;top:2px;left:calc(50% - 22px)}
+#side-grip:is(:hover,:focus-visible),#dock-grip:is(:hover,:focus-visible){background:#20af9a66}
+#work-dock{position:relative;background:#10212e;flex:none;border-top:1px solid #3b5362;font-size:12px}
+#dock-bar,.trace-filter{display:flex;align-items:center;gap:6px;padding:4px 12px;overflow:auto;scrollbar-width:thin}
+#work-dock button{font-size:12px;padding:4px 9px;min-height:27px;font-weight:500;color:#c8dfeb;background:transparent;border:1px solid transparent}
+#work-dock button:hover,#work-dock button[aria-expanded=true],#work-dock #work-rebuild{background:#203d49;color:#94f6db;border-color:#345b66}
+#work-dock kbd{font:11px var(--num);border:1px solid #5b8e91;padding:0 4px;border-radius:3px}
+#work-summary,#serial-source{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a4c2cf}
+#dock-content{overflow:auto;border-top:1px solid #344b58;scrollbar-width:thin;color:#dfedf4}
+#dock-build{padding:10px 20px;overflow-wrap:anywhere}
+#build-info{white-space:pre-wrap;margin:0 0 6px;font:12px/1.6 var(--num);color:inherit}
+#dock-terminal{height:100%;display:flex;flex-direction:column}
+.trace-filter input{width:175px;font-size:12px;padding:3px 8px;min-height:26px;background:#152d3b;border-color:#3e5b68;color:#f4faff}
+#serial-tail{flex:1;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:4px 20px 14px;color:#99f5d6;font:12px/1.5 var(--num)}
+.source-issue{border-left:2px solid #db8148;padding-left:10px;margin-bottom:8px}
+.source-issue summary{color:inherit;white-space:normal;overflow-wrap:anywhere}
+.source-issue pre{color:#dcede8;background:#172d37;padding:7px 0;overflow:auto;font:12px/1.5 var(--num)}
+.source-issue .issue-line{display:inline-block;min-width:100%;background:#713d30;color:#ffe5c9}
+#live .pin-section{flex:none;width:22px;min-height:25px;padding:0;background:transparent;color:#78909b;border:0}
+#live .pin-section[aria-pressed=true]{color:var(--teal);background:#ddf5ef}
+.pin-section[aria-pressed=true] svg{fill:#99e1cf}
+#live .heading{flex-wrap:wrap}
+#live .fold-toggle{flex:none;margin-right:auto}
+#pal-delivery{font-size:12px;line-height:1.55;margin:0 0 9px;padding:6px 8px;border-radius:4px;color:#026351;background:#eff9f6}
+#pal-delivery.converted{background:#fff2dc;color:#875018}
+#write-note{display:block;margin:4px 0 8px}
+@media(max-width:910px){#side-grip{display:none}#dock-bar{gap:1px;padding:3px 5px}#work-dock button{padding:3px 6px}#work-summary{display:none}#dock-collapse{margin-left:auto}}
+@media(max-height:590px){#drivebar{min-height:54px}#work-dock button{min-height:23px}}

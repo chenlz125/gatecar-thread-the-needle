@@ -30,6 +30,7 @@ jobs:
       - run: python -m playwright install chromium --only-shell
         if: runner.os == 'Windows'
       - run: python -m pytest plugin/tests -q
+      - run: node plugin/tests/workspace.mjs
       - run: python plugin/tests/verify_in_app.py
         env:
           GATECAR_SOURCE: ${{ github.workspace }}/host

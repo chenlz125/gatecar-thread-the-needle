@@ -132,7 +132,7 @@ export class Local {
     await wait(350)
     const {busy,result}=await this.send('choose',{op:'status'})
     if(busy)continue
-    if(!result?.ok)throw Error(result?.error||'未选择文件')
+     if(!result?.ok)throw Object.assign(Error(result?.error||'未选择文件'),{issues:result?.issues||[]})
     return result
   }
  }

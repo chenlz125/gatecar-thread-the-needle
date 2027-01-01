@@ -12,6 +12,7 @@ import {modelCSV,calibrate,showFit} from './calibration.js'
 import {Replay,attachVehicle} from './playback.js'
 import {recordings,numbers,help} from './record.js'
 import {openKeil} from './keil.js'
+import {Workspace} from './workspace.js'
 const clone=structuredClone
 const path='../models/NeedleMini/'
 const modes=['CCD_LINE','ANALOG_VIDEO']
@@ -29,6 +30,8 @@ class Studio {
   this.api=new Local(auth)
   this.stage=new Stage($('#arena'),$('#inset'))
   this.monitor=new Telemetry(this)
+  this.workspace=new Workspace(this)
+  this.panelScroll=new Map()
   this.active=true;this.panel='live';this.running=false;this.busy=false;this.loaded=false;this.failed=false;this.known=null
   this.generation=0;this.frames=0;this.updates=0;this.pending=null;this.seq=0;this.recording=true;this.wantRecord=true
   this.controller='demo';this.course='lane';this.drive=defaultDrive()
@@ -96,6 +99,7 @@ class Studio {
   let preference=null
   const settings=await this.api.send('preferences')
   this.canRun=!!settings.canRun
+  await this.workspace.restore()
   preference=settings.value
   if(!this.canRun){
    $('#controller').closest('label').hidden=true
@@ -189,10 +193,10 @@ class Studio {
  async tab(panel){
    if(!this.cfg)return
    if(panel==='car'||panel==='tune')await this.pause()
+   this.panelScroll.set(this.panel,$('#inspector').scrollTop)
    this.panel=panel
    for(const page of $$('.page'))page.hidden=page.id!==panel
    pressed('[data-tab]','tab',panel)
-   $('#inspector').scrollTop=0
    const car=panel==='car'
    for(const el of ['#results','#views','.lower'])$(el).hidden=car
    $('#garage-mode').hidden=$('#garage-bar').hidden=!car
@@ -200,6 +204,7 @@ class Studio {
    if(car)garage(this)
    if(panel==='record')recordings(this)
    if(panel==='live'&&this.frame)this.monitor.update(this.frame,true)
+   $('#inspector').scrollTop=this.panelScroll.get(panel)||0
    this.buttons()
  }
  checkSource(){
@@ -267,6 +272,7 @@ class Studio {
    }
  }
  palControls(){
+   this.workspace.refresh()
    if($('#pal-output').hidden)return
    const slider=$('#pal-res'),width=palWidths[slider.valueAsNumber],label=palSize(width)
    set('#pal-size',label)
@@ -572,7 +578,7 @@ class Studio {
     if(this.frame.race.ended&&this.cfg.policy.routeMode==='draw'){
      this.cfg.policy.seed=freshSeed(this.cfg.policy.seed);this.settings()
     }
-    if(!this.loaded||this.frame.race.ended||this.recording!==this.wantRecord){this.loaded=false;await this.prepare()}
+     await this.prepareNextTick()
     if(!this.active)return
     if(!$('#toast').classList.contains('error'))$('#toast').hidden=true
     const reply=await this.api.player('run',{offset:this.frame.tick-1,input:this.drive})
@@ -580,6 +586,12 @@ class Studio {
     if(!this.active)await this.pause()
     this.poll()
    })
+ }
+ async prepareNextTick(){
+   // Changing next-run preferences must never discard a paused run.
+   if(!this.loaded||this.frame.race.ended||(!this.frame.tick&&this.recording!==this.wantRecord)){
+     this.loaded=false;await this.prepare()
+   }
  }
  async step(){
   if(this.busy||this.running)return
@@ -589,7 +601,7 @@ class Studio {
     if(this.frame.race.ended&&this.cfg.policy.routeMode==='draw'){
      this.cfg.policy.seed=freshSeed(this.cfg.policy.seed);this.settings()
     }
-    if(!this.loaded||this.frame.race.ended||this.recording!==this.wantRecord){this.loaded=false;await this.prepare()}
+    await this.prepareNextTick()
     this.accept(await this.api.player('step',{offset:this.frame.tick-1,input:this.drive,raw:this.cfg.camera.rgb}),true)
   })
  }

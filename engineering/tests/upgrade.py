@@ -1,4 +1,4 @@
-"""Upgrade an earlier build through 3.3.5 to 3.4.0 and roll back in a disposable GateCar profile."""
+"""Check installation and rollback in a disposable GateCar profile."""
 import argparse
 import json
 from pathlib import Path
@@ -15,7 +15,7 @@ def verify(old, new):
     expected=None
     with zipfile.ZipFile(old) as prev:
         previous=json.loads(prev.read('gatecar-plugin.json').decode('utf-8-sig'))['version']
-    assert previous in ('2.2.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.3.4','3.3.5')
+    assert previous in ('2.2.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.3.4','3.3.5','3.4.0')
     with tempfile.TemporaryDirectory(prefix='upgrade-',dir=work/'testout',ignore_cleanup_errors=True) as scratch:
         with host(Path(scratch),result) as (endpoint,target),sync_playwright() as pw:
             browser=pw.chromium.launch(channel='msedge',args=['--disable-background-networking',
@@ -25,7 +25,7 @@ def verify(old, new):
                     with zipfile.ZipFile(path) as package:
                         manifest=json.loads(package.read('gatecar-plugin.json').decode('utf-8-sig'))
                     godot=stage=='godot' or previous!='2.2.0'
-                    assert manifest['version']==('3.4.0' if stage=='godot' else previous)
+                    assert manifest['version']==('3.4.1' if stage=='godot' else previous)
                     assert manifest['id']=='thread-the-needle'
                     print(stage,manifest['version'],flush=True)
                     api=install(target,path)
@@ -40,7 +40,7 @@ def verify(old, new):
                         name='三门 · 升级与回退'
                         if expected is None:
                             editor.locator('#new-map').click()
-                            if previous.startswith('3.3.'):
+                            if tuple(map(int,previous.split('.'))) >= (3,3,0):
                                 # Native GateCar rejects small gates. Use a host-compatible scene across all three installs.
                                 editor.locator('#gate-medium').click()
                             editor.locator('#plugin-name').fill(name)
@@ -79,7 +79,7 @@ def verify(old, new):
             finally:browser.close()
     assert not result['host']['file_diff']
     (out/'summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
-    print('PASS',previous,'-> 3.4.0 ->',previous)
+    print('PASS',previous,'-> 3.4.1 ->',previous)
 
 
 if __name__=='__main__':

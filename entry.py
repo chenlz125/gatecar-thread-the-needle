@@ -91,7 +91,7 @@ def setup(ctx):
     ctx.cleanup(http.routes.register('POST','/api/needle/transfer',transfer))
     def preferences(data):
         studio._verify(data)
-        name=ctx.id+'-vehicle-settings-v3'
+        name=ctx.id+('-debug-settings-v1' if data.get('section')=='workspace' else '-vehicle-settings-v3')
         if 'value' in data:
             value=data['value']
             if not isinstance(value,dict) or len(json.dumps(value,allow_nan=False))>180000:raise ValueError('参数包过大')

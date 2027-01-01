@@ -59,7 +59,7 @@ export function recordings(app){
  const monitoring=app.loaded&&app.recording&&!r
  const posts=cfg.map.objects.filter(v=>v.type==='cylinder')
  panel.innerHTML='<div class="section"><div class="heading"><h2>试跑记录</h2>'+tag(r?'回放中':!app.canRun?'仅回放':app.recording?'已开启':'关闭',!r&&!app.recording?'dry':'')+'</div>'+
-  (!r&&app.canRun?toggle('write','下次复位后录制',app.wantRecord):'')+'<p id="log-stats"></p>'+
+  (!r&&app.canRun?toggle('write','下一轮录制',app.wantRecord)+'<small id="write-note">已开始的本轮保持原设置。复位或重新发车后生效。</small>':'')+'<p id="log-stats"></p>'+
   '<div class="actions"><button id="replay-now" '+(!monitoring?'disabled':'')+'>回看本轮</button><button id="open-replay">打开回放</button></div>'+
   '<div class="actions"><button id="export-replay" class="strong full" '+(!monitoring?'disabled':'')+'>'+icon('save')+'保存完整回放 .nmr</button>'+
   '<button id="export-csv" '+(!monitoring?'disabled':'')+'>车辆 CSV</button><button id="export-zip" '+(!monitoring?'disabled':'')+'>全部采样</button><button id="export-posts" '+(!monitoring||!posts.length?'disabled':'')+'>圆柱姿态 CSV</button></div>'+

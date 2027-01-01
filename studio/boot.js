@@ -11,7 +11,9 @@ async function boot(){
     ['vehicle','view'],
     ['allowance','rig'],
     ['bench','telemetry'],
+    ['gc1','keil'],
     ['pairing','heats'],
+    ['workspace'],
     ['garage','sensors'],
     ['playback','record'],
     ['main']
